@@ -128,3 +128,41 @@ optional XML twin written on every save (`amlbridge.amlt.syncXmlOnSave`).
   libraries would let the editor say which attributes a role expects.
 * **Diagrams from the same model**: a visual editor and the text are two views
   of one CAEX file.
+
+## Typed AML (added 2026-12-02)
+
+A class imported from a library becomes a keyword, so a model says `Sensor B1`
+or `Motor M1` instead of `element`:
+
+```
+from AutomationMLCSRoleClassLib import Sensor, Actuator    // role classes -> RoleRequirements
+from DeviceLib import Motor, LightBarrier                  // unit classes -> RefBaseSystemUnitPath
+from AutomationMLInterfaceClassLib import PPRConnector     // interface class of an ExternalInterface
+
+Motor M1 { RatedPower: double = 0.75 unit "kW" }
+```
+
+**Installed libraries.** The AutomationML standard libraries ship inside
+amlbridge as AMLT files (`src/amlbridge/amlt/stdlib`), like the standard library
+of a programming language, so they can always be imported. Project libraries are
+`.amlt` or `.aml` files in a `libs` folder next to the model, or given with
+`--lib`. `amlbridge libs` lists what is installed and `amlbridge libs NAME`
+lists the classes of one library. An import names the library and the class;
+the tool finds the class inside the library, knows whether it is a role, unit or
+interface class, and writes the full path into the XML. A unique ending of the
+library name is enough (`from ExtendedRoleClassLib import Site`). For a library
+that is not installed, the import can be spelled out:
+`from Lib/Parent import roles Name`.
+
+**Strict check.** `amlbridge check FILE` verifies that every element has a
+type, every class exists in an installed library, elements only carry attributes
+their classes declare (with the declared data type and a valid value), and links
+connect existing, compatible interfaces. Examples: [examples/typed](../examples/typed).
+
+Open points: instance attributes still repeat type and unit; interfaces that
+come from the class are not yet copied onto the instance when writing XML (the
+standard expects that); CAEX `ExternalReference` entries for imported library
+files are not written yet; AR APC libraries are not pre-installed yet.
+
+Prior art found later: the modelscript project (AGPL-3.0) contains an
+experimental AutomationML DSL grammar. Not evaluated in depth.

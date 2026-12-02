@@ -1,0 +1,53 @@
+caex 2.15 file "" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+from AutomationMLInterfaceClassLib/AutomationMLBaseInterface import interfaces PortConnector
+
+automationml 2.0
+
+roleclasslib AutomationMLBaseRoleClassLib {
+  doc "Automation Markup Language Base Role class Library - Part 1 Content extended with Part 3 Content"
+  version "2.2.1"
+  <Revision> {
+    RevisionDate = "2023-07-19T11:14:53.0926839+02:00"
+    OldVersion = "AutomationML_Base_Libraries_AMLEd1@AutomationMLBaseRoleClassLib"
+    AuthorName = "AutomationML"
+    Comment = "Extension"
+  }
+
+  roleclass AutomationMLBaseRole {
+    roleclass Group : AutomationMLBaseRole { AssociatedFacet: string }
+
+    roleclass Facet : AutomationMLBaseRole
+
+    roleclass Port : AutomationMLBaseRole {
+      Direction: string
+      Cardinality: untyped {
+        MinOccur: unsignedInt
+        MaxOccur: unsignedInt
+      }
+      Category: string
+      PortConnector ConnectionPoint
+    }
+
+    roleclass Resource : AutomationMLBaseRole
+
+    roleclass Product : AutomationMLBaseRole
+
+    roleclass Process : AutomationMLBaseRole
+
+    roleclass Structure : AutomationMLBaseRole {
+      roleclass ProductStructure : Structure
+      roleclass ProcessStructure : Structure
+      roleclass ResourceStructure : Structure
+    }
+
+    roleclass PropertySet : AutomationMLBaseRole
+
+    roleclass Frame : AutomationMLBaseRole
+  }
+}
+
+// Element IDs, keyed by path. Kept here so the model above stays readable.
+ids {
+  AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Port.ConnectionPoint = "9942bd9c-c19d-44e4-a197-11b9edf264e7"
+}

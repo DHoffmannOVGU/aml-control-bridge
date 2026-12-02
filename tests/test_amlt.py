@@ -9,7 +9,7 @@ from amlbridge.amlt import AmltError, differences, parse_xml, to_text, to_xml
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = [
     ROOT / "examples" / "sorting-station" / "station.aml",
-    ROOT / "src" / "amlbridge" / "baseline" / "APCBridgeExt_0.1.0.aml",
+    ROOT / "packs" / "control" / "src" / "amlbridge_control" / "baseline" / "APCBridgeExt_0.1.0.aml",
     ROOT / "tests" / "data" / "caex3-edge-cases.aml",
 ]
 
@@ -36,7 +36,7 @@ def test_checked_in_station_text_is_current():
 def test_station_text_reads_well():
     text = to_text(SAMPLES[0].read_bytes())
     assert len(text.splitlines()) < 0.5 * len(SAMPLES[0].read_bytes().splitlines())
-    assert 'interfaces : apcIf/Tag [DataType, IoType, LogicalAddress, Comment] {' in text
+    assert 'Tag [DataType, IoType, LogicalAddress, Comment] {' in text
     assert 'link "IO tags".S1_Start -> Operation.Start' in text
     assert "IF Start AND Stop AND NOT Fault THEN\n" in text  # ST stays plain text
 
@@ -98,3 +98,73 @@ def test_authoring_without_ids():
 def test_errors_point_at_the_problem(src, msg):
     with pytest.raises(AmltError, match=msg):
         to_xml(src)
+
+
+# ---------------------------------------------------------------- typed AML
+
+TYPED = ROOT / "examples" / "typed"
+
+
+def _libs():
+    from amlbridge.amlt import installed
+    return installed(TYPED / "x.amlt")
+
+
+def _load(path):
+    from amlbridge.amlt import parse_text
+    return parse_text(path.read_text(encoding="utf-8"), _libs())
+
+
+@pytest.mark.parametrize("path", sorted(TYPED.glob("**/*.amlt")), ids=lambda p: p.name)
+def test_typed_examples_round_trip(path):
+    xml = to_xml(path.read_text(encoding="utf-8"), _libs())
+    assert to_xml(to_text(xml, _libs()), _libs()) == xml
+
+
+def test_type_keyword_becomes_role_or_unit_reference():
+    doc = _load(TYPED / "02-device-library.amlt")
+    cell = doc.root.elements[0].elements[0]
+    assert cell.tag == "InternalElement" and cell.get("Name") == "Sorting"
+    assert cell.elements[-1].get("RefBaseRoleClassPath") == "AutomationMLExtendedRoleClassLib/WorkCell"
+    assert cell.elements[0].get("RefBaseSystemUnitPath") == "DeviceLib/Conveyor"
+
+
+@pytest.mark.parametrize("name", ["01-typed-elements", "02-device-library", "04-signals-and-links",
+                                  "05-product-process-resource"])
+def test_typed_examples_pass_the_strict_check(name):
+    from amlbridge.amlt import check
+    assert check(_load(TYPED / f"{name}.amlt"), _libs()) == []
+
+
+def test_strict_check_finds_the_five_mistakes():
+    from amlbridge.amlt import check
+    found = check(_load(TYPED / "03-strict-checking.amlt"), _libs())
+    assert [(f.line, f.code) for f in found] == [
+        (7, "untyped-element"), (9, "attribute-type"), (10, "attribute-value"),
+        (11, "undeclared-attribute"), (15, "link-end")]
+
+
+def test_unknown_type_keyword_is_a_syntax_error():
+    with pytest.raises(AmltError, match="unknown type 'Sensor'"):
+        to_xml('caex 2.15\ninstances P { Sensor B1 }')
+
+
+def test_standard_libraries_are_pre_installed():
+    from amlbridge.amlt import parse_xml as px, stdlib
+    assert "AutomationMLCSRoleClassLib" in stdlib().libs
+    xml = to_xml('caex 2.15\nfrom ExtendedRoleClassLib import BeltConveyor\n'
+                 'from AutomationMLCSRoleClassLib import Sensor\n'
+                 'instances P { BeltConveyor C1 { Sensor B1 } }')
+    c1 = px(xml).root.elements[0].elements[0]
+    assert c1.elements[-1].get("RefBaseRoleClassPath") == "AutomationMLExtendedRoleClassLib/Conveyor/BeltConveyor"
+    assert c1.elements[0].elements[0].get("RefBaseRoleClassPath") == "AutomationMLCSRoleClassLib/ControlEquipment/Sensor"
+    assert "from AutomationMLCSRoleClassLib import Sensor\n" in to_text(xml)
+
+
+@pytest.mark.parametrize("src,msg", [
+    ("from AutomationMLCSRoleClassLib import Sensr", "Did you mean Sensor"),
+    ("from NoSuchLib import Motor", "library 'NoSuchLib' is not installed"),
+])
+def test_import_errors(src, msg):
+    with pytest.raises(AmltError, match=msg):
+        to_xml("caex 2.15\n" + src + "\ninstances P { }")

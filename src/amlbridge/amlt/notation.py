@@ -57,7 +57,7 @@ ATTR_ORDER = ["Name", "AttributeDataType", "Unit"]
 ROOT_ORDER = ["FileName", "SchemaVersion"]
 
 KEYWORDS = set(KW_TO_TAG) | set(KW_PATHREF) | {
-    "caex", "file", "using", "interfaces", "as", "link", "doc", "version", "id", "ids", "unit", "default",
+    "caex", "file", "using", "interfaces", "from", "import", "roles", "units", "none", "installed", "as", "link", "doc", "version", "id", "ids", "unit", "default",
     "automationml", "writer", "recommendations", "untyped", "true", "false"}
 
 # Short aliases for well-known libraries (used only when the library is referenced
@@ -79,6 +79,18 @@ KNOWN_ALIASES = {
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 NUMBER = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?\Z")
 TYPENAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+PLURAL = {"role": "roles", "unit": "units", "interface": "interfaces"}
+STDLIB = object()  # default for "libraries": the pre-installed standard libraries
+
+
+def _libraries(libraries):
+    if libraries is STDLIB:
+        from .libs import stdlib
+
+        return stdlib()
+    return libraries
 
 
 class AmltError(ValueError):
@@ -145,8 +157,9 @@ def auto_id(file_name: str, key: str) -> str:
 # ------------------------------------------------------------------- printer
 
 class _Printer:
-    def __init__(self, doc: Document):
+    def __init__(self, doc: Document, libraries=None):
         self.doc = doc
+        self.libraries = libraries
         self.out: list[str] = []
         self.entries = index(doc.root)
         counts: dict[str, int] = {}
@@ -159,7 +172,52 @@ class _Printer:
         for e in self.entries:
             if e.is_container and e.node.get("ID"):
                 self.by_id.setdefault(e.node.get("ID"), []).append(e)
+        self.aliases: dict[str, str] = {}
+        self.types = self._choose_types()          # class path -> (kind, name)
+        self.type_names = {nm for _, nm in self.types.values()}
+        # Types that an installed library provides are imported by name alone.
+        self.simple = {p: p.split("/")[0] for p, (kind, name) in self.types.items() if self._installed(p, kind, name)}
         self.aliases = self._choose_aliases()
+
+    # -- typed keywords
+    def _choose_types(self) -> dict[str, tuple[str, str]]:
+        uses: dict[tuple[str, str], int] = {}
+        for n in _iter(self.doc.root):
+            if n.tag == "InternalElement":
+                if n.get("RefBaseSystemUnitPath"):
+                    k = ("units", n.get("RefBaseSystemUnitPath"))
+                    uses[k] = uses.get(k, 0) + 1
+                rr = _head_role(n)
+                if rr is not None:
+                    k = ("roles", rr.get("RefBaseRoleClassPath"))
+                    uses[k] = uses.get(k, 0) + 1
+            elif n.tag == "ExternalInterface" and n.get("RefBaseClassPath"):
+                k = ("interfaces", n.get("RefBaseClassPath"))
+                uses[k] = uses.get(k, 0) + 1
+        taken = set(KEYWORDS)
+        out: dict[str, tuple[str, str]] = {}
+        for (kind, path), _n in sorted(uses.items(), key=lambda x: (-x[1], x[0])):
+            segs = path.split("/")
+            name = segs[-1]
+            if len(segs) < 2 or any(not x for x in segs) or not IDENT.match(name) or name in taken or path in out:
+                continue
+            taken.add(name)
+            out[path] = (kind, name)
+        return out
+
+    def _installed(self, path: str, kind: str, name: str) -> bool:
+        if self.libraries is None:
+            return False
+        lib = path.split("/")[0]
+        own = {c.get("Name") for c in self.doc.root.elements}
+        if lib in own or lib not in self.libraries.libs:
+            return False
+        hits = self.libraries.find(lib, name)
+        return len(hits) == 1 and hits[0].path == path and PLURAL[hits[0].kind] == kind
+
+    def seg(self, s: str) -> str:
+        """A name in statement position; quoted when it would read as a type keyword."""
+        return json.dumps(s, ensure_ascii=False) if s in self.type_names else fmt_seg(s)
 
     # -- aliases
     def _all_paths(self):
@@ -175,9 +233,11 @@ class _Printer:
     def _choose_aliases(self) -> dict[str, str]:
         firsts: dict[str, int] = {}
         for p in self._all_paths():
+            if p in self.simple:
+                continue  # written as a bare type name, needs no alias
             f = p.split("/")[0]
             firsts[f] = firsts.get(f, 0) + 1
-        taken = set(firsts) | KEYWORDS
+        taken = set(firsts) | KEYWORDS | self.type_names
         aliases = {}
         for lib, n in sorted(firsts.items()):
             if n < 2 or not IDENT.match(lib) or not (
@@ -191,9 +251,11 @@ class _Printer:
             aliases[lib] = a
         return aliases
 
-    def path(self, p: str) -> str:
+    def path(self, p: str, short: bool = True) -> str:
+        if short and p in self.types:
+            return self.types[p][1]
         segs = p.split("/")
-        if not p or any(s == "" for s in segs):
+        if not p or any(s == "" for s in segs) or (len(segs) == 1 and p in self.type_names):
             return json.dumps(p, ensure_ascii=False)
         first = segs[0]
         if first in self.aliases:
@@ -259,6 +321,16 @@ class _Printer:
             w = max(len(k) for k in self.aliases)
             for lib, a in sorted(self.aliases.items(), key=lambda x: x[1]):
                 self.emit(0, f"using {lib.ljust(w)} as {a}")
+        if self.types:
+            self.out.append("")
+            groups: dict[tuple[str, str], list[str]] = {}
+            for path, (kind, name) in self.types.items():
+                if path in self.simple:
+                    groups.setdefault((self.simple[path], ""), []).append(name)
+                else:
+                    groups.setdefault((path.rsplit("/", 1)[0], kind + " "), []).append(name)
+            for (parent, kind), names in sorted(groups.items(), key=lambda g: (g[0][1] != "", g[0])):
+                self.emit(0, f"from {self.path(parent, short=False)} import {kind}{', '.join(sorted(names))}")
         self.block_items(r.children, 0, generic=False, root=True)
         table = [(self.key_of[id(e.node)], e.node.get("ID")) for e in self.entries
                  if e.node.get("ID") is not None and id(e.node) not in self.inline_ids]
@@ -316,7 +388,10 @@ class _Printer:
 
     def table(self, rows, sig, depth):
         ref, cols = sig
-        head = "interfaces" + (f" : {self.path(ref)}" if ref is not None else "")
+        if ref in self.types:
+            head = self.types[ref][1]
+        else:
+            head = "interfaces" + (f" : {self.path(ref)}" if ref is not None else "")
         head += " [" + ", ".join(fmt_seg(nm) + _fmt_type(dt) for nm, dt in cols) + "] {"
         self.emit(depth, head)
         cells = [[fmt_seg(r.get("Name"))] + [self.value_inline(a.children[0].text) for a in r.children] for r in rows]
@@ -352,9 +427,21 @@ class _Printer:
         t = n.tag
         if t in NAMED and n.get("Name") is not None:
             kw, refattr, _ = NAMED[t]
-            head = f"{kw} {fmt_seg(n.get('Name'))}"
             used = {"Name"}
-            if refattr and n.get(refattr) is not None:
+            children = n.children
+            if t == "InternalElement" and n.get("RefBaseSystemUnitPath") in self.types:
+                kw = self.types[n.get("RefBaseSystemUnitPath")][1]
+                used.add(refattr)
+            elif t == "InternalElement" and _head_role(n) is not None \
+                    and _head_role(n).get("RefBaseRoleClassPath") in self.types:
+                rr = _head_role(n)
+                kw = self.types[rr.get("RefBaseRoleClassPath")][1]
+                children = [c for c in children if c is not rr]
+            elif t == "ExternalInterface" and n.get(refattr) in self.types:
+                kw = self.types[n.get(refattr)][1]
+                used.add(refattr)
+            head = f"{kw} {fmt_seg(n.get('Name'))}"
+            if refattr and refattr not in used and n.get(refattr) is not None:
                 head += f" : {self.path(n.get(refattr))}"
                 used.add(refattr)
             if n.get("ID") is not None:
@@ -366,7 +453,7 @@ class _Printer:
             head += self.extras(n, used)
             if n.text:
                 head += f" = {self.value(n.text, depth)}"
-            return self.block(head, n.children, depth, False)
+            return self.block(head, children, depth, False)
         if t in PATHREF and n.get(PATHREF[t][1]) is not None and n.text is None:
             kw, refattr = PATHREF[t]
             head = f"{kw} {self.path(n.get(refattr))}" + self.extras(n, {refattr})
@@ -406,8 +493,10 @@ class _Printer:
 
     def attribute(self, n: Node, depth: int):
         used = {"Name"}
-        head = fmt_seg(n.get("Name"))
-        head += _fmt_type(n.get("AttributeDataType"))
+        head = self.seg(n.get("Name"))
+        bare = n.attrs == [("Name", n.get("Name")), ("AttributeDataType", "xs:string")] and not n.children
+        # A declaration without a value shows its type, so it cannot be read as "<type> <name>".
+        head += ": string" if bare else _fmt_type(n.get("AttributeDataType"))
         used.add("AttributeDataType")
         ch = list(n.children)
         i = 0
@@ -437,6 +526,26 @@ def _fmt_type(dt: str | None) -> str:
     if dt.startswith("xs:") and TYPENAME.match(dt[3:]) and dt[3:] not in KEYWORDS:
         return f": {dt[3:]}"
     return f": {json.dumps(dt, ensure_ascii=False)}"
+
+
+def _role_slot(children) -> int:
+    """Where the RoleRequirements of a typed element goes: before the first MappingObject, else last."""
+    for i, c in enumerate(children):
+        if isinstance(c, Node) and c.tag == "MappingObject":
+            return i
+    return len(children)
+
+
+def _head_role(n: Node):
+    """The RoleRequirements that can become the element's type keyword, else None."""
+    rrs = [c for c in n.children if isinstance(c, Node) and c.tag == "RoleRequirements"]
+    if len(rrs) != 1:
+        return None
+    rr = rrs[0]
+    if rr.children or rr.text is not None or [k for k, _ in rr.attrs] != ["RefBaseRoleClassPath"]:
+        return None
+    rest = [c for c in n.children if c is not rr]
+    return rr if n.children.index(rr) == _role_slot(rest) else None
 
 
 def _table_sig(n, printer):
@@ -484,9 +593,9 @@ def _block_ok(t: str) -> bool:
     return True
 
 
-def to_text(xml: bytes | str) -> str:
+def to_text(xml: bytes | str, libraries=STDLIB) -> str:
     from .xmlmodel import parse
-    return _Printer(parse(xml)).run()
+    return _Printer(parse(xml), _libraries(libraries)).run()
 
 
 # ------------------------------------------------------------------- lexer
@@ -629,10 +738,12 @@ class _Pending:
 
 
 class _Parser:
-    def __init__(self, src: str):
+    def __init__(self, src: str, libraries=None):
+        self.libraries = libraries
         self.t = lex(src)
         self.p = 0
         self.aliases: dict[str, str] = {}
+        self.types: dict[str, tuple[str, str]] = {}   # keyword -> (kind, class path)
         self.pending: list[_Pending] = []
         self.ids: list[tuple[tuple, tuple, str, Tok]] = []
 
@@ -690,6 +801,8 @@ class _Parser:
         raise self.err(f"expected a value, found {c.val!r}")
 
     def path(self) -> str:
+        if self.at("ident") and self.cur.val in self.types and self.t[self.p + 1].val != "/":
+            return self.types[self.nxt().val][1]
         if self.at("ident") and self.cur.val in self.aliases:
             segs = [self.aliases[self.nxt().val]]
         else:
@@ -745,12 +858,27 @@ class _Parser:
             self.nxt()
             root.set("FileName", self.string(), ROOT_ORDER)
         self.extras(root, ROOT_ORDER)
-        while self.at_kw("using") or self.at("lcomment") or self.at("bcomment"):
+        while self.at_kw("using", "from") or self.at("lcomment") or self.at("bcomment"):
             if self.at_kw("using"):
                 self.nxt()
                 lib = self.name()
                 self.expect("ident", "as")
                 self.aliases[self.expect("ident").val] = lib
+            elif self.at_kw("from"):
+                self.nxt()
+                parent = self.path()
+                self.expect("ident", "import")
+                kind = self.nxt().val if self.at_kw("roles", "units", "interfaces") else None
+                while True:
+                    tok = self.expect("ident")
+                    if tok.val in KEYWORDS:
+                        raise self.err(f"'{tok.val}' is a keyword and cannot be imported as a type", tok)
+                    if tok.val in self.types or tok.val in self.aliases:
+                        raise self.err(f"'{tok.val}' is already imported", tok)
+                    self.types[tok.val] = (kind, f"{parent}/{tok.val}") if kind else self.lookup(parent, tok)
+                    if not self.at("punct", ","):
+                        break
+                    self.nxt()
             else:
                 root.children.append(self.comment())
         epilog: list[Comment] = []
@@ -770,6 +898,32 @@ class _Parser:
         doc = Document(root, prolog, epilog)
         self.resolve(doc)
         return doc
+
+    def lookup(self, parent: str, tok: Tok) -> tuple[str, str]:
+        """Resolves 'from <library> import <Name>' in the installed libraries."""
+        import difflib
+
+        libs = self.libraries
+        first = parent.split("/")[0]
+        lib = libs.library(first) if libs is not None else None
+        if lib is None:
+            have = ", ".join(sorted(libs.libs)) if libs is not None else "none"
+            raise self.err(f"library '{first}' is not installed (installed: {have}). Put its file in a 'libs' "
+                           f"folder next to this file, or spell the import out: "
+                           f"from {parent} import roles {tok.val}", tok)
+        if "/" in parent:
+            want = f"{lib}/{parent.split('/', 1)[1]}/{tok.val}"
+            hits = [c for c in libs.find(lib, tok.val) if c.path == want]
+        else:
+            hits = libs.find(lib, tok.val)
+        if len(hits) > 1:
+            raise self.err(f"'{tok.val}' exists more than once in {lib}: "
+                           f"{', '.join(c.path for c in hits)}. Import it with its full path.", tok)
+        if not hits:
+            names = sorted({p.rsplit("/", 1)[-1] for p in libs.classes if p.startswith(lib + "/")})
+            near = difflib.get_close_matches(tok.val, names, n=1, cutoff=0.6)
+            raise self.err(f"{lib} has no class '{tok.val}'." + (f" Did you mean {near[0]}?" if near else ""), tok)
+        return PLURAL[hits[0].kind], hits[0].path
 
     def comment(self) -> Comment:
         tok = self.nxt()
@@ -811,13 +965,29 @@ class _Parser:
             self.nxt()
             return
         n: Node
-        if c.kind == "ident" and c.val in KW_TO_TAG:
+        nx = self.t[self.p + 1]
+        typed = None
+        if c.kind == "ident" and not generic and c.val not in KEYWORDS and (
+                nx.kind == "str" or (nx.kind == "ident" and nx.val not in ("default", "unit"))
+                or (nx.kind == "punct" and nx.val == "[")):
+            if c.val not in self.types:
+                raise self.err(f"unknown type '{c.val}'. Import it first, for example: "
+                               f"from <library path> import roles {c.val}. "
+                               f"(An attribute without a value is written '{c.val}: string'.)")
+            typed = self.types[c.val]
+        if typed and nx.val == "[" and typed[0] == "interfaces":
             self.nxt()
-            tag = KW_TO_TAG[c.val]
+            return self.table(parent, typed[1])
+        if typed or (c.kind == "ident" and c.val in KW_TO_TAG):
+            self.nxt()
+            tag = KW_TO_TAG[c.val] if not typed else (
+                "ExternalInterface" if typed[0] == "interfaces" else "InternalElement")
             _, refattr, order = NAMED[tag]
             n = Node(tag, line=c.line)
             n.set("Name", self.name(), order)
-            if refattr and self.at("punct", ":"):
+            if typed and typed[0] != "roles":
+                n.set(refattr, typed[1], order)
+            elif refattr and self.at("punct", ":"):
                 self.nxt()
                 n.set(refattr, self.path(), order)
             if self.at_kw("id"):
@@ -832,46 +1002,16 @@ class _Parser:
                 self.nxt()
                 n.text = self.value()
             self.block(n, False)
+            if typed and typed[0] == "roles":
+                rr = Node("RoleRequirements", [("RefBaseRoleClassPath", typed[1])], line=c.line)
+                n.children.insert(_role_slot(n.children), rr)
         elif c.kind == "ident" and c.val == "interfaces":
             self.nxt()
             ref = None
             if self.at("punct", ":"):
                 self.nxt()
                 ref = self.path()
-            self.expect("punct", "[")
-            cols = []
-            while not self.at("punct", "]"):
-                nm = self.name()
-                dt = "xs:string"
-                if self.at("punct", ":"):
-                    self.nxt()
-                    if self.at("str"):
-                        dt = self.nxt().val
-                    else:
-                        t = self.expect("ident").val
-                        dt = None if t == "untyped" else "xs:" + t
-                cols.append((nm, dt))
-                if self.at("punct", ","):
-                    self.nxt()
-            self.nxt()
-            self.expect("punct", "{")
-            order = NAMED["ExternalInterface"][2]
-            while not self.at("punct", "}"):
-                if self.at("punct", ",") or self.at("punct", ";"):
-                    self.nxt()
-                    continue
-                row = self.cur
-                e = Node("ExternalInterface", line=row.line)
-                e.set("Name", self.name(), order)
-                if ref is not None:
-                    e.set("RefBaseClassPath", ref, order)
-                for nm, dt in cols:
-                    a = Node("Attribute", [("Name", nm)] + ([("AttributeDataType", dt)] if dt else []), line=row.line)
-                    a.children.append(Node("Value", text=self.value()))
-                    e.children.append(a)
-                parent.children.append(e)
-            self.nxt()
-            return
+            return self.table(parent, ref)
         elif c.kind == "ident" and c.val in KW_PATHREF:
             self.nxt()
             tag, refattr = KW_PATHREF[c.val]
@@ -950,6 +1090,42 @@ class _Parser:
             raise self.err(f"unexpected {c.val!r}")
         parent.children.append(n)
 
+    def table(self, parent: Node, ref):
+        self.expect("punct", "[")
+        cols = []
+        while not self.at("punct", "]"):
+            nm = self.name()
+            dt = "xs:string"
+            if self.at("punct", ":"):
+                self.nxt()
+                if self.at("str"):
+                    dt = self.nxt().val
+                else:
+                    t = self.expect("ident").val
+                    dt = None if t == "untyped" else "xs:" + t
+            cols.append((nm, dt))
+            if self.at("punct", ","):
+                self.nxt()
+        self.nxt()
+        self.expect("punct", "{")
+        order = NAMED["ExternalInterface"][2]
+        while not self.at("punct", "}"):
+            if self.at("punct", ",") or self.at("punct", ";"):
+                self.nxt()
+                continue
+            row = self.cur
+            e = Node("ExternalInterface", line=row.line)
+            e.set("Name", self.name(), order)
+            if ref is not None:
+                e.set("RefBaseClassPath", ref, order)
+            for nm, dt in cols:
+                a = Node("Attribute", [("Name", nm)] + ([("AttributeDataType", dt)] if dt else []), line=row.line)
+                a.children.append(Node("Value", text=self.value()))
+                e.children.append(a)
+            parent.children.append(e)
+        self.nxt()
+        return
+
     def attribute(self) -> Node:
         c = self.cur
         n = Node("Attribute", line=c.line)
@@ -1020,10 +1196,10 @@ class _Parser:
             pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
 
 
-def parse_text(src: str) -> Document:
-    return _Parser(src).document()
+def parse_text(src: str, libraries=STDLIB) -> Document:
+    return _Parser(src, _libraries(libraries)).document()
 
 
-def to_xml(src: str) -> bytes:
+def to_xml(src: str, libraries=STDLIB) -> bytes:
     from .xmlmodel import serialize
-    return serialize(parse_text(src))
+    return serialize(parse_text(src, libraries))

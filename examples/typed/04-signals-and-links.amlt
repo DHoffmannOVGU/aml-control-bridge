@@ -1,0 +1,26 @@
+// Feature 4: interfaces and links.
+// Devices bring their interfaces from the class. A link names both ends by
+// path; the arrow reads as "is wired to".
+caex 2.15 file "04-signals-and-links.aml"
+
+from AutomationMLExtendedRoleClassLib import WorkCell, ControlCabinet
+from DeviceLib import Controller, DigitalInputModule, DigitalOutputModule, LightBarrier, Motor
+
+instances Plant {
+  WorkCell Sorting {
+    LightBarrier B1
+    LightBarrier B2
+    Motor M1
+
+    ControlCabinet Cabinet {
+      Controller K1 { FirmwareVersion = "V2.1" }
+      DigitalInputModule A1
+      DigitalOutputModule A2
+    }
+
+    link B1.Detected -> A1.DI0  "part at infeed"
+    link B2.Detected -> A1.DI1  "part at sorter"
+    link M1.Fault    -> A1.DI2  "motor protection"
+    link A2.DO0      -> M1.Run  "conveyor on"
+  }
+}

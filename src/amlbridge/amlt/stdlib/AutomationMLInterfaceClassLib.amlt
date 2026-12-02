@@ -1,0 +1,39 @@
+caex 2.15 file "" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+automationml 2.0
+
+interfaceclasslib AutomationMLInterfaceClassLib {
+  doc "Standard Automation Markup Language Interface Class Library - Part 1 Content extended with Part 3 Content"
+  version "2.2.1"
+  <Revision> {
+    RevisionDate = "2023-07-19T11:16:43.590814+02:00"
+    OldVersion = "AutomationML_Base_Libraries_AMLEd1@AutomationMLInterfaceClassLib"
+    AuthorName = "AutomationML"
+    Comment = "Extension"
+  }
+
+  interfaceclass AutomationMLBaseInterface {
+    interfaceclass Order : AutomationMLBaseInterface { Direction: string }
+
+    interfaceclass PortConnector : AutomationMLBaseInterface
+
+    interfaceclass InterlockingConnector : AutomationMLBaseInterface
+
+    interfaceclass PPRConnector : AutomationMLBaseInterface
+
+    interfaceclass ExternalDataConnector : AutomationMLBaseInterface {
+      refURI: anyURI
+      interfaceclass COLLADAInterface : ExternalDataConnector {
+        refType: string
+        target: token
+      }
+      interfaceclass PLCopenXMLInterface : ExternalDataConnector
+    }
+
+    interfaceclass Communication : AutomationMLBaseInterface {
+      interfaceclass SignalInterface : Communication
+    }
+
+    interfaceclass AttachmentInterface : AutomationMLBaseInterface
+  }
+}

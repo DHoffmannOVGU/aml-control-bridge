@@ -1,3 +1,6 @@
+# 0.0.5
+Split into core and domain packs: the control features (AR APC validation, build plan, generators, FORTE test, New AR APC baseline, Structured Text, walkthrough) moved to the AML Control extension (`editors/aml-control`). Validation runs the checks that installed packs register; `activate()` returns the pack API (`apiVersion: 1`).
+
 # 0.0.4
 Merged AML Canvas 0.0.1: "Open in AML Canvas" shows .aml files as signal wiring, hardware and sequence diagrams that write back to the file.
 

@@ -1,0 +1,3 @@
+{
+  "Signal (AR APC)": {"prefix": "signal", "body": ["<InternalElement Name=\"${1:S1_Start}\" ID=\"${UUID}\">", "\t<Attribute Name=\"Direction\" AttributeDataType=\"xs:string\"><Value>${2|Input,Output|}</Value></Attribute>", "\t<Attribute Name=\"DataType\" AttributeDataType=\"xs:string\"><Value>${3:BOOL}</Value></Attribute>", "\t<RoleRequirements RefBaseRoleClassPath=\"AutomationProjectConfigurationRoleClassLib/Signal\" />", "</InternalElement>"], "description": "AR APC signal skeleton (check against the profile)"}
+}

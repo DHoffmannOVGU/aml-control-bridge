@@ -39,46 +39,69 @@ const SEVERITY = {
   info: vscode.DiagnosticSeverity.Information,
 };
 
+// Validators come from domain packs (separate extensions, see registerValidator below).
+// Each one names an amlbridge command whose output uses the diagnostic line format
+// "severity: code: message [sourceId]"; the core runs it and places the findings.
+const validators = [];
+
+async function runValidators(doc, findRange) {
+  const file = doc.uri.fsPath;
+  const cwd = path.dirname(file);
+  const items = [];
+  const summaries = [];
+  for (const v of validators) {
+    if (v.languages && !v.languages.includes(doc.languageId)) continue;
+    const args = v.args(file);
+    const res = await run(args, cwd);
+    if (notFound(res)) return null;
+    output.appendLine(`$ amlbridge ${args.join(' ')}`);
+    output.append(res.stdout + res.stderr);
+    for (const d of caex.parseDiagnostics(res.stdout + '\n' + res.stderr)) {
+      if (d.severity === 'info' && !cfg().get('showInfo')) continue;
+      const diag = new vscode.Diagnostic(findRange(d.sourceId) || new vscode.Range(0, 0, 0, 0), d.message, SEVERITY[d.severity]);
+      diag.code = d.code;
+      diag.source = v.source || 'amlbridge';
+      items.push(diag);
+    }
+    summaries.push((res.stdout.trim().split(/\r?\n/).pop() || '').replace(/^.*?: /, ''));
+  }
+  return { items, summary: summaries.join('; ') || 'no checks installed (add a domain pack such as AML Control)' };
+}
+
+function registerValidator(v) {
+  validators.push(v);
+  revalidateOpen();
+  return new vscode.Disposable(() => {
+    const i = validators.indexOf(v);
+    if (i >= 0) validators.splice(i, 1);
+  });
+}
+
+function revalidateOpen() {
+  vscode.workspace.textDocuments.forEach((d) => cfg().get('validateOnSave') && validate(d));
+}
+
 async function validate(doc, { reveal = false } = {}) {
   if (!doc || !['aml', 'amlt'].includes(doc.languageId) || doc.uri.scheme !== 'file') return;
   status.text = '$(sync~spin) AML';
+  let r;
   if (doc.languageId === 'amlt') {
-    const r = await amltFeatures.validate(doc, { reveal });
-    status.text = r.errs ? `$(error) AML ${r.errs}` : '$(pass) AML';
-    status.tooltip = `amlbridge: ${r.summary}`;
-    if (reveal) vscode.window.showInformationMessage(`amlbridge: ${r.summary}`);
-    return;
+    r = await amltFeatures.validate(doc, { reveal });
+  } else {
+    const text = doc.getText();
+    const v = await runValidators(doc, (id) => {
+      const hit = id && caex.findById(text, id);
+      return hit && new vscode.Range(doc.positionAt(hit.start), doc.positionAt(hit.start + hit.length));
+    });
+    if (!v) { status.text = '$(warning) AML'; return; }
+    diagnostics.set(doc.uri, v.items);
+    r = { errs: v.items.filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length, summary: v.summary };
   }
-  const file = doc.uri.fsPath;
-  const res = await run(['validate', file], path.dirname(file));
-  if (notFound(res)) { status.text = '$(warning) AML'; return; }
-  output.appendLine(`$ amlbridge validate ${file}`);
-  output.append(res.stdout + res.stderr);
-
-  const text = doc.getText();
-  const showInfo = cfg().get('showInfo');
-  const items = [];
-  for (const d of caex.parseDiagnostics(res.stdout + '\n' + res.stderr)) {
-    if (d.severity === 'info' && !showInfo) continue;
-    let range = new vscode.Range(0, 0, 0, 0);
-    if (d.sourceId) {
-      const hit = caex.findById(text, d.sourceId);
-      if (hit) range = new vscode.Range(doc.positionAt(hit.start), doc.positionAt(hit.start + hit.length));
-    }
-    const diag = new vscode.Diagnostic(range, d.message, SEVERITY[d.severity]);
-    diag.code = d.code;
-    diag.source = 'amlbridge';
-    items.push(diag);
-  }
-  diagnostics.set(doc.uri, items);
-
-  const summary = (res.stdout.trim().split(/\r?\n/).pop() || '').replace(/^.*?: /, '');
-  const errs = items.filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length;
-  status.text = errs ? `$(error) AML ${errs}` : '$(pass) AML';
-  status.tooltip = `amlbridge: ${summary}`;
+  status.text = r.errs ? `$(error) AML ${r.errs}` : '$(pass) AML';
+  status.tooltip = `amlbridge: ${r.summary}`;
   if (reveal) {
-    vscode.window.showInformationMessage(`amlbridge: ${summary}`);
-    if (errs) vscode.commands.executeCommand('workbench.actions.view.problems');
+    vscode.window.showInformationMessage(`amlbridge: ${r.summary}`);
+    if (r.errs) vscode.commands.executeCommand('workbench.actions.view.problems');
   }
 }
 
@@ -91,82 +114,6 @@ async function targetAml(uri) {
   }
   const picked = await vscode.window.showOpenDialog({ filters: { AutomationML: ['aml', 'amlt'] }, canSelectMany: false });
   return picked && picked[0];
-}
-
-async function showPlan(uri) {
-  uri = await targetAml(uri);
-  if (!uri) return;
-  const res = await run(['plan', uri.fsPath], path.dirname(uri.fsPath));
-  if (notFound(res)) return;
-  if (res.code !== 0 && !res.stdout) {
-    output.append(res.stderr); output.show(); return;
-  }
-  const doc = await vscode.workspace.openTextDocument({ language: 'json', content: res.stdout });
-  vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside });
-}
-
-async function generate(uri, target) {
-  uri = await targetAml(uri);
-  if (!uri) return;
-  const base = path.basename(uri.fsPath, path.extname(uri.fsPath));
-  const outDir = path.join(path.dirname(uri.fsPath), 'out', `${base}-${target}`);
-  const args = ['generate', '--target', target, uri.fsPath, '-o', outDir];
-  if (target === '4diac') {
-    const profile = await vscode.window.showQuickPick(['forte-sim', 'raspberrypi-gpiochip'], {
-      title: 'Target profile', placeHolder: cfg().get('defaultProfile'),
-    });
-    if (!profile) return;
-    args.push('--profile', profile);
-  }
-  await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: `Generating ${target} project…` },
-    async () => {
-      const res = await run(args, path.dirname(uri.fsPath));
-      if (notFound(res)) return;
-      output.appendLine(`$ amlbridge ${args.join(' ')}`);
-      output.append(res.stdout + res.stderr);
-      if (res.code === 0) {
-        const c = await vscode.window.showInformationMessage(`Generated ${target} project in ${path.relative(path.dirname(uri.fsPath), outDir)}`, 'Reveal');
-        if (c) vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(outDir));
-      } else {
-        output.show();
-        vscode.window.showErrorMessage(`amlbridge generate failed (exit ${res.code}). See the AML output.`);
-      }
-    }
-  );
-}
-
-async function forteTest() {
-  const forte = cfg().get('forteSource');
-  if (!forte) {
-    const c = await vscode.window.showWarningMessage('Set "amlbridge.forteSource" to a 4diac FORTE 3.3 checkout first.', 'Open settings');
-    if (c) vscode.commands.executeCommand('workbench.action.openSettings', 'amlbridge.forteSource');
-    return;
-  }
-  const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
-  const task = new vscode.Task(
-    { type: 'shell', task: 'forte-test' }, folder || vscode.TaskScope.Workspace, 'Headless FORTE test', 'amlbridge',
-    new vscode.ShellExecution('pytest -m forte', { env: { AMLBRIDGE_FORTE_SRC: forte } })
-  );
-  vscode.tasks.executeTask(task);
-}
-
-const NEW_BASELINE = `<?xml version="1.0" encoding="utf-8"?>
-<CAEXFile FileName="\${1:plant}.aml" SchemaVersion="3.0" xmlns="http://www.dke.de/CAEX">
-\t<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
-\t<SourceDocumentInformation OriginName="AML Workbench" OriginID="aml-workbench" OriginVersion="0.0.1" LastWritingDateTime="\${CURRENT_YEAR}-\${CURRENT_MONTH}-\${CURRENT_DATE}T00:00:00Z" />
-\t<InstanceHierarchy Name="APC Instance Hierarchy">
-\t\t<InternalElement Name="\${2:Station}" ID="\${UUID}">
-\t\t\t$0
-\t\t</InternalElement>
-\t</InstanceHierarchy>
-</CAEXFile>
-`;
-
-async function newBaseline() {
-  const doc = await vscode.workspace.openTextDocument({ language: 'aml', content: '' });
-  const ed = await vscode.window.showTextDocument(doc);
-  ed.insertSnippet(new vscode.SnippetString(NEW_BASELINE));
 }
 
 class OutlineProvider {
@@ -206,7 +153,7 @@ function activate(context) {
   status.text = '$(symbol-structure) AML';
   status.command = 'amlbridge.validate';
   status.show();
-  amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, SEVERITY, caex });
+  amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, runValidators });
   canvasExt.register(context);
 
   context.subscriptions.push(
@@ -215,19 +162,16 @@ function activate(context) {
       uri = await targetAml(uri);
       if (uri) validate(await vscode.workspace.openTextDocument(uri), { reveal: true });
     }),
-    vscode.commands.registerCommand('amlbridge.plan', showPlan),
-    vscode.commands.registerCommand('amlbridge.generate4diac', (uri) => generate(uri, '4diac')),
-    vscode.commands.registerCommand('amlbridge.generatePlcopen', () =>
-      vscode.window.showInformationMessage('The IEC 61131-3 generator (PLCopen XML for truST) is not in amlbridge yet. This command is a placeholder.')),
-    vscode.commands.registerCommand('amlbridge.forteTest', forteTest),
-    vscode.commands.registerCommand('amlbridge.newBaseline', newBaseline),
     vscode.languages.registerDocumentSymbolProvider({ language: 'aml' }, new OutlineProvider()),
     vscode.languages.registerHoverProvider({ language: 'aml' }, new IdHover()),
     vscode.workspace.onDidOpenTextDocument((d) => cfg().get('validateOnSave') && validate(d)),
     vscode.workspace.onDidSaveTextDocument((d) => cfg().get('validateOnSave') && validate(d)),
     vscode.workspace.onDidCloseTextDocument((d) => diagnostics.delete(d.uri))
   );
-  vscode.workspace.textDocuments.forEach((d) => cfg().get('validateOnSave') && validate(d));
+  revalidateOpen();
+
+  // The API domain packs use (vscode.extensions.getExtension('amlbridge.aml-workbench').exports).
+  return { apiVersion: 1, run, cfg, output, notFound, targetAml, registerValidator, validate };
 }
 
 function deactivate() {}

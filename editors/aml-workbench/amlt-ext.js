@@ -7,7 +7,7 @@ const fs = require('fs');
 const amlt = require('./amlt');
 
 function register(context, h) {
-  const { run, cfg, diagnostics, output, notFound, SEVERITY, caex } = h;
+  const { run, cfg, diagnostics, output, notFound, runValidators } = h;
 
   async function validate(doc, { reveal = false } = {}) {
     const file = doc.uri.fsPath;
@@ -28,25 +28,18 @@ function register(context, h) {
       if (reveal) vscode.commands.executeCommand('workbench.actions.view.problems');
       return { errs: items.length, summary: `${items.length} syntax error(s)` };
     }
-    const res = await run(['validate', file], cwd);
-    output.appendLine(`$ amlbridge validate ${file}`);
-    output.append(res.stdout + res.stderr);
+    // Semantic checks come from the installed packs (for example the control pack's
+    // "amlbridge validate"); the core itself only checks the syntax here.
     const tree = amlt.outline(text);
-    const items = [];
-    for (const d of caex.parseDiagnostics(res.stdout + '\n' + res.stderr)) {
-      if (d.severity === 'info' && !cfg().get('showInfo')) continue;
-      let range = new vscode.Range(0, 0, 0, 0);
-      const hit = d.sourceId && amlt.findById(text, d.sourceId, tree);
-      if (hit) range = new vscode.Range(doc.positionAt(hit.start), doc.positionAt(hit.start + hit.length));
-      const diag = new vscode.Diagnostic(range, d.message, SEVERITY[d.severity]);
-      diag.code = d.code;
-      diag.source = 'amlbridge';
-      items.push(diag);
-    }
-    diagnostics.set(doc.uri, items);
-    const errs = items.filter((x) => x.severity === vscode.DiagnosticSeverity.Error).length;
+    const r = await runValidators(doc, (id) => {
+      const hit = id && amlt.findById(text, id, tree);
+      return hit && new vscode.Range(doc.positionAt(hit.start), doc.positionAt(hit.start + hit.length));
+    });
+    if (!r) return { errs: 0, summary: 'amlbridge not found' };
+    diagnostics.set(doc.uri, r.items);
+    const errs = r.items.filter((x) => x.severity === vscode.DiagnosticSeverity.Error).length;
     if (!errs && cfg().get('amlt.syncXmlOnSave')) await writeXml(doc.uri, { quiet: true });
-    return { errs, summary: (res.stdout.trim().split(/\r?\n/).pop() || '').replace(/^.*?: /, '') };
+    return { errs, summary: r.summary };
   }
 
   function sibling(uri, ext) {

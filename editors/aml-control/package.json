@@ -1,0 +1,151 @@
+{
+  "name": "aml-control",
+  "displayName": "AML Control (prototype)",
+  "description": "Control pack for AML Workbench: validate AR APC 1.4.0 baselines, show the build plan, generate 4diac (IEC 61499) and IEC 61131-3 projects, run the headless FORTE test, Structured Text support.",
+  "version": "0.0.1",
+  "publisher": "amlbridge",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "AutomationML",
+    "AR APC",
+    "IEC 61499",
+    "IEC 61131-3",
+    "4diac",
+    "Structured Text"
+  ],
+  "extensionDependencies": [
+    "amlbridge.aml-workbench"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:aml",
+    "onLanguage:amlt",
+    "workspaceContains:**/*.aml",
+    "workspaceContains:**/*.amlt"
+  ],
+  "contributes": {
+    "languages": [],
+    "grammars": [],
+    "snippets": [
+      {
+        "language": "aml",
+        "path": "./snippets/aml.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "amlbridge.plan",
+        "title": "Show build plan",
+        "category": "AML",
+        "icon": "$(json)"
+      },
+      {
+        "command": "amlbridge.generate4diac",
+        "title": "Generate 4diac project",
+        "category": "AML",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "amlbridge.generatePlcopen",
+        "title": "Generate IEC 61131-3 project (PLCopen XML for truST)",
+        "category": "AML"
+      },
+      {
+        "command": "amlbridge.forteTest",
+        "title": "Run headless FORTE test",
+        "category": "AML",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "amlbridge.newBaseline",
+        "title": "New AR APC baseline",
+        "category": "AML"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "amlbridge.generate4diac",
+          "when": "editorLangId == aml || editorLangId == amlt",
+          "group": "navigation@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "amlbridge.plan",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@2"
+        },
+        {
+          "command": "amlbridge.generate4diac",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AML Control",
+      "properties": {
+        "amlbridge.defaultProfile": {
+          "type": "string",
+          "default": "forte-sim",
+          "enum": [
+            "forte-sim",
+            "raspberrypi-gpiochip"
+          ],
+          "description": "Target profile for Generate 4diac project."
+        },
+        "amlbridge.forteSource": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a 4diac FORTE 3.3 source checkout, used by Run headless FORTE test."
+        }
+      }
+    },
+    "walkthroughs": [
+      {
+        "id": "aml-getting-started",
+        "title": "Get started with AML Workbench",
+        "description": "From an AutomationML baseline to a running control project.",
+        "steps": [
+          {
+            "id": "open",
+            "title": "Open a baseline",
+            "description": "Open an AR APC 1.4.0 .aml file. The Outline shows its instance hierarchy and classes.\n[Open file](command:workbench.action.files.openFile)",
+            "media": {
+              "markdown": "walkthrough/open.md"
+            }
+          },
+          {
+            "id": "validate",
+            "title": "Validate",
+            "description": "Diagnostics from amlbridge appear on the element they refer to.\n[Validate baseline](command:amlbridge.validate)",
+            "media": {
+              "markdown": "walkthrough/validate.md"
+            }
+          },
+          {
+            "id": "generate",
+            "title": "Generate and run",
+            "description": "Generate a 4diac project and run it on FORTE.\n[Generate 4diac project](command:amlbridge.generate4diac)",
+            "media": {
+              "markdown": "walkthrough/generate.md"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node test/pack.test.js",
+    "package": "vsce package --no-dependencies"
+  }
+}

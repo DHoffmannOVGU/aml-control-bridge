@@ -1,0 +1,116 @@
+caex 3.0 file "AutomationMLExtendedRoleClassLib.aml" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance", xmlns = "http://www.dke.de/CAEX", xsi:schemaLocation = "http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd")
+
+using AutomationMLBaseRoleClassLib     as amlRole
+using AutomationMLCSRoleClassLib       as amlcsrcl
+using AutomationMLDMIRoleClassLib      as amldmircl
+using AutomationMLExtendedRoleClassLib as amlercl
+
+automationml 2.0
+
+<SuperiorStandardVersion> = "AutomationML 2.10"
+<SourceDocumentInformation> (OriginName = "IEC SC65E WG 9", OriginID = "IEC SC65E WG 9", OriginVersion = "1.0", LastWritingDateTime = "2013-03-01T00:00:00+01:00", OriginVendor = "IEC", OriginVendorURL = "www.iec.ch", OriginRelease = "1.0.0", OriginProjectTitle = "Automation Markup Language Standard Libraries", OriginProjectID = "Automation Markup Language Standard Libraries")
+<SourceDocumentInformation> (OriginName = "AutomationML Editor", OriginID = "916578CA-FE0D-474E-A4FC-9E1719892369", OriginVersion = "5.2.8.0", LastWritingDateTime = "2020-01-20T22:46:00.5235622+01:00", OriginProjectID = "unspecified", OriginProjectTitle = "unspecified", OriginRelease = "5.2.8.0", OriginVendor = "AutomationML e.V.", OriginVendorURL = "www.AutomationML.org")
+<SourceDocumentInformation> (OriginName = "IEC SC65E WG 9", OriginID = "IEC SC65E WG 9", OriginVersion = "2.0", LastWritingDateTime = "2021-04-22T00:00:00+01:00", OriginVendor = "IEC", OriginVendorURL = "www.iec.ch", OriginRelease = "2.0.0", OriginProjectTitle = "Automation Markup Language Standard Libraries", OriginProjectID = "Automation Markup Language Standard Libraries")
+<ExternalReference> (Path = "AutomationMLBaseRoleClassLib.aml", Alias = "AutomationMLBaseRoleClassLib")
+<ExternalReference> (Path = "AutomationMLDMIRoleClassLib.aml", Alias = "AutomationMLDMIRoleClassLib")
+<ExternalReference> (Path = "AutomationMLCSRoleClassLib.aml", Alias = "AutomationMLCSRoleClassLib")
+
+roleclasslib AutomationMLExtendedRoleClassLib {
+  version "2.7.1"
+
+  roleclass PLCFacet : amlRole/AutomationMLBaseRole/Facet
+
+  roleclass HMIFacet : amlRole/AutomationMLBaseRole/Facet
+
+  roleclass Enterprise : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Site : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Area : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ProductionLine : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass WorkCell : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ProcessCell : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Unit : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ProductionUnit : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass StorageZone : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass StorageUnit : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ConnectedWorld : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass WorkCenter : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass WorkUnit : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Equipment : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Station : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass EquipmentModule : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ControlModule : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass ControlDevice : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass FieldDevice : amlRole/AutomationMLBaseRole/Structure/ResourceStructure
+
+  roleclass Turntable : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass Conveyor : amldmircl/DiscManufacturingEquipment/Transport {
+    roleclass BeltConveyor : amlercl/Conveyor
+
+    roleclass RollConveyor : amlercl/Conveyor
+
+    roleclass ChainConveyor : amlercl/Conveyor
+
+    roleclass PalletConveyor : amlercl/Conveyor
+
+    roleclass OverheadConveyor : amlercl/Conveyor
+  }
+
+  roleclass LiftingTable : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass AGV : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass Transposer : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass CarrierHandlingSystem : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass BodyStore : amldmircl/DiscManufacturingEquipment/Storage
+
+  roleclass Lift : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass Rollerbed : amldmircl/DiscManufacturingEquipment/Transport
+
+  roleclass StationaryTool : amldmircl/DiscManufacturingEquipment/Tool
+
+  roleclass MovableTool : amldmircl/DiscManufacturingEquipment/Tool
+
+  roleclass ControlCabinet : amlcsrcl/ControlEquipment
+
+  roleclass IODevice : amlcsrcl/ControlEquipment
+
+  roleclass HMI : amlcsrcl/ControlEquipment { roleclass WarningEquipment : amlercl/HMI }
+
+  roleclass ActuatingDrive : amlcsrcl/ControlEquipment/Actuator
+
+  roleclass MotionController : amlcsrcl/ControlEquipment/Controller
+
+  roleclass HMIPanel : amlcsrcl/ControlEquipment/ControlHardware
+
+  roleclass MeasuringEquipment : amlRole/AutomationMLBaseRole/Resource
+
+  roleclass Clamp : amldmircl/DiscManufacturingEquipment/Fixture
+
+  roleclass ProcessController : amlcsrcl/ControlEquipment/Controller
+
+  roleclass Loader : amldmircl/DiscManufacturingEquipment/Storage
+
+  roleclass Unloader : amldmircl/DiscManufacturingEquipment/Storage
+}
