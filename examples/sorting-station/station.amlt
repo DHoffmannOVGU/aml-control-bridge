@@ -174,7 +174,7 @@ instances "APC Instance Hierarchy" {
 
     ControlApplication ControlApplication {
       AssignedController = "42882f98-e7a4-5a7a-9344-0d711461724a"
-      StartStop Operation {
+      StartStop Operation exact {
         ComponentInput [DataType] {
           Start  "BOOL"
           Stop   "BOOL"
@@ -184,7 +184,7 @@ instances "APC Instance Hierarchy" {
         ComponentOutput Lamp { DataType = "BOOL" }
         role ComponentInstance
       }
-      SortSequence Sorter {
+      SortSequence Sorter exact {
         ComponentInput [DataType] {
           Enable           "BOOL"
           PartPresent      "BOOL"
@@ -200,13 +200,13 @@ instances "APC Instance Hierarchy" {
         }
         role ComponentInstance
       }
-      ConveyorDrive Conveyor {
+      ConveyorDrive Conveyor exact {
         ComponentInput Run { DataType = "BOOL" }
         ComponentInput Fault { DataType = "BOOL" }
         ComponentOutput MotorOn { DataType = "BOOL" }
         role ComponentInstance
       }
-      Pusher PusherCyl {
+      Pusher PusherCyl exact {
         ComponentInput [DataType] {
           Extend   "BOOL"
           AtFront  "BOOL"
@@ -220,7 +220,7 @@ instances "APC Instance Hierarchy" {
         }
         role ComponentInstance
       }
-      StackLight Lights {
+      StackLight Lights exact {
         ComponentInput [DataType] {
           Running  "BOOL"
           Fault    "BOOL"

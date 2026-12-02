@@ -315,13 +315,8 @@ line ("Move the body to a file of its own", "Write the body back into this file"
 A part file is not a type. It is one piece of one model, written in its own file, and in
 the XML its content sits exactly where it would sit in a single-file model. Anything meant
 to be used more than once is a SystemUnitClass: write it in a unit class library (which can
-live in its own part file), import it, and write instances of it (`Cell Cell1`, `Cell
-Cell2`). Each instance is its own InternalElement with its own ID and a
-`RefBaseSystemUnitPath` to the class, as AML intends.
-
-Open point: today an instance gets the reference to its class but not the class's content.
-Copying that content into each instance when the XML is written, with its own IDs per
-instance, would be the AML-native form of "use it twice".
+live in its own part file), import it, and write instances of it. See
+[Instances of a class](#instances-of-a-class-added-2026-12-02).
 
 ### Choices that could reasonably go the other way
 
@@ -348,3 +343,52 @@ instance, would be the AML-native form of "use it twice".
 Known limits: rename and ID sync read the other files of the project from disk, so unsaved
 changes in another open file are not seen; libraries written inline in a file (not in their
 own part file) are imported with the explicit form `from Lib import units X`, as before.
+
+## Instances of a class (added 2026-12-02)
+
+An element whose class is a SystemUnitClass of the same model gets the class's content when
+the XML is written, the way instantiating a class works in an AML editor. Its body lists only
+what differs. There is no constructor: the class's values are the defaults.
+
+```
+instances Plant {
+  Cell Cell1 { CycleTime = 12 }      // sets a value the class declares
+  Cell Cell2 {
+    CycleTime = 9
+    element Robot { Payload = 5 }    // changes something inside a copied element
+    element Camera                   // adds what the class does not have
+  }
+  link Cell1/Belt.Out -> Cell2/Belt.In "hand over"
+}
+unitclasslib CellLib {
+  unitclass Cell {
+    CycleTime: double unit "s"       // no value: every instance has to set it
+    element Robot { Payload: double = 6 unit "kg"; interface Out }
+    element Belt { interface In; interface Out }
+    link Robot.Out -> Belt.In "feed"
+  }
+}
+```
+
+* `Name = value` sets the value of an attribute the class declares; the type and unit stay the
+  class's. An attribute written with a type, unit, default or block replaces the class's one.
+* `element Robot { ... }` (or the typed keyword) inside an instance changes the copied element
+  of that name; anything with a name the class does not use is added, in CAEX order.
+* Every copy has its own path (`Plant/Cell1/Robot`) and so its own ID in the ids table. Links
+  inside the class are pointed at the copy's elements. A link end is looked up inside the
+  element the link is written in first, so `Robot.Out` in the class means the class's robot.
+* An attribute the class declares without a value must be set by each instance: `amlbridge
+  check` reports `missing-value` on the instance.
+* A change to the class reaches every instance on the next conversion. Renaming an element of
+  the class renames it in every instance (ids entries and written overrides follow); renaming
+  it on an instance is refused.
+* `Cell Cell1 exact { ... }` turns copying off for one instance: the body is its whole content.
+  `amlbridge text` writes `exact` for instances in existing CAEX files that do not follow from
+  their class (an element of the class missing, another order), so those files still come back
+  byte for byte. The sorting station's control components are like that: their instances do
+  not repeat the ST code of their classes.
+
+Only classes of the model itself are copied (also those in a library part file). Classes of
+installed libraries are referenced, as before. Inheritance between classes (a class whose
+RefBaseClassPath names another class) does not copy the parent's content yet.
+

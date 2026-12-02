@@ -215,7 +215,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                 refs += [(r.get("RefBaseRoleClassPath"), "role", "role class") for r in c.elements if r.tag == "RoleRequirements"]
                 refs += [(r.get("RefRoleClassPath"), "role", "role class") for r in c.elements if r.tag == "SupportedRoleClass"]
                 refs = [r for r in refs if r[0]]
-                if not refs and in_instances:
+                if not refs and in_instances and getattr(c, "origin", None) is None:
                     out.append(_F(c, "untyped-element",
                                        f"element '{c.get('Name')}' has no type; give it a role class or a system unit class"))
                 for ref, kind, what in refs:
@@ -229,12 +229,21 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                     elements[c.get("ID")] = c
                 if refs and resolved_all:
                     check_attrs(c, libs.declared(classes), " / ".join(names), "element")
+                cls_node = getattr(c, "expanded_from", None)
+                if cls_node is not None and in_instances:
+                    for at in c.elements:
+                        if at.tag == "Attribute" and getattr(at, "inherited", False) and not any(
+                                v.tag in ("Value", "DefaultValue") for v in at.elements):
+                            out.append(_F(c, "missing-value",
+                                          f"'{c.get('Name')}' gives no value for '{at.get('Name')}'; its class "
+                                          f"{cls_node.get('Name')} declares it without one, so each instance sets it "
+                                          f"(write: {at.get('Name')} = ...)"))
                 inherited = libs.interfaces(classes) if resolved_all else {}
                 for i in c.elements:
                     if i.tag != "ExternalInterface":
                         continue
                     icls = lookup(i.get("RefBaseClassPath"), i, "interface class", "interface")
-                    if not i.get("RefBaseClassPath"):
+                    if not i.get("RefBaseClassPath") and getattr(i, "origin", None) is None:
                         out.append(_F(i if i.line else c, "untyped-interface", f"interface '{i.get('Name')}' has no interface class"))
                     if icls is not None:
                         check_attrs(i, libs.declared([icls]), short(icls.path), "interface")

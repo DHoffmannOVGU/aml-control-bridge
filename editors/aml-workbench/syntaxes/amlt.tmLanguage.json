@@ -95,7 +95,7 @@
           "name": "keyword.operator.link.amlt"
         },
         {
-          "match": "\\b(doc|version|automationml|writer|recommendations|ids|id|none|unit|default)\\b",
+          "match": "\\b(doc|version|automationml|writer|recommendations|ids|id|none|unit|default|exact)\\b",
           "name": "keyword.other.amlt"
         },
         {

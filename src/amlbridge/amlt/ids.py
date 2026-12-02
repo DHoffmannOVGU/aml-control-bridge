@@ -39,7 +39,7 @@ from dataclasses import dataclass, field
 
 from .notation import (
     IDENT, KEYWORDS, NAMED, AmltError, Entry, IdLine, _libraries, _norm, _Parser, auto_id, find_containers, fmt_key,
-    index, STDLIB,
+    index, scoped, STDLIB,
 )
 
 
@@ -585,6 +585,9 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
     if e.node.tag not in RENAMABLE:
         raise ValueError(f"renaming {e.node.tag} is not supported yet: other elements refer to classes and libraries "
                          f"by path, and that refactoring is not built")
+    if getattr(e.node, "origin", None) is not None:
+        raise ValueError(f"{e.node.get('Name')} comes from the class of the element it is in; rename it in the "
+                         f"class, and every instance follows")
     if not hasattr(e.node, "name_span"):
         raise ValueError("this element has no name in the text to rename")
     if not new_name:
@@ -599,13 +602,37 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
     if any(_key(x) == new_key for x in p.entries):
         raise ValueError(f"{fmt_key(*new_key)} exists already")
 
+    # Copies of a class element in the instances of the class are renamed with it.
+    def copied_from(n):
+        while n is not None:
+            if n is e.node:
+                return True
+            n = getattr(n, "origin", None)
+        return False
+
+    twins = [x for x in p.entries if x.node is not e.node and copied_from(getattr(x.node, "origin", None))]
+    pairs = [(old_key, new_key)]
+    for x in twins:
+        tk = _key(x)
+        pairs.append((tk, (tk[0], tk[1][:-1] + (new_name,)) if x.ifaces else (tk[0][:-1] + (new_name,), ())))
+    for _, nk in pairs[1:]:
+        if any(_key(x) == nk for x in p.entries):
+            raise ValueError(f"{fmt_key(*nk)} exists already")
+
     def moved(key):
-        rest = _under(key, old_key)
-        if key == old_key:
-            return new_key
-        return key if rest is None else _join(new_key, rest)
+        for ok, nk in pairs:
+            if key == ok:
+                return nk
+            rest = _under(key, ok)
+            if rest is not None:
+                return _join(nk, rest)
+        return key
 
     edits = [(getattr(e.node, "file", None), e.node.name_span[0], e.node.name_span[1], _quote_name(new_name, p))]
+    for x in twins:
+        if hasattr(x.node, "name_span"):  # the instance writes something for this element
+            edits.append((getattr(x.node, "file", None), x.node.name_span[0], x.node.name_span[1],
+                          _quote_name(new_name, p)))
     after_line = {}
     for ln in p.ids:
         k = (tuple(ln.segs), tuple(ln.ifaces))
@@ -627,16 +654,23 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
     table = [(x, x.node.get("ID")) for x in todo if counts[_key(x)] == 1]
     edits += _entry(_table_edits(src, p, table, after_line))
     edits += [_inline_edit(x) for x in todo if counts[_key(x)] > 1 and hasattr(x.node, "id_at")]
+    new_seg = {id(x.node): x.segs for x in renamed_entries if x.is_container}
     # link ends: keep what is written if it still names the same element, else write the shortest unique path
     for pd in p.pending:
         if pd.target is None:
             continue
         tgt = next(x for x in renamed_entries if x.node is pd.target.node)
-        hits = find_containers(renamed_entries, pd.tail)
+        sc = new_seg.get(id(pd.scope))
+
+        def finds(tail):
+            hits = find_containers(renamed_entries, tail)
+            return scoped(hits, sc) or hits
+
+        hits = finds(pd.tail)
         if len(hits) == 1 and hits[0].node is tgt.node:
             continue
         for k in range(1, len(tgt.segs) + 1):
-            if len(find_containers(renamed_entries, tgt.segs[-k:])) == 1:
+            if [h.node for h in finds(tgt.segs[-k:])] == [tgt.node]:
                 edits.append((pd.file, pd.span[0], pd.span[1], fmt_key(tgt.segs[-k:], (pd.iface,))))
                 break
     if e.ifaces and len(e.ifaces) == 1:

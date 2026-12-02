@@ -8,7 +8,7 @@ const KINDS = {
   interfaceclass: 'Interface', interface: 'Interface', interfaces: 'Array', link: 'Event',
 };
 const NOT_TYPES = new Set(['caex', 'file', 'using', 'from', 'import', 'part', 'of', 'ids', 'doc', 'version', 'role', 'supports',
-  'writer', 'recommendations', 'automationml', 'default', 'unit', 'true', 'false', 'id', 'none', 'as', 'roles', 'units']);
+  'writer', 'recommendations', 'automationml', 'default', 'unit', 'true', 'false', 'id', 'none', 'exact', 'as', 'roles', 'units']);
 const CONTAINERS = new Set(['instances', 'unitclasslib', 'roleclasslib', 'interfaceclasslib', 'attributetypelib',
   'element', 'unitclass', 'roleclass', 'interfaceclass']);
 

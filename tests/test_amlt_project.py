@@ -151,7 +151,8 @@ def test_xml_back_into_the_same_files(tmp_path):
     assert to_xml(again.read_text(), path=again) == to_xml(FLAT)
     # every file imports what it uses, and only that
     assert texts["cell/m1.amlt"].startswith('part of "cell.amlt"\n\nfrom AutomationMLInterfaceClassLib import '
-                                            'AutomationMLBaseInterface\n\nAutomationMLBaseInterface In\n')
+                                            'AutomationMLBaseInterface\n\nRatedPower = 0.75\nAutomationMLBaseInterface In\n')
+    # Motor M1 is an instance of DeviceLib/Motor: only the value that differs from the class is written
     assert "from DeviceLib import units Motor" in texts["cell/cell.amlt"]
     assert "Motor" not in texts["plant.amlt"].split("instances")[0]
 

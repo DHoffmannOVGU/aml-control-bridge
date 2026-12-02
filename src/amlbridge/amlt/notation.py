@@ -31,6 +31,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
+from .expand import View
 from .xmlmodel import Comment, Document, Node
 
 VERSION = "0.1"
@@ -159,6 +160,13 @@ def find_containers(entries: list[Entry], tail) -> list[Entry]:
     return [e for e in entries if e.is_container and _ends_with(e.segs, tail)]
 
 
+def scoped(hits: list[Entry], scope) -> list[Entry]:
+    """The hits inside the element a link is written in (a link end is looked up there first)."""
+    if not scope:
+        return []
+    return [h for h in hits if h.segs[:len(scope)] == scope]
+
+
 def auto_id(file_name: str, key: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"amlt:{file_name}:{key}"))
 
@@ -192,6 +200,19 @@ class _Printer:
         # Types that an installed library provides are imported by name alone.
         self.simple = {p: p.split("/")[0] for p, (kind, name) in self.types.items() if self._installed(p, kind, name)}
         self.aliases = self._choose_aliases()
+        from .expand import class_index
+
+        self.classes = class_index(doc.root)
+        self.link_scope: dict[int, tuple] = {}
+        seg_of = {id(e.node): e.segs for e in self.entries if e.is_container}
+
+        def scopes(n: Node, cur):
+            for c in n.elements:
+                if c.tag == "InternalLink":
+                    self.link_scope[id(c)] = cur
+                scopes(c, seg_of.get(id(c), cur) if c.tag != "ExternalInterface" else cur)
+
+        scopes(doc.root, None)
 
     # -- typed keywords
     def _choose_types(self) -> dict[str, tuple[str, str]]:
@@ -284,15 +305,18 @@ class _Printer:
             head = fmt_seg(first)
         return "/".join([head] + [fmt_seg(s) for s in segs[1:]])
 
-    def ref(self, r: str) -> str:
-        """InternalLink end 'ID:Interface' -> shortest unique path."""
+    def ref(self, r: str, scope=None) -> str:
+        """InternalLink end 'ID:Interface' -> shortest path that finds it (inside the element the
+        link is written in first, then in the whole model)."""
         if ":" in r:
             id_, iface = r.split(":", 1)
             hits = self.by_id.get(id_, [])
             if len(hits) == 1:
                 e = hits[0]
                 for k in range(1, len(e.segs) + 1):
-                    if len(find_containers(self.entries, e.segs[-k:])) == 1:
+                    found = find_containers(self.entries, e.segs[-k:])
+                    inside = scoped(found, scope)
+                    if (inside or found) == [e]:
                         return fmt_key(e.segs[-k:], (iface,))
         return json.dumps(r, ensure_ascii=False)
 
@@ -499,6 +523,15 @@ class _Printer:
                     head += f" id {json.dumps(n.get('ID'))}"
             elif t == "InternalElement":
                 head += " id none"  # keeps an (invalid) ID-less element ID-less
+            cls = self.classes.get(n.get("RefBaseSystemUnitPath") or "") if t == "InternalElement" else None
+            if cls is not None and not isinstance(n, View):
+                from .expand import check_diff, diff
+
+                body = diff(cls.children, n.children)
+                if body is not None and check_diff(cls.children, n.children, body):
+                    children = self._views(body)
+                else:
+                    head += " exact"
             head += self.extras(n, used)
             if n.text:
                 head += f" = {self.value(n.text, depth)}"
@@ -512,7 +545,8 @@ class _Printer:
             return self.block(head, n.children, depth, False)
         if t == "InternalLink" and n.get("Name") is not None and n.get("RefPartnerSideA") is not None \
                 and n.get("RefPartnerSideB") is not None and not n.children and n.text is None:
-            head = (f"link {self.ref(n.get('RefPartnerSideA'))} -> {self.ref(n.get('RefPartnerSideB'))} "
+            sc = self.link_scope.get(id(n))
+            head = (f"link {self.ref(n.get('RefPartnerSideA'), sc)} -> {self.ref(n.get('RefPartnerSideB'), sc)} "
                     f"{json.dumps(n.get('Name'), ensure_ascii=False)}" + self.extras(n, set(LINK_ORDER)))
             return self.emit(depth, head)
         if t in ("Description", "Version") and not n.attrs and not n.children and n.text is not None:
@@ -543,6 +577,17 @@ class _Printer:
             head += f" = {self.value(n.text, depth)}"
         self.block(head, n.children, depth, True)
 
+    def _views(self, items):
+        for v in items:
+            if isinstance(v, View):
+                k = self.key_of.get(id(v.real))
+                if k is not None:
+                    self.key_of[id(v)] = k
+                if id(v.real) in self.inline_ids:
+                    self.inline_ids.add(id(v))
+                self._views(v.children)
+        return items
+
     def part(self, n: Node, head: str, literal: str, children, depth: int):
         import posixpath
 
@@ -558,6 +603,8 @@ class _Printer:
         self.emit(depth, f"{head} from {json.dumps(literal, ensure_ascii=False)}")
 
     def attribute(self, n: Node, depth: int):
+        if getattr(n, "value_only", False):
+            return self.emit(depth, f"{self.seg(n.get('Name'))} = {self.value(n.children[0].text, depth)}")
         used = {"Name"}
         head = self.seg(n.get("Name"))
         bare = n.attrs == [("Name", n.get("Name")), ("AttributeDataType", "xs:string")] and not n.children
@@ -821,6 +868,7 @@ class _Pending:
     span: tuple = (-1, -1)      # where the end is written ("Sorter.PartPresent")
     target: "Entry | None" = None
     file: object = None         # the part file it is written in (None: the entry file)
+    scope: object = None        # the element the link is written in: its ends are looked up there first
 
 
 @dataclass(eq=False)
@@ -1013,6 +1061,13 @@ class _Parser:
             root.children.pop()
         doc = Document(root, prolog, epilog)
         self.doc_root = root
+        from .expand import Expander
+
+        self.expander = Expander(root)
+        try:
+            self.expander.run(root)
+        except ValueError as e:
+            raise self.err(str(e), Tok("ident", "", 1, 1)) from None
         self.resolve(doc)
         return doc
 
@@ -1256,6 +1311,9 @@ class _Parser:
                     idt = self.cur
                     n.set("ID", self.string(), order)
                     n.id_src, n.id_tok = "inline", idt
+            if self.at("ident", "exact") and tag == "InternalElement" and self.cur.line == nt.line:
+                self.nxt()
+                n.exact = True  # the body is the whole content; the class adds nothing
             self.extras(n, order)
             if self.at("punct", "="):
                 self.nxt()
@@ -1311,7 +1369,8 @@ class _Parser:
                     n.set(side, raw, LINK_ORDER)
                 else:
                     n.set(side, "", LINK_ORDER)
-                    self.root.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2], file=self.file))
+                    self.root.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2], file=self.file,
+                                                     scope=parent))
             self.extras(n, LINK_ORDER)
         elif c.kind == "ident" and c.val in ("doc", "version"):
             self.nxt()
@@ -1412,6 +1471,7 @@ class _Parser:
                     n.set("AttributeDataType", "xs:" + t, ATTR_ORDER)
         else:
             n.set("AttributeDataType", "xs:string", ATTR_ORDER)
+            n.untyped_head = True
         val = dflt = None
         while True:
             if self.at("punct", "="):
@@ -1427,7 +1487,11 @@ class _Parser:
                 self.extras(n, ATTR_ORDER)
             else:
                 break
+        bare = getattr(n, "untyped_head", False) and dflt is None and len(n.attrs) == 2 and val is not None
+        has_block = self.at("punct", "{")
         self.block(n, False)
+        if bare and not has_block:
+            n.value_only = True  # 'Name = value': in an instance, sets the value its class declares
         i = 0
         while i < len(n.children) and (isinstance(n.children[i], Comment) or n.children[i].tag == "Description"):
             i += 1
@@ -1488,8 +1552,12 @@ class _Parser:
             if e.node.tag == "InternalElement" and e.node.get("ID") is None \
                     and not getattr(e.node, "no_id", False):
                 derive(e)
+        seg_of = {id(e.node): e.segs for e in entries if e.is_container}
         for pd in self.pending:
             hits = find_containers(entries, pd.tail)
+            inside = scoped(hits, seg_of.get(id(pd.scope)))
+            if inside:
+                hits = inside
             if not hits:
                 raise self.err(f"link: no element ends with {fmt_key(pd.tail)}", pd.tok, pd.file)
             if len(hits) > 1:
@@ -1501,6 +1569,9 @@ class _Parser:
             if tgt.get("ID") is None:
                 derive(hits[0])
             pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
+        from .expand import relink
+
+        relink(getattr(self, "expander", None).links if getattr(self, "expander", None) else [], entries)
         owners: dict[str, list[Entry]] = {}
         for e in entries:
             if e.node.get("ID"):
