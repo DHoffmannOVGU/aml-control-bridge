@@ -5,6 +5,7 @@
     amlbridge generate --target 4diac [--profile forte-sim | --profile-file my.json] INPUT -o OUT [--forte-cpp]
     amlbridge generate --target plcopen INPUT -o OUT.xml
     amlbridge generate --target trust [--profile trust-sim] INPUT -o OUT
+    amlbridge simulate CONVEYOR.amlt [--scenario S.json] [--record trace.json] [--stream]
 
 INPUT for ``generate`` is an .aml/.amlt file or a build plan .json.
 Exit codes: 0 ok, 1 errors in the input, 2 usage error.
@@ -77,6 +78,18 @@ def add_commands(sub) -> None:
     g.add_argument("--forte-cpp", action="store_true",
                    help="also write FORTE C++ for the generated FB types (test harness, see docs)")
     g.set_defaults(func=cmd_generate)
+
+    m = sub.add_parser("simulate", help="run the generated control code on truST against a virtual plant read from the same file (control pack)")
+    m.add_argument("aml", type=Path, help=".aml or .amlt file with the plant and the control application")
+    m.add_argument("--scenario", type=Path, help="JSON with 'duration' and timed 'events' (press/release a button, place the box)")
+    m.add_argument("--duration", type=float, help="seconds to run (default: from the scenario, else 20)")
+    m.add_argument("--record", type=Path, help="write the run as a trace JSON (for replay and tests)")
+    m.add_argument("--stream", action="store_true",
+                   help="print one JSON frame per line and read commands from stdin until 'stop' (used by the editor)")
+    m.add_argument("--work", type=Path, help="folder for the generated truST project (default: a temporary folder)")
+    m.add_argument("--trust", help="trust-runtime executable (default: AMLBRIDGE_TRUST_RUNTIME or PATH)")
+    m.add_argument("--plant", action="store_true", help="only print the plant read from the file, as JSON")
+    m.set_defaults(func=cmd_simulate)
 
 
 def cmd_validate(a) -> int:
@@ -152,3 +165,9 @@ def cmd_generate(a) -> int:
             return 1
     print(f"4diac project written to {result.out_dir}")
     return 0
+
+
+def cmd_simulate(a) -> int:
+    from .sim.cli import simulate
+
+    return simulate(a)

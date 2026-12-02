@@ -2,7 +2,7 @@
   "name": "aml-control",
   "displayName": "AML Control (prototype)",
   "description": "Control pack for AML Workbench: validate AR APC 1.4.0 baselines, show the build plan, generate 4diac (IEC 61499) and IEC 61131-3 projects, run the headless FORTE test, Structured Text support.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -68,6 +68,12 @@
         "command": "amlbridge.newBaseline",
         "title": "New AR APC baseline",
         "category": "AML"
+      },
+      {
+        "command": "amlbridge.simulate",
+        "title": "Simulate (virtual plant, truST)",
+        "category": "AML",
+        "icon": "$(play-circle)"
       }
     ],
     "menus": {
@@ -76,6 +82,11 @@
           "command": "amlbridge.generate4diac",
           "when": "editorLangId == aml || editorLangId == amlt",
           "group": "navigation@2"
+        },
+        {
+          "command": "amlbridge.simulate",
+          "when": "editorLangId == aml || editorLangId == amlt",
+          "group": "navigation@3"
         }
       ],
       "explorer/context": [
@@ -88,6 +99,11 @@
           "command": "amlbridge.generate4diac",
           "when": "resourceExtname =~ /^\\.amlt?$/",
           "group": "aml@3"
+        },
+        {
+          "command": "amlbridge.simulate",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@4"
         }
       ]
     },
@@ -145,7 +161,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/pack.test.js",
+    "test": "node test/pack.test.js && node test/sim.test.js",
     "package": "vsce package --no-dependencies"
   }
 }
