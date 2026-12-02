@@ -5,3 +5,7 @@ __pycache__/
 build/
 out/
 dist/
+node_modules/
+*.vsix
+.env
+.env.*

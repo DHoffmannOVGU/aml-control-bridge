@@ -14,21 +14,20 @@ Licences: our code is MIT. Theia is EPL-2.0 (or GPL-2.0 with Classpath exception
 Needs Node 22, Python 3, a C++ toolchain, and on Linux `libx11-dev libxkbfile-dev libsecret-1-dev`.
 
 ```
-cp /path/to/aml-workbench-0.0.2.vsix aml-workbench.vsix
 npm install
-npm run plugins          # unpacks the .vsix into plugins/
+npm run plugins          # copies ../aml-workbench into plugins/ (or: node scripts/copy-plugins.cjs some.vsix)
 npm run build:browser
 npm run start:browser    # http://localhost:3000
 ```
 
-Install amlbridge (`pip install -e .` from the amlbridge bundle) and set `amlbridge.path` in the settings if it is not on PATH.
+Install amlbridge (`pip install -e .` from the repository root) and set `amlbridge.path` in the settings if it is not on PATH.
 
 ## Host it
 
-`Dockerfile` builds an image with the browser app and amlbridge (copy the amlbridge source to `./amlbridge` first):
+`Dockerfile` builds an image with the browser app and amlbridge. Run it from the repository root:
 
 ```
-docker build -t aml-workbench .
+docker build -f editors/theia-app/Dockerfile -t aml-workbench .
 docker run -p 3000:3000 -v $PWD/projects:/workspace aml-workbench
 ```
 
@@ -43,4 +42,4 @@ npm run start:electron                       # run from source
 npm run package:electron                     # installers in applications/electron/dist
 ```
 
-`.github/workflows/desktop.yml` builds Windows, macOS and Linux installers on GitHub Actions once this lives in a repository. Builds are unsigned until a Windows code-signing certificate and an Apple developer account are added.
+`.github/workflows/desktop.yml` (at the repository root) builds Windows, macOS and Linux installers on GitHub Actions: run it from the Actions tab, or push a `v*` tag. Builds are unsigned until a Windows code-signing certificate and an Apple developer account are added.

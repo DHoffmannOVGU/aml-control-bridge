@@ -17,6 +17,6 @@
     "start:browser": "npm run start -w aml-workbench-browser",
     "start:electron": "npm run start -w aml-workbench-electron",
     "package:electron": "npm run package -w aml-workbench-electron",
-    "plugins": "rm -rf plugins/aml-workbench && mkdir -p plugins/aml-workbench && cd plugins/aml-workbench && unzip -q ../../aml-workbench.vsix 'extension/*' && mv extension/* . && rmdir extension"
+    "plugins": "node scripts/copy-plugins.cjs"
   }
 }

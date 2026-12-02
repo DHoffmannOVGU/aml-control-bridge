@@ -14,8 +14,22 @@ jobs:
           amlbridge validate examples/sorting-station/station.aml
           amlbridge generate --target 4diac --profile forte-sim examples/sorting-station/station.aml -o out/sim --forte-cpp
           amlbridge generate --target 4diac --profile raspberrypi-gpiochip examples/sorting-station/station.aml -o out/rpi
+          amlbridge generate --target plcopen examples/sorting-station/station.aml -o out/plcopen/station.plcopen.xml
+          amlbridge roundtrip examples/sorting-station/station.aml
       - uses: actions/upload-artifact@v4
         with: {name: 4diac-projects, path: out/}
+  editors:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: AML Workbench extension tests
+        run: npm test
+        working-directory: editors/aml-workbench
+      - name: AML Canvas model tests
+        run: npm test
+        working-directory: editors/aml-canvas
   forte-runtime:
     runs-on: ubuntu-24.04
     steps:

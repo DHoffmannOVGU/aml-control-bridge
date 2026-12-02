@@ -1,0 +1,45 @@
+# Builds the AML Workbench desktop app on Windows, macOS and Linux. Unsigned until certificates are set up.
+name: Desktop builds
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', '.github/workflows/desktop.yml']
+defaults:
+  run:
+    working-directory: editors/theia-app
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/theia-app/package-lock.json
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }   # node-gyp needs Python with distutils/setuptools
+      - run: pip install setuptools
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxkbfile-dev libsecret-1-dev
+      - run: npm ci --no-audit --no-fund
+      - name: Bundle the AML Workbench extension
+        run: npm run plugins
+      - run: npm run rebuild -w aml-workbench-electron
+      - run: npm run build:electron
+      - run: npm run package:electron
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aml-workbench-${{ matrix.os }}
+          path: |
+            editors/theia-app/applications/electron/dist/*.AppImage
+            editors/theia-app/applications/electron/dist/*.deb
+            editors/theia-app/applications/electron/dist/*.exe
+            editors/theia-app/applications/electron/dist/*.dmg
