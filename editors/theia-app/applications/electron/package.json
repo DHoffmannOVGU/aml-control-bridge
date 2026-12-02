@@ -1,0 +1,69 @@
+{
+  "name": "aml-workbench-electron",
+  "private": true,
+  "version": "0.0.1",
+  "license": "MIT",
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "AML Workbench",
+        "defaultTheme": {
+          "light": "light",
+          "dark": "dark"
+        },
+        "reloadOnReconnect": true,
+        "preferences": {
+          "workbench.colorTheme": "AML Workbench Dark",
+          "files.enableTrash": false,
+          "security.workspace.trust.enabled": true
+        }
+      }
+    },
+    "backend": {
+      "config": {
+        "startupTimeout": -1
+      }
+    }
+  },
+  "dependencies": {
+    "aml-product": "0.0.1",
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/file-search": "1.77.1",
+    "@theia/getting-started": "1.77.1",
+    "@theia/keymaps": "1.77.1",
+    "@theia/markers": "1.77.1",
+    "@theia/messages": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/navigator": "1.77.1",
+    "@theia/outline-view": "1.77.1",
+    "@theia/output": "1.77.1",
+    "@theia/plugin-ext": "1.77.1",
+    "@theia/plugin-ext-vscode": "1.77.1",
+    "@theia/preferences": "1.77.1",
+    "@theia/process": "1.77.1",
+    "@theia/search-in-workspace": "1.77.1",
+    "@theia/task": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1",
+    "@theia/vsx-registry": "1.77.1",
+    "@theia/electron": "1.77.1"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.77.1",
+    "electron": "45.4.1",
+    "electron-builder": "^25.1.8"
+  },
+  "scripts": {
+    "bundle": "theia build --mode production",
+    "rebuild": "theia rebuild:electron --cacheRoot ../..",
+    "start": "theia start --plugins=local-dir:../../plugins",
+    "package": "electron-builder --publish never"
+  },
+  "main": "scripts/aml-electron-main.cjs",
+  "productName": "AML Workbench",
+  "description": "AML Workbench desktop app (prototype)",
+  "author": "AML Control Bridge contributors"
+}

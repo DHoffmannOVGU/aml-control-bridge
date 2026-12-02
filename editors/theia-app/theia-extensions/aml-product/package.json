@@ -1,0 +1,32 @@
+{
+  "name": "aml-product",
+  "version": "0.0.1",
+  "license": "MIT",
+  "description": "Branding for AML Workbench: welcome page, about dialog.",
+  "files": [
+    "lib",
+    "src",
+    "media"
+  ],
+  "dependencies": {
+    "@theia/core": "1.77.1",
+    "@theia/getting-started": "1.77.1",
+    "@theia/workspace": "1.77.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "rimraf": "^5.0.0",
+    "typescript": "~5.6.3"
+  },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/aml-product-frontend-module"
+    }
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rimraf lib"
+  },
+  "type": "module"
+}

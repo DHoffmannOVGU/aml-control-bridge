@@ -1,0 +1,8 @@
+node_modules/
+lib/
+src-gen/
+gen-esbuild.*.mjs
+dist/
+plugins/
+*.log
+*.tsbuildinfo

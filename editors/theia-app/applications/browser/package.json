@@ -1,0 +1,37 @@
+{
+  "name": "aml-workbench-browser",
+  "private": true,
+  "version": "0.0.1",
+  "license": "MIT",
+  "theia": {
+    "target": "browser",
+    "frontend": {
+      "config": {
+        "applicationName": "AML Workbench",
+        "defaultTheme": { "light": "light", "dark": "dark" },
+        "reloadOnReconnect": true,
+        "preferences": {
+          "workbench.colorTheme": "AML Workbench Dark",
+          "files.enableTrash": false,
+          "security.workspace.trust.enabled": true
+        }
+      }
+    },
+    "backend": { "config": { "startupTimeout": -1 } }
+  },
+  "dependencies": {
+    "aml-product": "0.0.1",
+    "@theia/core": "1.77.1", "@theia/editor": "1.77.1", "@theia/filesystem": "1.77.1", "@theia/file-search": "1.77.1",
+    "@theia/getting-started": "1.77.1", "@theia/keymaps": "1.77.1", "@theia/markers": "1.77.1", "@theia/messages": "1.77.1",
+    "@theia/monaco": "1.77.1", "@theia/navigator": "1.77.1", "@theia/outline-view": "1.77.1", "@theia/output": "1.77.1",
+    "@theia/plugin-ext": "1.77.1", "@theia/plugin-ext-vscode": "1.77.1", "@theia/preferences": "1.77.1", "@theia/process": "1.77.1",
+    "@theia/search-in-workspace": "1.77.1", "@theia/task": "1.77.1", "@theia/terminal": "1.77.1", "@theia/workspace": "1.77.1",
+    "@theia/vsx-registry": "1.77.1"
+  },
+  "devDependencies": { "@theia/cli": "1.77.1" },
+  "scripts": {
+    "bundle": "theia build --mode production",
+    "rebuild": "theia rebuild:browser --cacheRoot ../..",
+    "start": "theia start --plugins=local-dir:../../plugins --hostname 0.0.0.0 --port 3000"
+  }
+}

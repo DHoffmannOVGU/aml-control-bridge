@@ -1,0 +1,22 @@
+{
+  "name": "aml-workbench-app",
+  "private": true,
+  "version": "0.0.1",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "theia-extensions/*",
+    "applications/*"
+  ],
+  "scripts": {
+    "build:extension": "npm run build -w aml-product",
+    "build:browser": "npm run build:extension && npm run bundle -w aml-workbench-browser",
+    "build:electron": "npm run build:extension && npm run bundle -w aml-workbench-electron",
+    "start:browser": "npm run start -w aml-workbench-browser",
+    "start:electron": "npm run start -w aml-workbench-electron",
+    "package:electron": "npm run package -w aml-workbench-electron",
+    "plugins": "rm -rf plugins/aml-workbench && mkdir -p plugins/aml-workbench && cd plugins/aml-workbench && unzip -q ../../aml-workbench.vsix 'extension/*' && mv extension/* . && rmdir extension"
+  }
+}
