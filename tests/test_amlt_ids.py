@@ -345,3 +345,63 @@ def test_cli_ids_json_for_editors(tmp_path):
     assert json.loads(r.stdout)["changed"]
     r = _cli("ids", "check", str(f))
     assert r.returncode == 0 and "ids ok" in r.stderr
+
+
+# ------------------------------------------------- names typed over by hand
+
+SWAP = '''caex 3.0 file "s.aml"
+instances P {
+  element Robot { Payload: double = 6 }
+  element Conveyor { Speed: double = 0.5 }
+  link Robot.Power -> Conveyor.Power "L"
+}
+'''.replace('  link Robot.Power -> Conveyor.Power "L"\n', "")
+
+
+def test_swapped_names_are_caught_with_the_previous_version():
+    before = sync(SWAP).text
+    ids = ids_by_name(before)
+    # the names are typed over, contents stay where they are: the IDs would follow the names
+    swapped = before.replace("element Robot", "element @").replace("element Conveyor", "element Robot") \
+                    .replace("element @", "element Conveyor")
+    assert sync(swapped).text == swapped and not sync(swapped).problems  # without history it cannot be seen
+    res = sync(swapped, previous=before)
+    assert res.swaps == 1 and "P/Robot and P/Conveyor swapped names" in res.problems[0][1]
+    res = sync(swapped, previous=before, fix_swaps=True)
+    assert res.notes == ["kept the IDs with the elements: P/Robot and P/Conveyor had swapped names"]
+    after = ids_by_name(res.text)
+    assert after["/P/Conveyor"] == ids["/P/Robot"] and after["/P/Robot"] == ids["/P/Conveyor"]
+    assert not sync(res.text, previous=before).problems  # fixed state is consistent with the old one
+
+
+def test_proper_renames_and_edits_are_not_reported_as_swaps():
+    before = sync(SWAP).text
+    renamed = rename(before, "P/Robot", "Arm").text
+    assert not sync(renamed, previous=before).problems
+    edited = before.replace("Payload: double = 6", "Payload: double = 8")
+    res = sync(edited, previous=before)
+    assert not res.problems and not res.warnings
+
+
+def test_name_typed_over_another_elements_content_is_a_warning():
+    src = sync('caex 3.0 file "w.aml"\ninstances P {\n  element A { x = "1" }\n  element B { x = "2" }\n}\n').text
+    # B is deleted and A takes its name: the element called B is now the one that was A
+    edited = src.replace('  element B { x = "2" }\n', "").replace("element A", "element B")
+    res = sync(edited, previous=src, drop_deleted=True)
+    assert res.warnings and "now has the content that P/A had" in res.warnings[0][1]
+
+
+def test_names_typed_over_are_listed_for_the_editor(tmp_path):
+    from amlbridge.amlt.ids import _load, typed_names
+
+    before = sync(SWAP).text
+    swapped = before.replace("element Robot", "element @").replace("element Conveyor", "element Robot") \
+                    .replace("element @", "element Conveyor")
+    found = [(old, e.node.get("Name")) for e, old in typed_names(_load(before, None), _load(swapped, None))]
+    assert found == [("Robot", "Conveyor"), ("Conveyor", "Robot")]
+    assert typed_names(_load(before, None), _load(rename(before, "P/Robot", "Arm").text, None)) != []
+    prev = tmp_path / "prev.amlt"
+    prev.write_text(before, encoding="utf-8")
+    r = _cli("ids", "names", str(tmp_path / "s.amlt"), "--previous", str(prev), "--stdin", "--json", input=swapped)
+    out = json.loads(r.stdout)["renames"]
+    assert [x["old"] for x in out] == ["Robot", "Conveyor"] and out[0]["start"]["line"] == 2

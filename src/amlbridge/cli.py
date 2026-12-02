@@ -54,12 +54,17 @@ def main(argv: list[str] | None = None) -> int:
                                      "resolve merge conflicts in the ids table, pin new IDs; what is unclear is "
                                      "reported, never guessed. rename: rename an element as a refactoring. "
                                      "at: the element whose name is at an offset (for editors).")
-    ids.add_argument("action", choices=["check", "sync", "rename", "at"])
+    ids.add_argument("action", choices=["check", "sync", "rename", "at", "names"])
     ids.add_argument("input", type=Path)
     ids.add_argument("args", nargs="*", help="rename: [PATH] NEW_NAME (PATH may be omitted with --at)")
     ids.add_argument("--at", type=int, help="offset (UTF-16 code units, as editors count) inside an element name")
     ids.add_argument("--drop-deleted", action="store_true",
                      help="sync: also remove entries whose element is gone and has no candidate")
+    ids.add_argument("--previous", type=Path, help="sync/check: an earlier version of the file (for example the last "
+                     "saved one), to catch names typed over by hand: two elements that swapped names would swap IDs")
+    ids.add_argument("--since", metavar="REV", help="sync/check: like --previous, with the file as it is in this git "
+                     "revision (for example HEAD)")
+    ids.add_argument("--fix-swaps", action="store_true", help="sync: give swapped IDs back to their elements")
     ids.add_argument("--stdin", action="store_true", help="read the text from stdin (INPUT still names the file)")
     ids.add_argument("--json", action="store_true", help="print the result as JSON line edits instead of writing")
     for cmd in (t, x, r, c, lb, ids):
@@ -192,6 +197,21 @@ def _ids_cmd(a, libs) -> int:
                     "start": _pos(src, s0), "end": _pos(src, s1)}
             print(json.dumps(info) if a.json else info["path"])
             return 0
+        if a.action == "names":
+            # names typed over since --previous: editors flag them while typing
+            if a.previous is None:
+                print("usage: amlbridge ids names FILE --previous OLD [--stdin --json]", file=sys.stderr)
+                return 2
+            cur, prev = ids._load(src, libs), ids._load(a.previous.read_text(encoding="utf-8-sig"), libs)
+            found = [{"path": ids.fmt_key(e.segs, e.ifaces), "old": old, "new": e.node.get("Name"),
+                      "start": _pos(src, e.node.name_span[0]), "end": _pos(src, e.node.name_span[1])}
+                     for e, old in ids.typed_names(prev, cur)]
+            if a.json:
+                print(json.dumps({"renames": found}))
+            else:
+                for f in found:
+                    print(f"{a.input}:{f['start']['line'] + 1}: {f['old']} -> {f['new']} (typed over)")
+            return 0
         if a.action == "rename":
             if at is not None and len(a.args) == 1:
                 target, new = at, a.args[0]
@@ -201,10 +221,24 @@ def _ids_cmd(a, libs) -> int:
                 print("usage: amlbridge ids rename FILE PATH NEW_NAME   (or --at OFFSET NEW_NAME)", file=sys.stderr)
                 return 2
             res = ids.rename(src, target, new, libs)
-        elif a.action == "sync":
-            res = ids.sync(src, libs, drop_deleted=a.drop_deleted)
         else:
-            res = ids.check(src, libs)
+            prev = None
+            if a.previous is not None:
+                prev = a.previous.read_text(encoding="utf-8-sig")
+            elif a.since:
+                import subprocess
+
+                f = a.input.resolve()
+                r = subprocess.run(["git", "show", f"{a.since}:./{f.name}"], cwd=f.parent, capture_output=True,
+                                   text=True, encoding="utf-8")
+                if r.returncode != 0:
+                    print(f"{a.input}: error: git show {a.since}: {r.stderr.strip()}", file=sys.stderr)
+                    return 1
+                prev = r.stdout
+            if a.action == "sync":
+                res = ids.sync(src, libs, drop_deleted=a.drop_deleted, previous=prev, fix_swaps=a.fix_swaps)
+            else:
+                res = ids.check(src, libs, previous=prev)
     except ValueError as e:  # includes AmltError
         if a.json:
             print(json.dumps({"changed": False, "edits": [], "notes": [], "error": str(e)}))
@@ -213,7 +247,8 @@ def _ids_cmd(a, libs) -> int:
         return 1
     if a.json:
         print(json.dumps({"changed": res.text != src, "edits": ids.line_edits(src, res.text), "notes": res.notes,
-                          "problems": [{"line": ln, "message": m} for ln, m in res.problems]}))
+                          "problems": [{"line": ln, "message": m} for ln, m in res.problems],
+                          "warnings": [{"line": ln, "message": m} for ln, m in res.warnings], "swaps": res.swaps}))
     else:
         if res.text != src and a.action != "check":
             if a.stdin:
@@ -224,6 +259,8 @@ def _ids_cmd(a, libs) -> int:
             print(f"{a.input}: {n}", file=sys.stderr)
         for ln, m in res.problems:
             print(f"{a.input}:{ln}:1: error: {m}", file=sys.stderr)
+        for ln, m in res.warnings:
+            print(f"{a.input}:{ln}:1: warning: {m}", file=sys.stderr)
         if a.action == "check" and not res.notes and not res.problems:
             print(f"{a.input}: ids ok", file=sys.stderr)
     return 1 if res.problems or (a.action == "check" and res.notes) else 0

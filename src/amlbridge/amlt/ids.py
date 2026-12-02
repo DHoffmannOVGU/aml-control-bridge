@@ -177,6 +177,8 @@ class Result:
     text: str                                       # the new text (unchanged if nothing to do)
     notes: list = field(default_factory=list)       # what was done, for people
     problems: list = field(default_factory=list)    # (line, message): what needs a person
+    warnings: list = field(default_factory=list)    # (line, message): worth a look, blocks nothing
+    swaps: int = 0                                  # name swaps found (fixable with fix_swaps)
 
     def changed(self, old: str) -> bool:
         return self.text != old
@@ -324,8 +326,13 @@ def resolve_merge_conflicts(src: str) -> tuple[str, int]:
     return "\n".join(out), n
 
 
-def sync(src: str, libraries=STDLIB, drop_deleted: bool = False) -> Result:
-    """Re-attaches orphaned ids entries and pins new elements (see the module docstring)."""
+def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str | None = None,
+         fix_swaps: bool = False) -> Result:
+    """Re-attaches orphaned ids entries and pins new elements (see the module docstring).
+
+    previous is an earlier version of the text (the last saved one, or one from git). With
+    it, names typed over by hand are caught: two elements that swapped names would otherwise
+    swap IDs, because the table is keyed by name. fix_swaps gives the IDs back to the elements."""
     res = Result(src)
     src2, merged = resolve_merge_conflicts(src)
     if merged:
@@ -333,6 +340,32 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False) -> Result:
     p = _load(src2, libraries)
     m = match(p)
     edits = []
+    allowed: set = set()
+    if previous is not None:
+        try:
+            pp = _load(resolve_merge_conflicts(previous)[0], libraries)
+        except (AmltError, ValueError):
+            pp = None
+        if pp is not None:
+            pairs, looks = compare(pp, p)
+            res.swaps = len(pairs)
+            for a, b in pairs:
+                ka, kb = fmt_key(a.segs, a.ifaces), fmt_key(b.segs, b.ifaces)
+                if fix_swaps:
+                    edits.append((a.key_span[0], a.key_span[1], kb))
+                    edits.append((b.key_span[0], b.key_span[1], ka))
+                    allowed |= {id(a.node), id(b.node)}
+                    res.notes.append(f"kept the IDs with the elements: {ka} and {kb} had swapped names")
+                else:
+                    res.problems.append((a.tok.line, f"{ka} and {kb} swapped names, so they swapped IDs too (the "
+                                                     f"ids table is keyed by name). Sync with --fix-swaps (and the same "
+                                                     f"--previous or --since) to give the IDs back to the elements; "
+                                                     f"rename (F2) avoids this"))
+            for ln, was in looks:
+                res.warnings.append((ln.tok.line, f"{fmt_key(ln.segs, ln.ifaces)} now has the content that "
+                                                  f"{fmt_key(*was)} had, but keeps the ID of the element that was "
+                                                  f"called {_name((tuple(ln.segs), tuple(ln.ifaces)))}. If you renamed "
+                                                  f"elements by typing, undo and use rename (F2)"))
     after_line = {id(ln.node): ln.line_span[1] for ln in p.ids if ln.node is not None}
     heads = [ln for ln in m.mapped if m.how[ln] != "moved along with its parent"]
     for ln, e in m.mapped.items():
@@ -374,11 +407,58 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False) -> Result:
         res.notes.append("new elements were not pinned yet, because some IDs above need a decision first")
     res.text = _apply(src2, edits)
     if res.text != src and not res.problems:
-        _verify_same_ids(res.text, libraries, p)
+        _verify_same_ids(res.text, libraries, p, allowed=allowed)
     return res
 
 
-def _verify_same_ids(new_src, libraries, old_parser, all_ids=False):
+def _fingerprint(n) -> str:
+    """An element's content without its own name and without IDs, to recognise it."""
+    def walk(x, top):
+        attrs = [(k, v) for k, v in x.attrs if k != "ID" and not (top and k == "Name")
+                 and not k.startswith("RefPartnerSide")]
+        kids = [walk(c, False) for c in x.children if hasattr(c, "tag")]
+        return f"<{x.tag} {attrs} {x.text!r} {kids}>"
+    return walk(n, True)
+
+
+def compare(prev: _Parser, cur: _Parser):
+    """Finds table entries whose element was swapped with another by typing over names.
+
+    Returns (pairs, looks): pairs of IdLines that swapped names exactly, and (IdLine,
+    former key) for an entry whose element now has the unique former content of another."""
+    old = {}
+    for e in prev.entries:
+        old.setdefault(_key(e), []).append(e)
+    old_fp = {k: _fingerprint(v[0].node) for k, v in old.items() if len(v) == 1}
+    by_fp: dict = {}
+    for k, f in old_fp.items():
+        by_fp.setdefault(f, []).append(k)
+    lines = {(tuple(ln.segs), tuple(ln.ifaces)): ln for ln in cur.ids if ln.node is not None}
+    old_ids = {k: v[0].node.get("ID") for k, v in old.items() if len(v) == 1}
+    moved_to: dict = {}
+    for k, ln in lines.items():
+        if k not in old_fp or old_ids.get(k) != ln.value:
+            continue
+        f = _fingerprint(ln.node)
+        if f == old_fp[k]:
+            continue
+        same = by_fp.get(f, [])
+        if len(same) == 1 and same[0] != k:
+            moved_to[k] = same[0]
+    pairs, seen, looks = [], set(), []
+    for k, q in moved_to.items():
+        if k in seen:
+            continue
+        if moved_to.get(q) == k and q in lines:
+            pairs.append((lines[k], lines[q]))
+            seen |= {k, q}
+    for k, q in moved_to.items():
+        if k not in seen:
+            looks.append((lines[k], q))
+    return pairs, looks
+
+
+def _verify_same_ids(new_src, libraries, old_parser, all_ids=False, allowed=frozenset()):
     """Safety net: an edit made here never changes an ID that was in the text, and a
     rename (all_ids) changes no ID at all. Raises before anything is written."""
     new = _Parser(new_src, _libraries(libraries))
@@ -387,6 +467,8 @@ def _verify_same_ids(new_src, libraries, old_parser, all_ids=False):
     if len(before) != len(after):
         raise AssertionError("internal error: the edit changed the model; nothing was written")
     for b, a in zip(before, after):
+        if id(b.node) in allowed:
+            continue
         if b.node.get("ID") != a.node.get("ID") and (all_ids or getattr(b.node, "id_src", None) in ("table", "inline")):
             raise AssertionError(f"internal error: the edit would change the ID of {fmt_key(a.segs, a.ifaces)}; "
                                  f"nothing was written")
@@ -535,12 +617,42 @@ def _parse_tail(text: str) -> list:
     return [t for t in lex(text.rsplit(".", 1)[0]) if t.kind in ("ident", "str")]
 
 
+def typed_names(prev: _Parser, cur: _Parser) -> list[tuple[Entry, str]]:
+    """Elements whose name was typed over since prev: (entry now, former name).
+
+    The two trees are walked side by side; siblings are paired by position where both
+    versions have the same kinds of children in the same order, so a rename by typing (or
+    a swap of names) shows up while the structure stays the same."""
+    cur_entry = {id(e.node): e for e in cur.entries}
+    out = []
+
+    def named(n):
+        return [c for c in n.elements if c.get("Name") is not None and (c.tag in NAMED or c.tag == "ExternalInterface")]
+
+    def walk(a, b):
+        ka, kb = named(a), named(b)
+        if [c.tag for c in ka] != [c.tag for c in kb]:
+            by_name = {c.get("Name"): c for c in ka}
+            for c in kb:
+                if c.get("Name") in by_name:
+                    walk(by_name[c.get("Name")], c)
+            return
+        for x, y in zip(ka, kb):
+            if x.get("Name") != y.get("Name") and id(y) in cur_entry and hasattr(y, "name_span") \
+                    and y.tag in RENAMABLE:
+                out.append((cur_entry[id(y)], x.get("Name")))
+            walk(x, y)
+
+    walk(prev.doc_root, cur.doc_root)
+    return out
+
+
 # -------------------------------------------------------------------- check
 
-def check(src: str, libraries=STDLIB) -> Result:
+def check(src: str, libraries=STDLIB, previous: str | None = None) -> Result:
     """What sync would do, without changing anything."""
-    res = sync(src, libraries)
-    out = Result(src, list(res.notes), list(res.problems))
+    res = sync(src, libraries, previous=previous)
+    out = Result(src, list(res.notes), list(res.problems), list(res.warnings), res.swaps)
     if res.text != src:
         out.notes.insert(0, "the ids table is not in sync with the model; 'amlbridge ids sync' fixes it")
     return out

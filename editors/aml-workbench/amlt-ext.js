@@ -4,6 +4,7 @@
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const amlt = require('./amlt');
 
 function register(context, h) {
@@ -48,6 +49,10 @@ function register(context, h) {
   }
 
   async function writeXml(uri, { quiet = false } = {}) {
+    if (pendingSwap.has(uri.toString())) {
+      if (!quiet) vscode.window.showWarningMessage('Two elements swapped names by typing; give the IDs back first (quick fix), then write the XML.');
+      return;
+    }
     const target = sibling(uri, '.aml');
     const args = ['xml', uri.fsPath, '-o', target.fsPath];
     if (!cfg().get('amlt.keepIdsOnSave')) args.push('--no-pin');
@@ -108,13 +113,37 @@ function register(context, h) {
   }
 
   // ---- element IDs: they live in the ids table keyed by path, so renames and moves need care.
-  async function ids(doc, args) {
+  // base: per document, the text whose IDs are known to be right (the last clean save). Comparing
+  // with it catches names typed over by hand, which would otherwise carry the IDs with them.
+  const base = new Map();
+  const pendingSwap = new Set();
+  const names = vscode.languages.createDiagnosticCollection('amlt-names');
+  const timers = new Map();
+  const key = (doc) => doc.uri.toString();
+  const isAmlt = (doc) => doc && doc.languageId === 'amlt';
+
+  function remember(doc) {
+    if (isAmlt(doc) && !base.has(key(doc)) && !doc.isDirty) base.set(key(doc), doc.getText());
+  }
+
+  async function ids(doc, args, { previous } = {}) {
     const file = doc.uri.fsPath;
-    const res = await run(['ids', ...args, file, '--stdin', '--json'], path.dirname(file), doc.getText());
-    if (notFound(res)) return null;
-    try { return JSON.parse(res.stdout); } catch (e) {
-      output.append(res.stderr);
-      return { error: res.stderr.trim() || 'amlbridge ids failed' };
+    let tmp = null;
+    if (previous !== undefined) {
+      tmp = path.join(os.tmpdir(), `amlt-base-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.amlt`);
+      fs.writeFileSync(tmp, previous, 'utf8');
+      args = [...args, '--previous', tmp];
+    }
+    try {
+      // the file goes right after the action: 'rename' takes the new name as a positional argument
+      const res = await run(['ids', args[0], file, ...args.slice(1), '--stdin', '--json'], path.dirname(file), doc.getText());
+      if (notFound(res)) return null;
+      try { return JSON.parse(res.stdout); } catch (e) {
+        output.append(res.stderr);
+        return { error: res.stderr.trim() || 'amlbridge ids failed' };
+      }
+    } finally {
+      if (tmp) fs.unlink(tmp, () => {});
     }
   }
 
@@ -125,27 +154,69 @@ function register(context, h) {
   function report(r) {
     for (const n of r.notes || []) output.appendLine(`ids: ${n}`);
     for (const p of r.problems || []) output.appendLine(`ids: line ${p.line}: ${p.message}`);
+    for (const p of r.warnings || []) output.appendLine(`ids: line ${p.line}: ${p.message}`);
     const kept = (r.notes || []).filter((n) => n.startsWith('kept') || n.startsWith('removed') || n.startsWith('resolved'));
     if (kept.length) vscode.window.setStatusBarMessage(`AMLT: ${kept.join('; ')}`, 8000);
   }
 
-  // On save: re-attach IDs of renamed or moved elements and pin the IDs of new ones.
-  // Anything unclear is left alone and shows up as an error with quick fixes.
+  // While typing: a name changed by hand gets a warning on the spot, with a quick fix.
+  async function checkNames(doc) {
+    if (!isAmlt(doc) || !cfg().get('amlt.keepIdsOnSave') || !base.has(key(doc))) return names.delete(doc.uri);
+    const prev = base.get(key(doc));
+    if (prev === doc.getText()) return names.delete(doc.uri);
+    const r = await ids(doc, ['names'], { previous: prev });
+    if (!r || r.error || !r.renames) return; // a half-typed file does not parse: keep what is shown
+    names.set(doc.uri, r.renames.map((x) => {
+      const d = new vscode.Diagnostic(new vscode.Range(x.start.line, x.start.character, x.end.line, x.end.character),
+        amlt.typedRenameMessage(x.old, x.new), vscode.DiagnosticSeverity.Warning);
+      d.source = 'amlt';
+      d.code = 'typed-rename';
+      return d;
+    }));
+  }
+
+  function changed(e) {
+    const doc = e.document;
+    if (!isAmlt(doc)) return;
+    clearTimeout(timers.get(key(doc)));
+    timers.set(key(doc), setTimeout(() => checkNames(doc), 600));
+  }
+
+  // On save: re-attach IDs of renamed or moved elements, pin the IDs of new ones, and catch
+  // swapped names against the last clean save. Unclear cases are left alone and reported.
   function willSave(e) {
     const doc = e.document;
-    if (doc.languageId !== 'amlt' || !cfg().get('amlt.keepIdsOnSave')) return;
-    e.waitUntil(ids(doc, ['sync']).then((r) => {
+    if (!isAmlt(doc) || !cfg().get('amlt.keepIdsOnSave')) return;
+    remember(doc);
+    e.waitUntil(ids(doc, ['sync'], { previous: base.get(key(doc)) }).then((r) => {
       if (!r || r.error) return [];
       report(r);
+      if (r.swaps) {
+        pendingSwap.add(key(doc));
+        const p = r.problems.find((x) => /swapped names/.test(x.message));
+        vscode.window.showWarningMessage(`${p ? p.message.split(', so')[0] : 'Names were swapped'} by typing, so their IDs swapped too. The CAEX XML was not written.`,
+          'Give the IDs back to the elements').then((c) => c && syncIds(doc.uri, { fixSwaps: true }));
+      } else {
+        pendingSwap.delete(key(doc));
+      }
       return textEdits(r);
     }));
+  }
+
+  function saved(doc) {
+    if (!isAmlt(doc)) return;
+    if (!pendingSwap.has(key(doc))) base.set(key(doc), doc.getText());
+    checkNames(doc);
   }
 
   async function syncIds(uri, opts = {}) {
     const ed = vscode.window.activeTextEditor;
     const doc = uri && uri.fsPath ? await vscode.workspace.openTextDocument(uri) : ed && ed.document;
-    if (!doc || doc.languageId !== 'amlt') return vscode.window.showWarningMessage('Open an .amlt file first.');
-    const r = await ids(doc, opts.dropDeleted ? ['sync', '--drop-deleted'] : ['sync']);
+    if (!isAmlt(doc)) return vscode.window.showWarningMessage('Open an .amlt file first.');
+    const args = ['sync'];
+    if (opts.dropDeleted) args.push('--drop-deleted');
+    if (opts.fixSwaps) args.push('--fix-swaps');
+    const r = await ids(doc, args, base.has(key(doc)) ? { previous: base.get(key(doc)) } : {});
     if (!r) return;
     if (r.error) return vscode.window.showErrorMessage(r.error);
     report(r);
@@ -156,8 +227,12 @@ function register(context, h) {
     }
     if ((r.problems || []).length) {
       vscode.window.showWarningMessage(`${r.problems.length} ID(s) need a decision: ${r.problems[0].message}`);
-    } else if (!r.changed) {
-      vscode.window.setStatusBarMessage('AMLT: element IDs are in sync', 4000);
+    } else {
+      // the IDs are right for this text now: compare later edits with it
+      base.set(key(doc), doc.getText());
+      pendingSwap.delete(key(doc));
+      names.delete(doc.uri);
+      if (!r.changed) vscode.window.setStatusBarMessage('AMLT: element IDs are in sync', 4000);
     }
   }
 
@@ -173,6 +248,9 @@ function register(context, h) {
       if (!r) return null;
       if (r.error) throw new Error(r.error);
       report(r);
+      // a proper rename is not a name typed over: unless typed renames are pending, the result is the new base
+      const pending = (names.get(doc.uri) || []).length > 0;
+      if (!pending && base.get(key(doc)) === doc.getText()) base.set(key(doc), amlt.applyLineEdits(doc.getText(), r.edits || []));
       const we = new vscode.WorkspaceEdit();
       we.set(doc.uri, textEdits(r));
       return we;
@@ -183,21 +261,35 @@ function register(context, h) {
     provideCodeActions(doc, range, ctx) {
       const out = [];
       for (const d of ctx.diagnostics) {
-        for (const kind of amlt.idFixesFor(d.message)) {
-          const a = new vscode.CodeAction(kind === 'keep' ? 'Keep the IDs of renamed or moved elements'
-            : 'Remove the ids entries of deleted elements', vscode.CodeActionKind.QuickFix);
-          a.command = { command: 'amlbridge.syncIds', title: a.title, arguments: [doc.uri, { dropDeleted: kind === 'drop' }] };
+        const kinds = d.code === 'typed-rename' ? ['typed'] : amlt.idFixesFor(d.message);
+        for (const kind of kinds) {
+          const title = { keep: 'Keep the IDs of renamed or moved elements', drop: 'Remove the ids entries of deleted elements',
+            typed: 'Keep the IDs with the elements (treat the typed names as renames)' }[kind];
+          const a = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+          a.command = { command: 'amlbridge.syncIds', title, arguments: [doc.uri, { dropDeleted: kind === 'drop', fixSwaps: kind === 'typed' }] };
           a.diagnostics = [d];
-          a.isPreferred = kind === 'keep';
+          a.isPreferred = kind !== 'drop';
           out.push(a);
+        }
+        if (d.code === 'typed-rename') {
+          const undo = new vscode.CodeAction('Learn more: why rename with F2', vscode.CodeActionKind.Empty);
+          undo.command = { command: 'vscode.open', title: undo.title, arguments: [vscode.Uri.parse('https://github.com/DHoffmannOVGU/aml-control-bridge/blob/main/docs/amlt.md#element-ids-when-the-text-changes')] };
+          out.push(undo);
         }
       }
       return out;
     },
   };
 
+  for (const d of vscode.workspace.textDocuments || []) remember(d);
+
   context.subscriptions.push(
     vscode.workspace.onWillSaveTextDocument(willSave),
+    vscode.workspace.onDidSaveTextDocument(saved),
+    vscode.workspace.onDidOpenTextDocument(remember),
+    vscode.workspace.onDidChangeTextDocument(changed),
+    vscode.workspace.onDidCloseTextDocument((d) => { base.delete(key(d)); names.delete(d.uri); }),
+    names,
     vscode.commands.registerCommand('amlbridge.syncIds', syncIds),
     vscode.languages.registerRenameProvider({ language: 'amlt' }, renameProvider),
     vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, idFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),

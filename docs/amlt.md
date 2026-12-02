@@ -122,14 +122,26 @@ is made, and that no element ever gets a new ID without anyone noticing.
 | Delete an element | Its entry is reported. Delete the line, or `amlbridge ids sync --drop-deleted`. |
 | New element | Its ID comes from the path until it is pinned: `amlbridge ids sync`, saving in the editor, or `amlbridge xml` writing XML adds it to the table (`--no-pin` turns that off). After that a rename cannot change it, and changing the `file` name in the header does not either. New same-named siblings get distinct IDs, written inline. |
 | Copy and paste an element with an inline ID | Error: the ID is used twice. |
+| Swap two names by typing | Warned while typing and on save in the editor; `ids check --since HEAD` in CI. The fix gives the IDs back to the elements (see below). |
 | git merge | Conflicts inside the ids table are resolved by `ids sync` keeping the lines of both sides; an entry left stale by a rename on one side is dropped when its ID is attached elsewhere; one path with two different IDs is reported. Conflicts in the model above the table are left to the person. |
 
 `amlbridge ids check FILE` reports all of this without changing the file (exit code 1
 when something needs doing), for CI.
 
-One limit is inherent to keying by path: if two elements swap names by hand, they also
-swap IDs, because the text says that the element called A is now the one in the other
-place. Use F2 for that. Classes and libraries cannot be renamed with F2 yet, because
+Names typed over by hand are the one case the table alone cannot see: if two elements
+swap names by typing, the table says the element called A is now the one in the other
+place, so the IDs would swap with the names. This is caught by comparing with an earlier
+version of the file:
+
+* In the editor, a name changed by typing gets a warning on the spot (compared with the
+  last clean save), with a quick fix that keeps the IDs with the elements. Saving with
+  swapped names warns again, offers the same fix, and does not write the XML twin until
+  it is resolved. F2 renames are not flagged.
+* On the command line, `amlbridge ids check FILE --since HEAD` (or `--previous OLD.amlt`)
+  reports swaps against git or another version, and `amlbridge ids sync --since HEAD
+  --fix-swaps` gives the IDs back. Elements are recognised by their content (type,
+  attributes, children); two elements with identical content cannot be told apart, and
+  then the warning while typing is the only guard. Classes and libraries cannot be renamed with F2 yet, because
 other elements refer to them by path; a hand rename of a class is re-attached by
 `ids sync` like any other.
 
