@@ -1,0 +1,7 @@
+{
+  "comments": { "blockComment": ["<!--", "-->"] },
+  "brackets": [["<!--", "-->"], ["<", ">"]],
+  "autoClosingPairs": [{ "open": "<!--", "close": " -->", "notIn": ["comment", "string"] }, { "open": "\"", "close": "\"" }],
+  "surroundingPairs": [["\"", "\""], ["<", ">"]],
+  "folding": { "markers": { "start": "^\\s*<(?!/)(?!.*/>)[^>]*>\\s*$", "end": "^\\s*</" } }
+}

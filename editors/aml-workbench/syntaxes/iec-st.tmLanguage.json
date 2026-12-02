@@ -1,0 +1,22 @@
+{
+  "scopeName": "source.iec-st",
+  "name": "Structured Text",
+  "patterns": [
+    { "begin": "\\(\\*", "end": "\\*\\)", "name": "comment.block.iec-st" },
+    { "begin": "/\\*", "end": "\\*/", "name": "comment.block.iec-st" },
+    { "match": "//.*$", "name": "comment.line.double-slash.iec-st" },
+    { "begin": "'", "end": "'", "name": "string.quoted.single.iec-st", "patterns": [{ "match": "\\$.", "name": "constant.character.escape.iec-st" }] },
+    { "begin": "\"", "end": "\"", "name": "string.quoted.double.iec-st", "patterns": [{ "match": "\\$.", "name": "constant.character.escape.iec-st" }] },
+    { "match": "(?i)\\b(PROGRAM|END_PROGRAM|FUNCTION_BLOCK|END_FUNCTION_BLOCK|FUNCTION|END_FUNCTION|METHOD|END_METHOD|INTERFACE|END_INTERFACE|CONFIGURATION|END_CONFIGURATION|RESOURCE|END_RESOURCE|TASK|TYPE|END_TYPE|STRUCT|END_STRUCT|NAMESPACE|END_NAMESPACE|EXTENDS|IMPLEMENTS)\\b", "name": "storage.type.pou.iec-st" },
+    { "match": "(?i)\\b(VAR|VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|VAR_TEMP|VAR_GLOBAL|VAR_EXTERNAL|VAR_ACCESS|VAR_CONFIG|END_VAR|CONSTANT|RETAIN|NON_RETAIN|AT)\\b", "name": "storage.modifier.var.iec-st" },
+    { "match": "(?i)\\b(IF|THEN|ELSIF|ELSE|END_IF|CASE|OF|END_CASE|FOR|TO|BY|DO|END_FOR|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|EXIT|CONTINUE|RETURN|INITIAL_STEP|STEP|END_STEP|TRANSITION|FROM|END_TRANSITION|ACTION|END_ACTION)\\b", "name": "keyword.control.iec-st" },
+    { "match": "(?i)\\b(AND|OR|XOR|NOT|MOD|AND_THEN|OR_ELSE)\\b", "name": "keyword.operator.word.iec-st" },
+    { "match": "(?i)\\b(BOOL|SINT|INT|DINT|LINT|USINT|UINT|UDINT|ULINT|REAL|LREAL|BYTE|WORD|DWORD|LWORD|STRING|WSTRING|CHAR|WCHAR|TIME|LTIME|DATE|LDATE|TIME_OF_DAY|TOD|DATE_AND_TIME|DT|ARRAY|POINTER|REF_TO|REFERENCE)\\b", "name": "support.type.iec-st" },
+    { "match": "(?i)\\b(TON|TOF|TP|R_TRIG|F_TRIG|CTU|CTD|CTUD|SR|RS)\\b", "name": "support.function.std-fb.iec-st" },
+    { "match": "(?i)\\b(TRUE|FALSE)\\b", "name": "constant.language.boolean.iec-st" },
+    { "match": "(?i)\\b(T|TIME|LT|LTIME|D|DATE|TOD|DT)#[\\w:.\\-]+", "name": "constant.numeric.time.iec-st" },
+    { "match": "\\b(2#[01_]+|8#[0-7_]+|16#[0-9A-Fa-f_]+|\\d[\\d_]*(\\.\\d[\\d_]*)?([eE][+-]?\\d+)?)\\b", "name": "constant.numeric.iec-st" },
+    { "match": "%[IQM][XBWDL]?[\\d.]+", "name": "variable.other.direct.iec-st" },
+    { "match": ":=|=>|<=|>=|<>|\\*\\*|[+\\-*/=<>&^]", "name": "keyword.operator.iec-st" }
+  ]
+}

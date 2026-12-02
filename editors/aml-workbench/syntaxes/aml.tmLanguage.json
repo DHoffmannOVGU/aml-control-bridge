@@ -1,0 +1,33 @@
+{
+  "scopeName": "text.xml.aml",
+  "name": "AutomationML",
+  "patterns": [
+    { "begin": "<!--", "end": "-->", "name": "comment.block.xml" },
+    { "begin": "<!\\[CDATA\\[", "end": "\\]\\]>", "name": "string.unquoted.cdata.xml" },
+    { "begin": "(<\\?)\\s*([-_a-zA-Z0-9]+)", "end": "(\\?>)", "name": "meta.tag.preprocessor.xml",
+      "beginCaptures": { "1": { "name": "punctuation.definition.tag.xml" }, "2": { "name": "entity.name.tag.xml" } },
+      "endCaptures": { "1": { "name": "punctuation.definition.tag.xml" } },
+      "patterns": [{ "include": "#attribute" }] },
+    { "begin": "(</?)(?:(InstanceHierarchy|InternalElement|SystemUnitClassLib|SystemUnitClass|RoleClassLib|RoleClass|InterfaceClassLib|InterfaceClass|AttributeTypeLib|AttributeType)|(ExternalInterface|InternalLink|RoleRequirements|SupportedRoleClass|MappingObject)|([-_a-zA-Z0-9:.]+))(?=[\\s/>])",
+      "end": "(/?>)", "name": "meta.tag.xml",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.xml" },
+        "2": { "name": "entity.name.type.caex.structure" },
+        "3": { "name": "entity.name.function.caex.link" },
+        "4": { "name": "entity.name.tag.xml" } },
+      "endCaptures": { "1": { "name": "punctuation.definition.tag.xml" } },
+      "patterns": [{ "include": "#attribute" }] },
+    { "match": "&(?:[a-zA-Z]+|#\\d+|#x[0-9a-fA-F]+);", "name": "constant.character.entity.xml" }
+  ],
+  "repository": {
+    "attribute": {
+      "patterns": [
+        { "match": "\\b(RefBaseSystemUnitPath|RefBaseClassPath|RefBaseRoleClassPath|RefPartnerSideA|RefPartnerSideB|RefRoleClassPath)(?=\\s*=)", "name": "keyword.other.caex.reference" },
+        { "match": "\\b(ID)(?=\\s*=)", "name": "keyword.other.caex.id" },
+        { "match": "([-_a-zA-Z0-9:.]+)(?=\\s*=)", "name": "entity.other.attribute-name.xml" },
+        { "begin": "\"", "end": "\"", "name": "string.quoted.double.xml" },
+        { "begin": "'", "end": "'", "name": "string.quoted.single.xml" }
+      ]
+    }
+  }
+}
