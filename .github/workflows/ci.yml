@@ -52,6 +52,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -e ".[dev]" -e packs/control cmake ninja
+      - run: pip install -e ".[dev]" -e packs/control -e packs/ppr cmake ninja
       - run: git clone --depth 1 --branch 3.3.0 https://github.com/eclipse-4diac/4diac-forte ../4diac-forte
       - run: AMLBRIDGE_FORTE_SRC=$GITHUB_WORKSPACE/../4diac-forte pytest -m forte -v
