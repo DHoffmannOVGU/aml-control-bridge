@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .expand import View
 from .xmlmodel import Comment, Document, Node
@@ -752,14 +752,6 @@ def _table_sig(n, printer):
     return (n.get("RefBaseClassPath"), tuple(cols))
 
 
-def _idents(text: str) -> set[str]:
-    """The identifiers in a piece of AMLT (outside strings and comments)."""
-    try:
-        return {t.val for t in lex(text) if t.kind == "ident"}
-    except AmltError:
-        return set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text))
-
-
 def _iter(n: Node):
     yield n
     for c in n.elements:
@@ -1200,7 +1192,7 @@ class _Parser:
         from .check import Libraries
 
         libs = self.libraries.copy() if self.libraries is not None else Libraries()
-        pending, last = found, None
+        pending = found
         while pending:  # project libraries may import from each other
             rest = []
             for tag, name, tok in pending:
@@ -1210,9 +1202,8 @@ class _Parser:
                     sub = _Parser(self.read(path), libs, True, path, self.read)
                     sub.active = {str(self.fpath), str(path)}
                     sub.part_body(lib, self.fpath, tok.val)
-                except (AmltError, OSError) as e:
+                except (AmltError, OSError):
                     rest.append((tag, name, tok))
-                    last = e
                     continue
                 libs.add(Document(Node("CAEXFile", children=[lib])), origin="this project")
             if len(rest) == len(pending):
@@ -1776,7 +1767,7 @@ def _line_col(src: str, pos: int) -> tuple[int, int]:
     return line, pos - (src.rfind("\n", 0, pos) + 1) + 1
 
 
-def calc_location(item, entry_src: str | None = None):
+def calc_location(item):
     """(file or None, line, col) of a calculation item, for messages."""
     n = item.node
     if getattr(n, "formula_line", None) is not None and not getattr(n, "copied", False) and item.kind == "formula":

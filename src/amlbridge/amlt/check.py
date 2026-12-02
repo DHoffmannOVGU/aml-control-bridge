@@ -18,7 +18,6 @@ import re
 from dataclasses import dataclass
 
 from .calc import formula_of
-from .notation import index
 from .xmlmodel import Document, Node
 
 CLASS_TAGS = {"RoleClass": "role", "SystemUnitClass": "unit", "InterfaceClass": "interface"}

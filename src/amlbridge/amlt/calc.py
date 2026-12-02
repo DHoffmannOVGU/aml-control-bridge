@@ -36,18 +36,15 @@ import re
 from dataclasses import dataclass, field
 
 from . import units as U
-from .xmlmodel import Comment, Node
+from .xmlmodel import Node
 
 FORMULA = "Formula"
 FUNCTIONS = {"sum", "count", "min", "max", "avg", "abs", "sqrt", "round", "floor", "ceil"}
 WORDS = {"and", "or", "not", "if", "else", "true", "false"}
-SPECIAL = {"self", "parent", "children", "descendants"}
 NUMERIC = {"xs:double", "xs:float", "xs:decimal", "xs:int", "xs:integer", "xs:long", "xs:short",
            "xs:byte", "xs:unsignedInt", "xs:unsignedLong", "xs:unsignedShort", "xs:unsignedByte",
            "xs:nonNegativeInteger", "xs:positiveInteger", "xs:negativeInteger", "xs:nonPositiveInteger"}
 INTEGER = NUMERIC - {"xs:double", "xs:float", "xs:decimal"}
-ELEMENTS = ("InternalElement", "SystemUnitClass", "ExternalInterface", "InstanceHierarchy",
-            "SystemUnitClassLib", "RoleClass", "InterfaceClass")
 
 
 class CalcError(ValueError):
