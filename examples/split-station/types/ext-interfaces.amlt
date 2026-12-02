@@ -1,4 +1,4 @@
-part of "../station.amlt"
+fragment
 
 using APCBridgeExtInterfaceClassLib as extIf
 

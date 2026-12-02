@@ -140,7 +140,20 @@ def _text_cmd(a) -> int:
 
     entry = getattr(a, "input", None)
     try:
-        read, entry = _project_input(a)
+        try:
+            read, entry = _project_input(a)
+        except project.NotUsed as e:
+            if a.cmd == "xml" and a.check:
+                # a fragment on its own: syntax and imports; links and IDs need the model
+                project.check_fragment(a.input, installed(a.input, a.lib), project.Reader(
+                    {a.input: a.stdin_text} if getattr(a, "stdin", False) else {}))
+                print(f"{a.input}: ok (a fragment that no model uses yet; links and IDs are checked once one does)")
+                return 0
+            print(f"{a.input}: error: {e}", file=sys.stderr)
+            return 1
+        except ValueError as e:
+            print(f"{a.input}: error: {e}", file=sys.stderr)
+            return 1
         try:
             libs = installed(entry, getattr(a, "lib", []))
         except ValueError as e:
@@ -338,7 +351,12 @@ def _ids_cmd(a, libs) -> int:
 
     over = {a.input: a.stdin_text} if a.stdin else {}
     read = project.Reader(over)
-    entry = project.entry_of(a.input, read)
+    try:
+        entry = project.entry_of(a.input, read)
+    except ValueError as e:
+        print(json.dumps({"changed": False, "edits": [], "notes": [], "error": str(e)}) if a.json
+              else f"{a.input}: error: {e}", file=sys.stdout if a.json else sys.stderr)
+        return 1
     src = read(a.input)              # the text of the file the offsets refer to
     esrc = read(entry)               # the entry of the project (holds the ids table)
     at = ids.utf16_to_index(src, a.at) if a.at is not None else None

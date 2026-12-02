@@ -1,6 +1,7 @@
 """AMLT projects: one model in several files (element X from "x.amlt")."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -39,19 +40,19 @@ instances Plant {
 }
 unitclasslib DeviceLib from "types/devices.amlt"
 """,
-    "cell/cell.amlt": """part of "../plant.amlt"
+    "cell/cell.amlt": """fragment
 from AutomationMLCSRoleClassLib import Sensor
 from DeviceLib import Motor
 
 Sensor B1 { interface Out : AutomationMLInterfaceClassLib/AutomationMLBaseInterface }
 Motor M1 from "m1.amlt"
 """,
-    "cell/m1.amlt": """part of "cell.amlt"
+    "cell/m1.amlt": """fragment
 
 interface In : AutomationMLInterfaceClassLib/AutomationMLBaseInterface
 RatedPower: double = 0.75 unit "kW"
 """,
-    "types/devices.amlt": """part of "../plant.amlt"
+    "types/devices.amlt": """fragment
 
 unitclass Motor { RatedPower: double unit "kW" }
 """,
@@ -118,12 +119,11 @@ def test_check_findings_name_the_part_file(tmp_path):
 
 
 @pytest.mark.parametrize("change, message", [
-    (("cell/m1.amlt", 'part of "cell.amlt"', ""), "a part file starts with 'part of"),
-    (("cell/m1.amlt", 'part of "cell.amlt"', 'part of "../plant.amlt"'), "is included by cell.amlt"),
+    (("cell/m1.amlt", 'fragment', ""), "starts with 'fragment'"),
     (("cell/cell.amlt", 'Motor M1 from "m1.amlt"', 'Motor M1 from "m1.amlt" { }'), "not both"),
-    (("cell/cell.amlt", 'Motor M1 from "m1.amlt"', 'Motor M1 from "missing.amlt"'), "cannot read the part file"),
+    (("cell/cell.amlt", 'Motor M1 from "m1.amlt"', 'Motor M1 from "missing.amlt"'), "cannot read the fragment"),
     (("cell/m1.amlt", 'interface In', 'element Loop from "../cell/cell.amlt"\ninterface In'), "includes itself"),
-    (("cell/m1.amlt", 'RatedPower', 'ids { }\nRatedPower'), "the ids table lives in the entry file"),
+    (("cell/m1.amlt", 'RatedPower', 'ids { }\nRatedPower'), "the ids table lives in the model file"),
 ])
 def test_part_file_mistakes_are_explained(tmp_path, change, message):
     files = dict(SMALL)
@@ -150,7 +150,7 @@ def test_xml_back_into_the_same_files(tmp_path):
     again = out / "plant.amlt"
     assert to_xml(again.read_text(), path=again) == to_xml(FLAT)
     # every file imports what it uses, and only that
-    assert texts["cell/m1.amlt"].startswith('part of "cell.amlt"\n\nfrom AutomationMLInterfaceClassLib import '
+    assert texts["cell/m1.amlt"].startswith('fragment\n\nfrom AutomationMLInterfaceClassLib import '
                                             'AutomationMLBaseInterface\n\nAutomationMLBaseInterface In\n')
     assert "from DeviceLib import units Motor" in texts["cell/cell.amlt"]
     assert "Motor" not in texts["plant.amlt"].split("instances")[0]
@@ -163,7 +163,7 @@ def test_split_and_join_change_nothing_in_the_xml(tmp_path):
     ch = project.split(entry, "SortingStation/ControlApplication", "control/app.amlt", installed(entry))
     ch.apply()
     part = tmp_path / "control" / "app.amlt"
-    assert part.read_text().startswith('part of "../station.amlt"\n\nusing ')
+    assert part.read_text().startswith('fragment\n\nusing ')
     assert 'ControlApplication ControlApplication from "control/app.amlt"' in entry.read_text()
     assert to_xml(entry.read_text(), installed(entry), path=entry) == before
     with pytest.raises(ValueError, match="already lives in its own file"):
@@ -235,7 +235,7 @@ def test_cli_for_projects(tmp_path):
     r = _cli("locate", str(entry), "M1", "--json")
     assert json.loads(r.stdout)["file"].endswith("cell.amlt")
     # text: XML back into the existing files
-    (tmp_path / "cell" / "m1.amlt").write_text("part of \"cell.amlt\"\n\n// stale\n" + m1.read_text().split("\n", 1)[1])
+    (tmp_path / "cell" / "m1.amlt").write_text("fragment\n\n// stale\n" + m1.read_text().split("\n", 1)[1])
     r = _cli("text", str(tmp_path / "plant.aml"), "-o", str(entry))
     assert r.returncode == 0, r.stderr
     assert "stale" not in m1.read_text()
@@ -261,3 +261,84 @@ def test_the_split_station_example_is_the_sorting_station(tmp_path):
     r = _cli("roundtrip", str(entry))
     assert r.returncode == 0, r.stdout + r.stderr
     assert ids.check(entry.read_text(), libs, path=entry).notes == []
+
+
+REUSE = {
+    "plant.amlt": """caex 3.0 file "plant.aml"
+
+instances Plant {
+  element Cell1 from "cell.amlt"
+  element Cell2 from "cell.amlt"
+  link Cell1/Belt.Out -> Cell2/Belt.In "hand over"
+}
+""",
+    "cell.amlt": """fragment
+
+element Robot { interface Out }
+element Belt { interface In
+  interface Out }
+link Robot.Out -> Belt.In "feed"
+""",
+}
+
+
+def test_a_fragment_used_twice_gives_two_copies_with_their_own_ids(tmp_path):
+    entry = _write(tmp_path, REUSE)
+    xml = to_xml(entry.read_text(), path=entry).decode()
+    assert xml.count('Name="Robot"') == 2
+    ids_ = re.findall(r'Name="Robot" ID="([^"]+)"', xml)
+    assert len(set(ids_)) == 2
+    # the link inside the fragment stays inside each use
+    doc = parse_text(entry.read_text(), path=entry)
+    cells = [e for e in doc.root.elements[0].elements if e.tag == "InternalElement"]
+    for c in cells:
+        link = next(x for x in c.elements if x.tag == "InternalLink")
+        robot = next(x for x in c.elements if x.get("Name") == "Robot")
+        assert link.get("RefPartnerSideA") == robot.get("ID") + ":Out"
+    p = project.load(entry)
+    assert project.uses(p, tmp_path / "cell.amlt") == 2 and len(project.files(p)) == 2
+
+
+def test_rename_in_a_reused_fragment_renames_every_use(tmp_path):
+    entry = _write(tmp_path, REUSE)
+    entry.write_text(ids.sync(entry.read_text(), path=entry).text)
+    before = to_xml(entry.read_text(), path=entry).decode()
+    res = ids.rename(entry.read_text(), "Cell1/Belt", "Conveyor", path=entry)
+    cell = (tmp_path / "cell.amlt").resolve()
+    assert res.files[cell].count("Conveyor") == 2  # the element and the link end, written once
+    assert "Plant/Cell1/Conveyor" in res.text and "Plant/Cell2/Conveyor" in res.text
+    assert "Cell1/Conveyor.Out -> Cell2/Conveyor.In" in res.text
+    entry.write_text(res.text)
+    cell.write_text(res.files[cell])
+    assert to_xml(entry.read_text(), path=entry).decode() == before.replace('"Belt"', '"Conveyor"')
+
+
+def test_a_reused_fragment_round_trips_and_cannot_be_joined(tmp_path):
+    entry = _write(tmp_path, REUSE)
+    xml = to_xml(entry.read_text(), path=entry)
+    texts = project.to_project(xml, layout=project.layout(project.load(entry)), entry="plant.amlt")
+    assert list(texts) == ["plant.amlt", "cell.amlt"]
+    assert texts["plant.amlt"].count('from "cell.amlt"') == 2
+    with pytest.raises(ValueError, match="used 2 times"):
+        project.join(entry, "Cell1")
+
+
+def test_a_fragment_finds_its_model_by_searching(tmp_path):
+    entry = _write(tmp_path, SMALL)
+    assert project.entry_of(tmp_path / "cell" / "m1.amlt") == entry.resolve()
+    (tmp_path / "other.amlt").write_text(SMALL["plant.amlt"].replace('"cell/cell.amlt"', '"cell/cell.amlt"'))
+    with pytest.raises(ValueError, match="used by several models"):
+        project.entry_of(tmp_path / "cell" / "m1.amlt")
+    lone = tmp_path / "lone.amlt"
+    lone.write_text("fragment\nelement X\n")
+    with pytest.raises(project.NotUsed):
+        project.entry_of(lone)
+    r = _cli("xml", "--check", str(lone))
+    assert r.returncode == 0 and "no model uses yet" in r.stdout
+
+
+def test_including_a_complete_model_is_explained(tmp_path):
+    entry = _write(tmp_path, {"a.amlt": 'caex 3.0 file "a.aml"\ninstances P { element X from "b.amlt" }\n',
+                              "b.amlt": 'caex 3.0 file "b.aml"\n'})
+    with pytest.raises(AmltError, match="is a complete model"):
+        to_xml(entry.read_text(), path=entry)

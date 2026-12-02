@@ -173,9 +173,11 @@ class _Printer:
         self.parts_out: dict[str, tuple[list[str], str]] = {}  # part file -> (body lines, including file)
         self.used: dict[str, set] = {}  # file -> type keywords and aliases its text uses
         self.part_owner: dict[str, int] = {}
+        self.scope = None  # segs of the element whose fragment is being printed
         self.libraries = libraries
         self.out: list[str] = []
         self.entries = index(doc.root)
+        self.seg_of = {id(e.node): e.segs for e in self.entries if e.is_container}
         counts: dict[str, int] = {}
         for e in self.entries:
             k = fmt_key(e.segs, e.ifaces)
@@ -291,8 +293,13 @@ class _Printer:
             hits = self.by_id.get(id_, [])
             if len(hits) == 1:
                 e = hits[0]
+                top = self.scope
+                inside = top is not None and e.segs[:len(top)] == top and len(e.segs) > len(top)
                 for k in range(1, len(e.segs) + 1):
-                    if len(find_containers(self.entries, e.segs[-k:])) == 1:
+                    found = find_containers(self.entries, e.segs[-k:])
+                    if inside:  # in a fragment: unique within the element is enough (see the parser)
+                        found = [f for f in found if f.segs[:len(top)] == top]
+                    if len(found) == 1:
                         return fmt_key(e.segs[-k:], (iface,))
         return json.dumps(r, ensure_ascii=False)
 
@@ -387,8 +394,7 @@ class _Printer:
 
         out = {}
         for rel, (body, includer) in self.parts_out.items():
-            back = posixpath.relpath(includer, posixpath.dirname(rel) or ".")
-            lines = [f"part of {json.dumps(back, ensure_ascii=False)}"] + self.header(rel)
+            lines = ["fragment"] + self.header(rel)
             out[rel] = "\n".join(lines + ([""] if body else []) + body) + "\n"
         return out
 
@@ -547,14 +553,21 @@ class _Printer:
         import posixpath
 
         rel = posixpath.normpath(posixpath.join(posixpath.dirname(self.cur_file), literal))
+        if rel == self.cur_file:
+            raise ValueError(f"the layout puts {rel} into itself")
+        saved = self.out, self.cur_file, self.scope
+        self.out, self.cur_file, self.scope = [], rel, self.seg_of.get(id(n))
         owner = self.part_owner.setdefault(rel, id(n))  # block() may print a node twice to try one line
-        if owner != id(n) or rel == self.cur_file:
-            raise ValueError(f"the layout puts two bodies into {rel}")
-        saved = self.out, self.cur_file
-        self.out, self.cur_file = [], rel
-        self.parts_out[rel] = (self.out, saved[1])  # the order of files is the order of their heads
+        if owner == id(n):
+            self.parts_out[rel] = (self.out, saved[1])  # the order of files is the order of their heads
+        used = dict(self.used)
         self.block_items(children, 0, False)
-        self.out, self.cur_file = saved
+        body = self.out
+        self.out, self.cur_file, self.scope = saved
+        if owner != id(n) and body != self.parts_out[rel][0]:
+            # the same fragment used again, but this copy differs: write it out here instead
+            self.used = used
+            return self.block(head, children, depth, False)
         self.emit(depth, f"{head} from {json.dumps(literal, ensure_ascii=False)}")
 
     def attribute(self, n: Node, depth: int):
@@ -821,6 +834,7 @@ class _Pending:
     span: tuple = (-1, -1)      # where the end is written ("Sorter.PartPresent")
     target: "Entry | None" = None
     file: object = None         # the part file it is written in (None: the entry file)
+    scope: object = None        # in a fragment: the element whose body it is (ends are looked up there first)
 
 
 @dataclass(eq=False)
@@ -867,6 +881,7 @@ class _Parser:
         self.imports: list[tuple] = []  # (alias|None, names, kind, parent text, line span): for split/join
         self.active = {str(path)} if path is not None and root is None else set()
         self.file = None if root is None else path  # None: the entry file
+        self.scope = None  # in a fragment: the element whose body it is
         self.used: set[str] = set()  # imported type keywords and aliases the text uses
         self.lenient_ids = lenient_ids  # collect ID problems in id_issues instead of raising
         self.id_issues: list[IdIssue] = []
@@ -1088,24 +1103,21 @@ class _Parser:
         return libs
 
     def part_body(self, holder: Node, includer, literal: str):
-        """Parses this text as a part file: 'part of "<includer>"', imports, then the body of holder."""
-        if not (self.at("ident", "part") and self.t[self.p + 1].kind == "ident" and self.t[self.p + 1].val == "of"):
-            want = _rel(includer, self.fpath) if includer is not None else "<the file that includes it>"
-            raise self.err(f"a part file starts with 'part of \"{want}\"', naming the file that includes it")
+        """Parses this text as a fragment: 'fragment', imports, then the body of holder."""
+        if not self.at("ident", "fragment"):
+            if self.at_kw("caex"):
+                raise self.err(f"{literal or 'this file'} is a complete model (it starts with 'caex'), not a fragment; "
+                               f"a body comes from a file that starts with 'fragment'")
+            raise self.err("a file that holds the body of an element starts with 'fragment'")
         self.nxt()
-        self.nxt()
-        tok = self.cur
-        named = self.string()
-        if includer is not None and _part_path(self.fpath, named) != _norm(includer):
-            raise self.err(f"this file is included by {_rel(includer, self.fpath)}, but says 'part of \"{named}\"'", tok)
         self.header(holder)
         self.used = set()
         self.body_at = self.p  # first token of the body
         while not self.at("eof"):
             if self.at_kw("ids"):
-                raise self.err("the ids table lives in the entry file of the project, not in a part file")
+                raise self.err("the ids table lives in the model file (the one with 'caex'), not in a fragment")
             if self.at_kw("caex"):
-                raise self.err("'caex' starts an entry file; a part file has no header of its own")
+                raise self.err("'caex' starts a model file; a fragment has no header of its own")
             self.statement(holder, generic=False)
 
     def include(self, n: Node, head_end: int):
@@ -1120,16 +1132,15 @@ class _Parser:
             raise self.err("a container takes its body from a file or from { ... }, not both")
         path = _part_path(self.fpath, literal)
         if str(path) in root.active:
-            raise self.err(f"{literal} includes itself (directly or through other part files)", tok)
-        if any(str(pt.path) == str(path) for pt in root.parts):
-            raise self.err(f"{literal} is already the body of another element; a file holds one body", tok)
+            raise self.err(f"{literal} includes itself (directly or through other fragments)", tok)
         try:
             text = self.read(path)
         except OSError:
-            raise self.err(f"cannot read the part file {literal} ({path})", tok) from None
+            raise self.err(f"cannot read the fragment {literal} ({path})", tok) from None
         part = Part(n, literal, path, self.fpath, tok, (head_end, tok.end))
         root.parts.append(part)
         sub = _Parser(text, self.libraries, self.lenient_ids, path, self.read, root)
+        sub.scope = n  # link ends in a fragment are looked up inside the element first
         root.active.add(str(path))
         before = len(n.children)
         try:
@@ -1307,7 +1318,8 @@ class _Parser:
                     n.set(side, raw, LINK_ORDER)
                 else:
                     n.set(side, "", LINK_ORDER)
-                    self.root.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2], file=self.file))
+                    self.root.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2], file=self.file,
+                                                      scope=self.scope))
             self.extras(n, LINK_ORDER)
         elif c.kind == "ident" and c.val in ("doc", "version"):
             self.nxt()
@@ -1484,8 +1496,14 @@ class _Parser:
             if e.node.tag == "InternalElement" and e.node.get("ID") is None \
                     and not getattr(e.node, "no_id", False):
                 derive(e)
+        seg_of = {id(e.node): e.segs for e in entries if e.is_container}
         for pd in self.pending:
             hits = find_containers(entries, pd.tail)
+            if pd.scope is not None and len(hits) != 1 and id(pd.scope) in seg_of:
+                top = seg_of[id(pd.scope)]
+                inside = [h for h in hits if h.segs[:len(top)] == top]
+                if inside:
+                    hits = inside  # a fragment used twice: its links stay inside each use
             if not hits:
                 raise self.err(f"link: no element ends with {fmt_key(pd.tail)}", pd.tok, pd.file)
             if len(hits) > 1:
