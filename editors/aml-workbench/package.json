@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams, with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -114,6 +114,11 @@
         "icon": "$(file-code)"
       },
       {
+        "command": "amlbridge.syncIds",
+        "title": "Sync element IDs (keep IDs of renamed or moved elements)",
+        "category": "AMLT"
+      },
+      {
         "command": "amlCanvas.open",
         "title": "Open in AML Canvas",
         "category": "AML",
@@ -194,6 +199,11 @@
           "type": "boolean",
           "default": true,
           "description": "When an .amlt file is saved without errors, also write its CAEX XML twin (same name, .aml). The conversion is lossless."
+        },
+        "amlbridge.amlt.keepIdsOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "When an .amlt file is saved, keep the IDs of renamed or moved elements (their ids table entries follow them) and pin the IDs of new elements, so that a later rename cannot change them. Unclear cases are never guessed; they show up as errors with quick fixes."
         },
         "amlbridge.showInfo": {
           "type": "boolean",

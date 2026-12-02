@@ -189,4 +189,24 @@ function refAt(lineText, ch) {
   return null;
 }
 
-module.exports = { tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
+// Element IDs (amlbridge ids ... --json): edits are whole-line replacements
+// { start, end, text } with 0-based line numbers, end exclusive, in ascending order.
+function applyLineEdits(text, edits) {
+  const lines = text.match(/[^\n]*\n|[^\n]+$/g) || [];
+  for (let i = edits.length - 1; i >= 0; i--) {
+    const e = edits[i];
+    lines.splice(e.start, e.end - e.start, e.text);
+  }
+  return lines.join('');
+}
+
+// Which ID quick fixes fit a diagnostic from "amlbridge xml --check".
+function idFixesFor(message) {
+  if (!/^ids: |^ID .* is used by /.test(message)) return [];
+  const out = [];
+  if (/It looks (renamed|moved)/.test(message)) out.push('keep');
+  if (/no element at/.test(message) && !/It looks/.test(message)) out.push('drop');
+  return out;
+}
+
+module.exports = { applyLineEdits, idFixesFor, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
