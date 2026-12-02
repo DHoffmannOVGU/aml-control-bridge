@@ -18,9 +18,11 @@ extraResources:
   - from: ../../LICENSE
     to: LICENSE.txt
 asar: false
+npmRebuild: false
 linux:
   target: [AppImage, deb]
   category: Development
+  maintainer: AML Control Bridge contributors
   icon: resources/icon.png
 win:
   target: [nsis]

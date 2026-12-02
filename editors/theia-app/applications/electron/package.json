@@ -65,5 +65,11 @@
   "main": "scripts/aml-electron-main.cjs",
   "productName": "AML Workbench",
   "description": "AML Workbench desktop app (prototype)",
-  "author": "AML Control Bridge contributors"
+  "author": "AML Control Bridge contributors",
+  "homepage": "https://github.com/DHoffmannOVGU/aml-control-bridge",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DHoffmannOVGU/aml-control-bridge.git",
+    "directory": "editors/theia-app/applications/electron"
+  }
 }
