@@ -8,7 +8,7 @@ from typing import Any
 from .. import st
 from amlbridge.diagnostics import Diagnostics
 from . import apc14
-from .caex import Index, Node, attr_value, find_attr, roles_of, sub_attrs, suc_roles
+from .caex import Index, attr_value, find_attr, roles_of, sub_attrs, suc_roles
 
 PROFILE = "APC-Bridge-Ext 0.1.0"
 DOCUMENT_IDENTIFIER = "APC-Bridge-Ext"

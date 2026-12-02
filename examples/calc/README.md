@@ -20,4 +20,4 @@ amlbridge check 04-requirement.amlt
 amlbridge xml 01-formula.amlt -o 01-formula.aml
 ```
 
-See docs/amlt.md, section "Calculations".
+See [docs/amlt.md](../../docs/amlt.md#calculations), section "Calculations".
