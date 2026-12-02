@@ -316,7 +316,7 @@ line ("Move the body to a file of its own", "Write the body back into this file"
    whose meaning depends on where they are included.
 2. **`part of` is required.** It repeats what the including file says, but makes every
    file readable on its own and lets any tool find the project (and its ids table) from
-   any file. Dart and Rust's older `mod` files make the same trade.
+   any file. Dart's `part` and `part of` make the same trade.
 3. **Imports per file.** A part does not see the imports of the file that includes it.
    SysML v2 lets nested namespaces see the names of enclosing ones; that saves repeated
    import lines but makes a file's types depend on its includer.
