@@ -7,6 +7,7 @@ An MIT-licensed editor extension for AutomationML as code: the domain-neutral co
 - **AutomationML language** for `.aml`: XML highlighting with CAEX structure, link and reference attributes emphasised, folding, and snippets (`ie`, `attr`, `ei`, `link`, `role`) that insert fresh UUIDs.
 - **Outline** of the CAEX file: instance hierarchy, internal elements, system unit, role and interface classes, attributes, interfaces and links.
 - **Inline diagnostics** on open and save from the checks of the installed packs (for example AML Control's `amlbridge validate`). Each finding is placed on the element whose `ID` it names and shows in Problems. The status bar shows the result.
+- **Element IDs that survive edits** in `.amlt`: rename (F2) keeps an element's ID and the IDs below it and updates link ends; on save, IDs of elements renamed or moved by hand follow them and new elements get their IDs pinned; unclear cases show as errors with quick fixes (`amlbridge ids`, see `docs/amlt.md`).
 - **Hover** on `RefPartnerSideA/B` shows the element and interface the link points to.
 - **Commands** (`AML:`): Validate, Open as text (AMLT), Write CAEX XML from text, Open in AML Canvas.
 - **AML Workbench Dark** colour theme.

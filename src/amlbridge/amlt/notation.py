@@ -9,7 +9,9 @@ Design rules
   ``<Tag>(Key = "value") = "text" { ... }``, so no XML file is out of reach.
 * IDs do not clutter the model. They are kept in an ``ids { ... }`` table at the
   end of the file, keyed by element path (like a lock file). An element whose path
-  is not unique keeps its ID inline (``id "..."``).
+  is not unique keeps its ID inline (``id "..."``). Renames and moves keep IDs:
+  see ``amlbridge.amlt.ids``. An ID problem (an entry without element, an ID used
+  twice) is an error, never silently a new ID.
 * InternalLinks name their ends by path (``Sorter.PartPresent``) instead of
   ``uuid:Name``. The shortest unique path is printed.
 * Long external library names get an alias (``using ... as apcIf``).
@@ -607,6 +609,8 @@ class Tok:
     line: int
     col: int
     quoted: bool = False
+    pos: int = -1   # offset of the first character in the source
+    end: int = -1   # offset after the last character
 
 
 _PUNCT = ["->", "{", "}", "(", ")", "[", "]", ":", "=", ",", "/", ".", ";"]
@@ -616,7 +620,12 @@ def lex(src: str) -> list[Tok]:
     toks: list[Tok] = []
     i, line, ls = 0, 1, 0
     n = len(src)
+    placed, start = 0, 0
     while i < n:
+        if len(toks) > placed:  # the previous step produced a token: record where it is
+            toks[-1].pos, toks[-1].end = start, i
+            placed = len(toks)
+        start = i
         ch = src[i]
         col = i - ls + 1
         if ch == "\n":
@@ -689,7 +698,9 @@ def lex(src: str) -> list[Tok]:
                 break
         else:
             raise AmltError(line, col, f"unexpected character {ch!r}")
-    toks.append(Tok("eof", "", line, i - ls + 1))
+    if len(toks) > placed:
+        toks[-1].pos, toks[-1].end = start, i
+    toks.append(Tok("eof", "", line, i - ls + 1, False, i, i))
     return toks
 
 
@@ -735,17 +746,46 @@ class _Pending:
     tail: tuple
     iface: str
     tok: Tok
+    span: tuple = (-1, -1)      # where the end is written ("Sorter.PartPresent")
+    target: "Entry | None" = None
+
+
+@dataclass(eq=False)
+class IdLine:
+    """One line of the ids table."""
+    segs: tuple
+    ifaces: tuple
+    value: str
+    tok: Tok
+    key_span: tuple            # offsets of the key text
+    line_span: tuple           # the whole line, newline included
+    node: Node | None = None   # the element it gives its ID to
+
+
+@dataclass
+class IdIssue:
+    """Something that stops IDs from being assigned with certainty."""
+    code: str                  # orphan | twice | not-unique | conflict | duplicate
+    message: str
+    tok: Tok
+    line: IdLine | None = None
 
 
 class _Parser:
-    def __init__(self, src: str, libraries=None):
+    def __init__(self, src: str, libraries=None, lenient_ids: bool = False):
         self.libraries = libraries
+        self.src = src
+        self.lenient_ids = lenient_ids  # collect ID problems in id_issues instead of raising
+        self.id_issues: list[IdIssue] = []
+        self.entries: list[Entry] = []
         self.t = lex(src)
         self.p = 0
         self.aliases: dict[str, str] = {}
         self.types: dict[str, tuple[str, str]] = {}   # keyword -> (kind, class path)
         self.pending: list[_Pending] = []
-        self.ids: list[tuple[tuple, tuple, str, Tok]] = []
+        self.ids: list[IdLine] = []
+        self.ids_open: Tok | None = None   # the '{' of the ids table
+        self.ids_close: Tok | None = None  # its '}'
 
     # -- token helpers
     @property
@@ -896,6 +936,7 @@ class _Parser:
                 root.children[-1].text.startswith(" Element IDs, keyed by path"):
             root.children.pop()
         doc = Document(root, prolog, epilog)
+        self.doc_root = root
         self.resolve(doc)
         return doc
 
@@ -933,18 +974,23 @@ class _Parser:
 
     def ids_table(self):
         self.nxt()
-        self.expect("punct", "{")
+        self.ids_open = self.expect("punct", "{")
         while not self.at("punct", "}"):
             if self.at("lcomment") or self.at("bcomment"):
                 self.nxt()
                 continue
+            if self.at("eof"):
+                raise self.err("missing '}' at the end of the ids table")
             tok = self.cur
             segs, ifaces = self.key()
+            key_end = self.t[self.p - 1].end
             self.expect("punct", "=")
-            self.ids.append((segs, ifaces, self.string(), tok))
+            value = self.string()
             if self.at("punct", ","):
                 self.nxt()
-        self.nxt()
+            self.ids.append(IdLine(segs, ifaces, value, tok, (tok.pos, key_end),
+                                   _line_span(self.src, tok.pos, self.t[self.p - 1].end)))
+        self.ids_close = self.nxt()
 
     def block(self, parent: Node, generic: bool):
         if not self.at("punct", "{"):
@@ -984,19 +1030,24 @@ class _Parser:
                 "ExternalInterface" if typed[0] == "interfaces" else "InternalElement")
             _, refattr, order = NAMED[tag]
             n = Node(tag, line=c.line)
+            nt = self.cur
             n.set("Name", self.name(), order)
+            n.name_span = (nt.pos, nt.end)
             if typed and typed[0] != "roles":
                 n.set(refattr, typed[1], order)
             elif refattr and self.at("punct", ":"):
                 self.nxt()
                 n.set(refattr, self.path(), order)
+            n.id_at = self.t[self.p - 1].end  # where an inline 'id "..."' goes
             if self.at_kw("id"):
                 self.nxt()
                 if self.at("ident", "none"):
                     self.nxt()
                     n.no_id = True  # keep it without an ID
                 else:
+                    idt = self.cur
                     n.set("ID", self.string(), order)
+                    n.id_src, n.id_tok = "inline", idt
             self.extras(n, order)
             if self.at("punct", "="):
                 self.nxt()
@@ -1033,14 +1084,14 @@ class _Parser:
                     segs, ifaces = self.key()
                     if len(ifaces) != 1:
                         raise self.err("a link end is 'Element.Interface'", tok)
-                    ends.append((side, None, (segs, ifaces[0]), tok))
+                    ends.append((side, None, (segs, ifaces[0], (tok.pos, self.t[self.p - 1].end)), tok))
             n.set("Name", self.string(), LINK_ORDER)
             for side, raw, ref, tok in ends:
                 if raw is not None:
                     n.set(side, raw, LINK_ORDER)
                 else:
                     n.set(side, "", LINK_ORDER)
-                    self.pending.append(_Pending(n, side, ref[0], ref[1], tok))
+                    self.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2]))
             self.extras(n, LINK_ORDER)
         elif c.kind == "ident" and c.val in ("doc", "version"):
             self.nxt()
@@ -1116,6 +1167,7 @@ class _Parser:
             row = self.cur
             e = Node("ExternalInterface", line=row.line)
             e.set("Name", self.name(), order)
+            e.name_span = (row.pos, row.end)
             if ref is not None:
                 e.set("RefBaseClassPath", ref, order)
             for nm, dt in cols:
@@ -1167,22 +1219,55 @@ class _Parser:
 
     # -- second pass: ids and links
     def resolve(self, doc: Document):
-        entries = index(doc.root)
+        entries = self.entries = index(doc.root)
         by_key: dict[tuple, list[Entry]] = {}
         for e in entries:
             by_key.setdefault((e.segs, e.ifaces), []).append(e)
-        for segs, ifaces, v, tok in self.ids:
-            hits = by_key.get((segs, ifaces), [])
+        issues = self.id_issues
+        listed: dict[tuple, IdLine] = {}
+        for ln in self.ids:
+            key = (ln.segs, ln.ifaces)
+            k = fmt_key(ln.segs, ln.ifaces)
+            if key in listed:
+                if listed[key].value != ln.value:
+                    issues.append(IdIssue("twice", f"ids: {k} is listed twice with different IDs "
+                                                   f"({listed[key].value} and {ln.value}); keep the right one", ln.tok, ln))
+                continue  # the same line twice (for example after a merge) is harmless
+            listed[key] = ln
+            hits = by_key.get(key, [])
             if not hits:
-                raise self.err(f"ids: no element at {fmt_key(segs, ifaces)}", tok)
+                issues.append(IdIssue("orphan", f"ids: no element at {k}", ln.tok, ln))
+                continue
             if len(hits) > 1:
-                raise self.err(f"ids: {fmt_key(segs, ifaces)} is not unique; write the ID inline with 'id'", tok)
-            hits[0].node.set("ID", v, NAMED[hits[0].node.tag][2])
+                issues.append(IdIssue("not-unique", f"ids: {k} is not unique, so it is unclear which of the "
+                                                    f"{len(hits)} elements keeps this ID; write the ID inline with "
+                                                    f"'id' on the one that keeps it", ln.tok, ln))
+                continue
+            node = hits[0].node
+            if getattr(node, "id_src", None) == "inline":
+                if node.get("ID") != ln.value:
+                    issues.append(IdIssue("conflict", f"ids: {k} has the inline ID {node.get('ID')} and the "
+                                                      f"table ID {ln.value}; keep one", ln.tok, ln))
+                continue
+            node.set("ID", ln.value, NAMED[node.tag][2])
+            node.id_src, ln.node = "table", node
         fname = doc.root.get("FileName") or ""
+        derived: dict[str, int] = {}
+
+        def derive(e: Entry):
+            # A repeated path (two siblings with the same name) gets a numbered key, so the
+            # two never share an ID; 'amlbridge ids sync' then writes their IDs inline.
+            k = fmt_key(e.segs)
+            derived[k] = derived.get(k, 0) + 1
+            if derived[k] > 1:
+                k += f"#{derived[k]}"
+            e.node.set("ID", auto_id(fname, k), NAMED[e.node.tag][2])
+            e.node.id_src = "derived"
+
         for e in entries:
             if e.node.tag == "InternalElement" and e.node.get("ID") is None \
                     and not getattr(e.node, "no_id", False):
-                e.node.set("ID", auto_id(fname, fmt_key(e.segs)), NAMED["InternalElement"][2])
+                derive(e)
         for pd in self.pending:
             hits = find_containers(entries, pd.tail)
             if not hits:
@@ -1190,10 +1275,53 @@ class _Parser:
             if len(hits) > 1:
                 opts = ", ".join(fmt_key(h.segs) for h in hits[:3])
                 raise self.err(f"link: {fmt_key(pd.tail)} is ambiguous ({opts}); write more of the path", pd.tok)
+            pd.target = hits[0]
             tgt = hits[0].node
             if tgt.get("ID") is None:
-                tgt.set("ID", auto_id(fname, fmt_key(hits[0].segs)), NAMED[tgt.tag][2])
+                derive(hits[0])
             pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
+        owners: dict[str, list[Entry]] = {}
+        for e in entries:
+            if e.node.get("ID"):
+                owners.setdefault(e.node.get("ID"), []).append(e)
+        for id_, es in owners.items():
+            if len(es) > 1:
+                where = " and ".join(fmt_key(e.segs, e.ifaces) for e in es[:3])
+                tok = getattr(es[1].node, "id_tok", None) or Tok("ident", "", es[1].node.line, 1)
+                issues.append(IdIssue("duplicate", f"ID {id_} is used by {where}; an ID names one element "
+                                                   f"(a copied element needs its own ID or none)", tok))
+        if issues and not self.lenient_ids:
+            first = next((i for i in issues if i.code != "orphan"), None) or issues[0]
+            msg = first.message
+            if first.code == "orphan":
+                msg += _orphan_hint(self, [i for i in issues if i.code == "orphan"])
+            raise self.err(msg, first.tok)
+
+
+def _line_span(src: str, start: int, end: int) -> tuple[int, int]:
+    """The lines holding src[start:end], with the final newline."""
+    a = src.rfind("\n", 0, start) + 1
+    b = src.find("\n", end)
+    return a, (len(src) if b < 0 else b + 1)
+
+
+def _orphan_hint(parser, orphans) -> str:
+    from .ids import match
+
+    m = match(parser)
+    first = orphans[0].line
+    more = len(orphans) - 1
+    tail = f" ({more} more ids entr{'y' if more == 1 else 'ies'} have no element either)" if more else ""
+    if first in m.mapped:
+        e = m.mapped[first]
+        return (f". It looks {m.how[first]} to {fmt_key(e.segs, e.ifaces)}{tail}. Run 'amlbridge ids sync' to keep "
+                f"the ID there (the editor does this on save)")
+    if first in m.ambiguous:
+        opts = ", ".join(fmt_key(e.segs, e.ifaces) for e in m.ambiguous[first][:3])
+        return (f". It could have been renamed or moved to {opts}{tail}; edit the key in the ids table to the "
+                f"element that keeps this ID, or delete the line if the element is gone")
+    return (f". If the element was deleted, delete this line (or run 'amlbridge ids sync --drop-deleted'); if it "
+            f"was renamed and moved at once, edit the key to its new path{tail}")
 
 
 def parse_text(src: str, libraries=STDLIB) -> Document:

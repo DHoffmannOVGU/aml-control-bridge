@@ -51,6 +51,7 @@ pip install -e packs/control             # the control pack (optional)
 amlbridge text examples/sorting-station/station.aml -o station.amlt   # readable text
 amlbridge xml station.amlt -o station.aml                              # back to CAEX XML, lossless
 amlbridge check examples/typed/01-typed-elements.amlt                  # strict type check
+amlbridge ids sync station.amlt                                        # keep IDs after renames and moves by hand
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
 pytest

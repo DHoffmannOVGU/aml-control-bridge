@@ -94,9 +94,8 @@ ids {                                             // IDs live here, keyed by pat
    them in an `ids` table at the end. An element whose path is not unique keeps
    its ID inline (`element Twin id "..."`). A new element written without an ID
    gets a deterministic UUID (version 5 of file name and path), so authoring
-   never means inventing UUIDs. Known trade-off: renaming an element in the text
-   changes its path, so its ID entry no longer matches and it gets a new ID. A
-   rename refactoring in the editor would update the table.
+   never means inventing UUIDs. Renames, moves, reorders and merges keep IDs;
+   see [Element IDs when the text changes](#element-ids-when-the-text-changes).
 3. **Links by name.** `RefPartnerSideA="ed01...:Channel_DI_0"` becomes
    `"DI 16x24VDC_1".Channel_DI_0`, the shortest path that is unique in the file.
 4. **Tables for repeated interfaces.** Three or more sibling interfaces of the
@@ -107,6 +106,45 @@ ids {                                             // IDs live here, keyed by pat
    file written by another tool comes back with the same content but possibly a
    different layout; `amlbridge roundtrip` reports which.
 
+## Element IDs when the text changes
+
+The ids table is keyed by path, and a rename or a move changes the path. The rule is
+that an element keeps its ID through a rename, a move or a reorder, however the edit
+is made, and that no element ever gets a new ID without anyone noticing.
+
+| Edit | What happens |
+|---|---|
+| Reorder siblings | Nothing to do: the key is the path, not the position. Same-named siblings keep their IDs inline. |
+| Rename with the editor (F2) or `amlbridge ids rename FILE PATH NEW` | The element is renamed, the keys of it and of everything below it follow, link ends that would point elsewhere or become ambiguous are rewritten, and links to a renamed interface follow it. The ID of every element is checked to be unchanged before anything is written. |
+| Rename or move by hand (any text editor), then save in the editor or run `amlbridge ids sync FILE` | Entries whose path is gone are re-attached to the element they evidently belong to: under the same parent with a new name, or with the same name under a new parent. A renamed or moved container takes the entries of its children along. Several candidates are decided by where the former children reappear. |
+| Rename by hand, then convert without syncing | `amlbridge xml` stops with an error that names the likely new path and the fix. It does not guess. |
+| Two renames in one place, or a rename and a move at once | Reported as unclear, with the candidates. The person edits the key in the table (or uses F2 next time). |
+| Delete an element | Its entry is reported. Delete the line, or `amlbridge ids sync --drop-deleted`. |
+| New element | Its ID comes from the path until it is pinned: `amlbridge ids sync`, saving in the editor, or `amlbridge xml` writing XML adds it to the table (`--no-pin` turns that off). After that a rename cannot change it, and changing the `file` name in the header does not either. New same-named siblings get distinct IDs, written inline. |
+| Copy and paste an element with an inline ID | Error: the ID is used twice. |
+| Swap two names by typing | Warned while typing and on save in the editor; `ids check --since HEAD` in CI. The fix gives the IDs back to the elements (see below). |
+| git merge | Conflicts inside the ids table are resolved by `ids sync` keeping the lines of both sides; an entry left stale by a rename on one side is dropped when its ID is attached elsewhere; one path with two different IDs is reported. Conflicts in the model above the table are left to the person. |
+
+`amlbridge ids check FILE` reports all of this without changing the file (exit code 1
+when something needs doing), for CI.
+
+Names typed over by hand are the one case the table alone cannot see: if two elements
+swap names by typing, the table says the element called A is now the one in the other
+place, so the IDs would swap with the names. This is caught by comparing with an earlier
+version of the file:
+
+* In the editor, a name changed by typing gets a warning on the spot (compared with the
+  last clean save), with a quick fix that keeps the IDs with the elements. Saving with
+  swapped names warns again, offers the same fix, and does not write the XML twin until
+  it is resolved. F2 renames are not flagged.
+* On the command line, `amlbridge ids check FILE --since HEAD` (or `--previous OLD.amlt`)
+  reports swaps against git or another version, and `amlbridge ids sync --since HEAD
+  --fix-swaps` gives the IDs back. Elements are recognised by their content (type,
+  attributes, children); two elements with identical content cannot be told apart, and
+  then the warning while typing is the only guard. Classes and libraries cannot be renamed with F2 yet, because
+other elements refer to them by path; a hand rename of a class is re-attached by
+`ids sync` like any other.
+
 ## Editor support
 
 AML Workbench 0.0.3 adds the `amlt` language: highlighting (Structured Text
@@ -114,12 +152,15 @@ inside text blocks), outline, go to definition and hover on link ends,
 snippets, syntax errors and amlbridge diagnostics on the right line, the
 commands "Open as text (AMLT)" and "Write CAEX XML (.aml) from text", and an
 optional XML twin written on every save (`amlbridge.amlt.syncXmlOnSave`).
+AML Workbench 0.0.6 keeps element IDs: rename with F2, `ids sync` on save
+(`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors and the command
+"AMLT: Sync element IDs".
 
 ## Where this could go
 
 * **A Langium grammar** (MIT, TypeScript) for the same notation would give a
   real language server: completion of class paths from the libraries, rename
-  that updates links and the ids table, and the whole thing running in the
+  of classes along with their references, and the whole thing running in the
   browser, which fits the Theia web version.
 * **Domain profiles on top of the core notation**: sugar for AR APC hardware,
   for component types and sequences, or for references stored in attribute

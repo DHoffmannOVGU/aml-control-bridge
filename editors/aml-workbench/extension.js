@@ -15,11 +15,15 @@ function cfg() {
   return vscode.workspace.getConfiguration('amlbridge');
 }
 
-function run(args, cwd) {
+function run(args, cwd, input) {
   return new Promise((resolve) => {
-    cp.execFile(cfg().get('path'), args, { cwd, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => {
+    const child = cp.execFile(cfg().get('path'), args, { cwd, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => {
       resolve({ code: err && typeof err.code === 'number' ? err.code : err ? -1 : 0, stdout, stderr, err });
     });
+    if (input !== undefined && child.stdin) {
+      child.stdin.on('error', () => {}); // amlbridge missing: the callback reports it
+      child.stdin.end(input, 'utf8');
+    }
   });
 }
 

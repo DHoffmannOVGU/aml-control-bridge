@@ -45,6 +45,17 @@ if (!file) {
   const r = amlt.refAt('  link A.P -> "B c".Q "L1"', 16);
   assert.strictEqual(r.text, '"B c".Q');
   assert.deepStrictEqual(amlt.parseSyntaxErrors('x.amlt:4:15: error: link: no element ends with B'), [{ line: 3, col: 14, message: 'link: no element ends with B' }]);
+  // ID edits from "amlbridge ids ... --json" are whole-line replacements
+  const before = 'instances P {\n  element Robot\n}\n\nids {\n  P/Robot = "1"\n}\n';
+  const after = amlt.applyLineEdits(before, [
+    { start: 1, end: 2, text: '  element Arm\n' },
+    { start: 5, end: 6, text: '  P/Arm = "1"\n  P/New = "2"\n' },
+  ]);
+  assert.strictEqual(after, 'instances P {\n  element Arm\n}\n\nids {\n  P/Arm = "1"\n  P/New = "2"\n}\n');
+  assert.strictEqual(amlt.applyLineEdits('a\nb', [{ start: 1, end: 2, text: 'c' }]), 'a\nc');
+  assert.deepStrictEqual(amlt.idFixesFor("ids: no element at P/Robot. It looks renamed to P/Arm. Run 'amlbridge ids sync'"), ['keep']);
+  assert.deepStrictEqual(amlt.idFixesFor('ids: no element at P/Spare. If the element was deleted, delete this line'), ['drop']);
+  assert.deepStrictEqual(amlt.idFixesFor('link: no element ends with B'), []);
   console.log('amlt tests passed');
 } else {
   const text = fs.readFileSync(file, 'utf8');
