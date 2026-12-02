@@ -3,7 +3,9 @@ name: Desktop builds
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
+    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', '.github/workflows/desktop.yml']
   pull_request:
     paths: ['editors/theia-app/**', 'editors/aml-workbench/**', '.github/workflows/desktop.yml']
 defaults:
