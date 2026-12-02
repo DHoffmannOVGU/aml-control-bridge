@@ -18,4 +18,4 @@ amlbridge check hardware/controller.amlt                                        
 
 The files were made with `amlbridge split` from the single-file version and then
 written by `amlbridge text ../sorting-station/station.aml -o station.amlt`, which keeps
-the split. See [Models in several files](../../docs/amlt.md#models-in-several-files-added-2026-12-02).
+the split. See [Models in several files](../../docs/amlt.md#models-in-several-files).
