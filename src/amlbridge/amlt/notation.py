@@ -1,0 +1,1029 @@
+"""AML text notation (AMLT 0.1): a readable, lossless text form of CAEX files.
+
+    to_text(xml_bytes)  -> str     CAEX XML  -> AMLT
+    to_xml(text)        -> bytes   AMLT      -> CAEX XML
+
+Design rules
+------------
+* Every CAEX construct has a short form; anything else uses the generic form
+  ``<Tag>(Key = "value") = "text" { ... }``, so no XML file is out of reach.
+* IDs do not clutter the model. They are kept in an ``ids { ... }`` table at the
+  end of the file, keyed by element path (like a lock file). An element whose path
+  is not unique keeps its ID inline (``id "..."``).
+* InternalLinks name their ends by path (``Sorter.PartPresent``) instead of
+  ``uuid:Name``. The shortest unique path is printed.
+* Long external library names get an alias (``using ... as apcIf``).
+* ``xs:string`` is the default attribute type; ``: untyped`` means no
+  AttributeDataType.
+* Multi-line values (ST code) are written as ``\"\"\"`` text blocks.
+
+The reverse direction gives InternalElements without an ID a deterministic UUID
+(version 5, from the file name and the element path), so new elements can be
+written without inventing IDs.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from dataclasses import dataclass, field
+
+from .xmlmodel import Comment, Document, Node
+
+VERSION = "0.1"
+
+# ---------------------------------------------------------------- vocabulary
+
+# CAEX tag -> (keyword, reference attribute, canonical attribute order)
+NAMED = {
+    "InstanceHierarchy": ("instances", None, ["Name", "ID"]),
+    "InternalElement": ("element", "RefBaseSystemUnitPath", ["Name", "ID", "RefBaseSystemUnitPath"]),
+    "ExternalInterface": ("interface", "RefBaseClassPath", ["Name", "RefBaseClassPath", "ID"]),
+    "SystemUnitClassLib": ("unitclasslib", None, ["Name", "ID"]),
+    "SystemUnitClass": ("unitclass", "RefBaseClassPath", ["Name", "ID", "RefBaseClassPath"]),
+    "RoleClassLib": ("roleclasslib", None, ["Name", "ID"]),
+    "RoleClass": ("roleclass", "RefBaseClassPath", ["Name", "ID", "RefBaseClassPath"]),
+    "InterfaceClassLib": ("interfaceclasslib", None, ["Name", "ID"]),
+    "InterfaceClass": ("interfaceclass", "RefBaseClassPath", ["Name", "ID", "RefBaseClassPath"]),
+    "AttributeTypeLib": ("attributetypelib", None, ["Name", "ID"]),
+}
+KW_TO_TAG = {v[0]: k for k, v in NAMED.items()}
+PATHREF = {"RoleRequirements": ("role", "RefBaseRoleClassPath"),
+           "SupportedRoleClass": ("supports", "RefRoleClassPath")}
+KW_PATHREF = {v[0]: (k, v[1]) for k, v in PATHREF.items()}
+LINK_ORDER = ["Name", "RefPartnerSideA", "RefPartnerSideB"]
+ATTR_ORDER = ["Name", "AttributeDataType", "Unit"]
+ROOT_ORDER = ["FileName", "SchemaVersion"]
+
+KEYWORDS = set(KW_TO_TAG) | set(KW_PATHREF) | {
+    "caex", "file", "using", "interfaces", "as", "link", "doc", "version", "id", "ids", "unit", "default",
+    "automationml", "writer", "recommendations", "untyped", "true", "false"}
+
+# Short aliases for well-known libraries (used only when the library is referenced
+# but not defined in the file).
+KNOWN_ALIASES = {
+    "AutomationMLBaseRoleClassLib": "amlRole",
+    "AutomationMLInterfaceClassLib": "amlIf",
+    "AutomationMLBaseAttributeTypeLib": "amlAttr",
+    "AutomationMLBaseInterfaceClassLib": "amlIf",
+    "AutomationProjectConfigurationRoleClassLib": "apcRole",
+    "AutomationProjectConfigurationInterfaceClassLib": "apcIf",
+    "AutomationProjectConfigurationEthernetRoleClassLib": "apcEth",
+    "AutomationProjectConfigurationProfinetRoleClassLib": "apcPn",
+    "CommunicationInterfaceClassLib": "commIf",
+    "APCBridgeExtRoleClassLib": "extRole",
+    "APCBridgeExtInterfaceClassLib": "extIf",
+}
+
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+NUMBER = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?\Z")
+TYPENAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+class AmltError(ValueError):
+    def __init__(self, line: int, col: int, msg: str):
+        super().__init__(f"{line}:{col}: {msg}")
+        self.line, self.col, self.msg = line, col, msg
+
+
+# --------------------------------------------------------------- shared index
+
+@dataclass
+class Entry:
+    node: Node
+    segs: tuple[str, ...]       # container path, e.g. ("APC Instance Hierarchy", "SortingStation", "PN_1")
+    ifaces: tuple[str, ...] = ()  # interface chain below the container
+
+    @property
+    def is_container(self) -> bool:
+        return not self.ifaces
+
+
+def index(root: Node) -> list[Entry]:
+    """All named containers and interfaces with their paths, in document order."""
+    out: list[Entry] = []
+
+    def walk(n: Node, segs: tuple[str, ...], ifaces: tuple[str, ...]):
+        for c in n.elements:
+            name = c.get("Name")
+            if name is None:
+                continue
+            if c.tag == "ExternalInterface":
+                e = Entry(c, segs, ifaces + (name,))
+                out.append(e)
+                walk(c, segs, e.ifaces)
+            elif c.tag in NAMED and not ifaces:
+                e = Entry(c, segs + (name,))
+                out.append(e)
+                walk(c, e.segs, ())
+
+    walk(root, (), ())
+    return out
+
+
+def fmt_seg(s: str) -> str:
+    return s if IDENT.match(s) and s not in KEYWORDS else json.dumps(s, ensure_ascii=False)
+
+
+def fmt_key(segs, ifaces=()) -> str:
+    return "/".join(fmt_seg(s) for s in segs) + "".join("." + fmt_seg(i) for i in ifaces)
+
+
+def _ends_with(segs, tail) -> bool:
+    return len(tail) <= len(segs) and tuple(segs[len(segs) - len(tail):]) == tuple(tail)
+
+
+def find_containers(entries: list[Entry], tail) -> list[Entry]:
+    return [e for e in entries if e.is_container and _ends_with(e.segs, tail)]
+
+
+def auto_id(file_name: str, key: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"amlt:{file_name}:{key}"))
+
+
+# ------------------------------------------------------------------- printer
+
+class _Printer:
+    def __init__(self, doc: Document):
+        self.doc = doc
+        self.out: list[str] = []
+        self.entries = index(doc.root)
+        counts: dict[str, int] = {}
+        for e in self.entries:
+            k = fmt_key(e.segs, e.ifaces)
+            counts[k] = counts.get(k, 0) + 1
+        self.key_of = {id(e.node): fmt_key(e.segs, e.ifaces) for e in self.entries}
+        self.inline_ids = {id(e.node) for e in self.entries if counts[self.key_of[id(e.node)]] > 1}
+        self.by_id = {}
+        for e in self.entries:
+            if e.is_container and e.node.get("ID"):
+                self.by_id.setdefault(e.node.get("ID"), []).append(e)
+        self.aliases = self._choose_aliases()
+
+    # -- aliases
+    def _all_paths(self):
+        for n in _iter(self.doc.root):
+            ref = None
+            if n.tag in NAMED:
+                ref = NAMED[n.tag][1]
+            elif n.tag in PATHREF:
+                ref = PATHREF[n.tag][1]
+            if ref and n.get(ref) is not None:
+                yield n.get(ref)
+
+    def _choose_aliases(self) -> dict[str, str]:
+        firsts: dict[str, int] = {}
+        for p in self._all_paths():
+            f = p.split("/")[0]
+            firsts[f] = firsts.get(f, 0) + 1
+        taken = set(firsts) | KEYWORDS
+        aliases = {}
+        for lib, n in sorted(firsts.items()):
+            if n < 2 or not IDENT.match(lib) or not (
+                    lib in KNOWN_ALIASES or lib.endswith("ClassLib") or len(lib) >= 30):
+                continue
+            base = KNOWN_ALIASES.get(lib) or "".join(w[0] for w in re.findall(r"[A-Z][a-z]*|[a-z]+|\d+", lib)).lower()
+            a, i = base, 2
+            while a in taken:
+                a, i = f"{base}{i}", i + 1
+            taken.add(a)
+            aliases[lib] = a
+        return aliases
+
+    def path(self, p: str) -> str:
+        segs = p.split("/")
+        if not p or any(s == "" for s in segs):
+            return json.dumps(p, ensure_ascii=False)
+        first = segs[0]
+        if first in self.aliases:
+            head = self.aliases[first]
+        elif first in self.aliases.values():
+            head = json.dumps(first, ensure_ascii=False)
+        else:
+            head = fmt_seg(first)
+        return "/".join([head] + [fmt_seg(s) for s in segs[1:]])
+
+    def ref(self, r: str) -> str:
+        """InternalLink end 'ID:Interface' -> shortest unique path."""
+        if ":" in r:
+            id_, iface = r.split(":", 1)
+            hits = self.by_id.get(id_, [])
+            if len(hits) == 1:
+                e = hits[0]
+                for k in range(1, len(e.segs) + 1):
+                    if len(find_containers(self.entries, e.segs[-k:])) == 1:
+                        return fmt_key(e.segs[-k:], (iface,))
+        return json.dumps(r, ensure_ascii=False)
+
+    # -- output helpers
+    def emit(self, depth: int, s: str):
+        self.out.append("  " * depth + s)
+
+    @staticmethod
+    def extras(n: Node, used) -> str:
+        rest = [(k, v) for k, v in n.attrs if k not in used]
+        if not rest:
+            return ""
+        kv = ", ".join(f"{k if re.match(r'[A-Za-z_][A-Za-z0-9_.:-]*$', k) else json.dumps(k)} = {json.dumps(v, ensure_ascii=False)}"
+                       for k, v in rest)
+        return f" ({kv})"
+
+    def value(self, text: str | None, depth: int) -> str:
+        t = text or ""
+        if NUMBER.match(t) or t in ("true", "false"):
+            return t
+        if _block_ok(t):
+            ind = "  " * (depth + 1)
+            lines = t.split("\n")
+            if t.endswith("\n"):
+                body = "\n".join(ind + l if l else "" for l in lines[:-1])
+                return '"""\n' + body + "\n" + ind + '"""'
+            body = "\n".join(ind + l if l else "" for l in lines)
+            return '"""\n' + body + '"""'
+        return json.dumps(t, ensure_ascii=False)
+
+    # -- document
+    def run(self) -> str:
+        d, r = self.doc, self.doc.root
+        for c in d.prolog:
+            self.comment(c, 0)
+        if r.tag != "CAEXFile":
+            raise ValueError(f"root element is <{r.tag}>, expected <CAEXFile>")
+        head = f"caex {self.value(r.get('SchemaVersion'), 0)}" if r.get("SchemaVersion") is not None else "caex"
+        if r.get("FileName") is not None:
+            head += f" file {json.dumps(r.get('FileName'), ensure_ascii=False)}"
+        self.emit(0, head + self.extras(r, ROOT_ORDER))
+        if self.aliases:
+            self.out.append("")
+            w = max(len(k) for k in self.aliases)
+            for lib, a in sorted(self.aliases.items(), key=lambda x: x[1]):
+                self.emit(0, f"using {lib.ljust(w)} as {a}")
+        self.block_items(r.children, 0, generic=False, root=True)
+        table = [(self.key_of[id(e.node)], e.node.get("ID")) for e in self.entries
+                 if e.node.get("ID") is not None and id(e.node) not in self.inline_ids]
+        if table:
+            self.out.append("")
+            self.emit(0, "// Element IDs, keyed by path. Kept here so the model above stays readable.")
+            self.emit(0, "ids {")
+            for k, v in table:
+                self.emit(1, f"{k} = {json.dumps(v)}")
+            self.emit(0, "}")
+        for c in d.epilog:
+            self.comment(c, 0)
+        return "\n".join(self.out) + "\n"
+
+    def comment(self, c: Comment, depth: int):
+        t = c.text
+        if "\n" not in t and t.startswith(" ") and t.endswith(" ") and len(t) >= 2:
+            self.emit(depth, "//" + t[:-1])
+        else:
+            if "*/" in t:
+                raise ValueError("XML comment contains '*/'")
+            self.emit(depth, "/*" + t + "*/")
+
+    def block_items(self, items, depth, generic, root=False):
+        prev_big = False
+        items = list(items)
+        groups, k = [], 0
+        while k < len(items):
+            sig = None if generic else _table_sig(items[k], self)
+            j = k + 1
+            if sig is not None:
+                while j < len(items) and _table_sig(items[j], self) == sig:
+                    j += 1
+            if sig is not None and j - k >= 3:
+                groups.append(("table", items[k:j], sig))
+            else:
+                j = k + 1
+                groups.append(("one", items[k], None))
+            k = j
+        for i, (kind, c, sig) in enumerate(groups):
+            if kind == "table":
+                if i and depth <= 2:
+                    self.out.append("")
+                self.table(c, sig, depth)
+                prev_big = True
+                continue
+            big = isinstance(c, Node) and (c.tag in NAMED and c.tag != "ExternalInterface" or c.tag == "AdditionalInformation" and root)
+            if i and (big or prev_big) and depth <= 2 or (root and i == 0):
+                self.out.append("")
+            prev_big = big
+            if isinstance(c, Comment):
+                self.comment(c, depth)
+            else:
+                self.node(c, depth, generic)
+
+    def table(self, rows, sig, depth):
+        ref, cols = sig
+        head = "interfaces" + (f" : {self.path(ref)}" if ref is not None else "")
+        head += " [" + ", ".join(fmt_seg(nm) + _fmt_type(dt) for nm, dt in cols) + "] {"
+        self.emit(depth, head)
+        cells = [[fmt_seg(r.get("Name"))] + [self.value_inline(a.children[0].text) for a in r.children] for r in rows]
+        widths = [max(len(row[i]) for row in cells) for i in range(len(cells[0]))]
+        for row in cells:
+            self.emit(depth + 1, "  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
+        self.emit(depth, "}")
+
+    def value_inline(self, text):
+        t = text or ""
+        return t if NUMBER.match(t) or t in ("true", "false") else json.dumps(t, ensure_ascii=False)
+
+    def block(self, head: str, items, depth: int, generic: bool):
+        if not items:
+            self.emit(depth, head)
+            return
+        if len(items) == 1 and isinstance(items[0], Node):
+            mark = len(self.out)
+            self.node(items[0], 0, generic)
+            if len(self.out) == mark + 1:
+                one = self.out.pop()
+                line = f"{head} {{ {one} }}"
+                if len(("  " * depth + line).split("\n")[-1]) <= 100 and '"""' not in one:
+                    self.emit(depth, line)
+                    return
+            else:
+                del self.out[mark:]
+        self.emit(depth, head + " {")
+        self.block_items(items, depth + 1, generic)
+        self.emit(depth, "}")
+
+    def node(self, n: Node, depth: int, generic: bool):
+        t = n.tag
+        if t in NAMED and n.get("Name") is not None:
+            kw, refattr, _ = NAMED[t]
+            head = f"{kw} {fmt_seg(n.get('Name'))}"
+            used = {"Name"}
+            if refattr and n.get(refattr) is not None:
+                head += f" : {self.path(n.get(refattr))}"
+                used.add(refattr)
+            if n.get("ID") is not None:
+                used.add("ID")
+                if id(n) in self.inline_ids or id(n) not in self.key_of:
+                    head += f" id {json.dumps(n.get('ID'))}"
+            elif t == "InternalElement":
+                head += " id none"  # keeps an (invalid) ID-less element ID-less
+            head += self.extras(n, used)
+            if n.text:
+                head += f" = {self.value(n.text, depth)}"
+            return self.block(head, n.children, depth, False)
+        if t in PATHREF and n.get(PATHREF[t][1]) is not None and n.text is None:
+            kw, refattr = PATHREF[t]
+            head = f"{kw} {self.path(n.get(refattr))}" + self.extras(n, {refattr})
+            return self.block(head, n.children, depth, False)
+        if t == "InternalLink" and n.get("Name") is not None and n.get("RefPartnerSideA") is not None \
+                and n.get("RefPartnerSideB") is not None and not n.children and n.text is None:
+            head = (f"link {self.ref(n.get('RefPartnerSideA'))} -> {self.ref(n.get('RefPartnerSideB'))} "
+                    f"{json.dumps(n.get('Name'), ensure_ascii=False)}" + self.extras(n, set(LINK_ORDER)))
+            return self.emit(depth, head)
+        if t in ("Description", "Version") and not n.attrs and not n.children and n.text is not None:
+            kw = "doc" if t == "Description" else "version"
+            return self.emit(depth, f"{kw} {self.value(n.text, depth)}")
+        if t == "Attribute" and not generic and n.get("Name") is not None and n.text is None:
+            return self.attribute(n, depth)
+        if t == "AdditionalInformation" and n.text is None:
+            if n.attrs == [("AutomationMLVersion", n.get("AutomationMLVersion"))] and not n.children:
+                return self.emit(depth, f"automationml {self.value(n.get('AutomationMLVersion'), depth)}")
+            ch = n.children
+            if not n.attrs and len(ch) == 1 and isinstance(ch[0], Node) and ch[0].tag == "WriterHeader" \
+                    and not ch[0].attrs and ch[0].text is None and all(_leaf(x) for x in ch[0].children):
+                return self.block("writer", ch[0].children, depth, True)
+            if n.attrs == [("DocumentVersions", "Recommendations")] and ch and all(
+                    isinstance(x, Node) and x.tag == "Document" and not x.children and x.text is None
+                    and [k for k, _ in x.attrs] == ["DocumentIdentifier", "Version"] for x in ch):
+                self.emit(depth, "recommendations {")
+                for x in ch:
+                    self.emit(depth + 1, f"{json.dumps(x.get('DocumentIdentifier'), ensure_ascii=False)} = "
+                                         f"{json.dumps(x.get('Version'), ensure_ascii=False)}")
+                return self.emit(depth, "}")
+        # generic
+        if generic and _leaf(n) and IDENT.match(t) and t not in KEYWORDS:
+            return self.emit(depth, f"{t} = {self.value(n.text, depth)}")
+        head = f"<{t}>" + self.extras(n, set())
+        if n.text is not None:
+            head += f" = {self.value(n.text, depth)}"
+        self.block(head, n.children, depth, True)
+
+    def attribute(self, n: Node, depth: int):
+        used = {"Name"}
+        head = fmt_seg(n.get("Name"))
+        head += _fmt_type(n.get("AttributeDataType"))
+        used.add("AttributeDataType")
+        ch = list(n.children)
+        i = 0
+        while i < len(ch) and (isinstance(ch[i], Comment) or ch[i].tag == "Description"):
+            i += 1
+        dflt = val = None
+        if i < len(ch) and _simple(ch[i], "DefaultValue"):
+            dflt = ch.pop(i)
+        if i < len(ch) and _simple(ch[i], "Value"):
+            val = ch.pop(i)
+        if val is not None:
+            head += f" = {self.value(val.text, depth)}"
+        if dflt is not None:
+            head += f" default {self.value(dflt.text, depth)}"
+        if n.get("Unit") is not None:
+            used.add("Unit")
+            head += f" unit {json.dumps(n.get('Unit'), ensure_ascii=False)}"
+        head += self.extras(n, used)
+        self.block(head, ch, depth, False)
+
+
+def _fmt_type(dt: str | None) -> str:
+    if dt is None:
+        return ": untyped"
+    if dt == "xs:string":
+        return ""
+    if dt.startswith("xs:") and TYPENAME.match(dt[3:]) and dt[3:] not in KEYWORDS:
+        return f": {dt[3:]}"
+    return f": {json.dumps(dt, ensure_ascii=False)}"
+
+
+def _table_sig(n, printer):
+    """Signature of an interface that fits a table row, else None."""
+    if not isinstance(n, Node) or n.tag != "ExternalInterface" or n.text is not None or n.get("Name") is None:
+        return None
+    if any(k not in ("Name", "RefBaseClassPath", "ID") for k, _ in n.attrs) or id(n) in printer.inline_ids \
+            or (n.get("ID") is not None and id(n) not in printer.key_of):
+        return None
+    cols = []
+    for a in n.children:
+        if not (isinstance(a, Node) and a.tag == "Attribute" and a.text is None and a.get("Name") is not None
+                and all(k in ("Name", "AttributeDataType") for k, _ in a.attrs)
+                and len(a.children) == 1 and _simple(a.children[0], "Value")
+                and "\n" not in (a.children[0].text or "")):
+            return None
+        cols.append((a.get("Name"), a.get("AttributeDataType")))
+    if not cols:
+        return None
+    return (n.get("RefBaseClassPath"), tuple(cols))
+
+
+def _iter(n: Node):
+    yield n
+    for c in n.elements:
+        yield from _iter(c)
+
+
+def _leaf(n) -> bool:
+    return isinstance(n, Node) and not n.attrs and not n.children and n.text is not None
+
+
+def _simple(n, tag) -> bool:
+    return isinstance(n, Node) and n.tag == tag and not n.attrs and not n.children
+
+
+def _block_ok(t: str) -> bool:
+    if "\n" not in t or '"""' in t or "\r" in t:
+        return False
+    lines = t.split("\n")
+    if any(l != l.rstrip() for l in lines):
+        return False  # trailing or whitespace-only lines would not survive editors
+    if not t.endswith("\n") and not any(l and not l[0].isspace() for l in lines):
+        return False
+    return True
+
+
+def to_text(xml: bytes | str) -> str:
+    from .xmlmodel import parse
+    return _Printer(parse(xml)).run()
+
+
+# ------------------------------------------------------------------- lexer
+
+@dataclass
+class Tok:
+    kind: str   # ident str tstr num punct tag lcomment bcomment eof
+    val: str
+    line: int
+    col: int
+    quoted: bool = False
+
+
+_PUNCT = ["->", "{", "}", "(", ")", "[", "]", ":", "=", ",", "/", ".", ";"]
+
+
+def lex(src: str) -> list[Tok]:
+    toks: list[Tok] = []
+    i, line, ls = 0, 1, 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        col = i - ls + 1
+        if ch == "\n":
+            line, ls, i = line + 1, i + 1, i + 1
+            continue
+        if ch in " \t\r":
+            i += 1
+            continue
+        if src.startswith("//", i):
+            j = src.find("\n", i)
+            j = n if j < 0 else j
+            toks.append(Tok("lcomment", src[i + 2:j], line, col))
+            i = j
+            continue
+        if src.startswith("/*", i):
+            j = src.find("*/", i + 2)
+            if j < 0:
+                raise AmltError(line, col, "unterminated /* comment")
+            body = src[i + 2:j]
+            toks.append(Tok("bcomment", body, line, col))
+            line += body.count("\n")
+            if "\n" in body:
+                ls = i + 2 + body.rfind("\n") + 1
+            i = j + 2
+            continue
+        if src.startswith('"""', i):
+            val, i2 = _lex_block(src, i, line, col)
+            toks.append(Tok("tstr", val, line, col, True))
+            seg = src[i:i2]
+            line += seg.count("\n")
+            ls = i + seg.rfind("\n") + 1
+            i = i2
+            continue
+        if ch == '"':
+            j = i + 1
+            while j < n and src[j] != '"':
+                if src[j] == "\\":
+                    j += 1
+                if j < n and src[j] == "\n":
+                    raise AmltError(line, col, "line break in string (use a \"\"\" text block)")
+                j += 1
+            if j >= n:
+                raise AmltError(line, col, "unterminated string")
+            try:
+                val = json.loads(src[i:j + 1])
+            except json.JSONDecodeError as e:
+                raise AmltError(line, col, f"bad string escape: {e.msg}") from None
+            toks.append(Tok("str", val, line, col, True))
+            i = j + 1
+            continue
+        m = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?").match(src, i)
+        if m and (ch.isdigit() or (ch == "-" and not src.startswith("->", i))):
+            toks.append(Tok("num", m.group(0), line, col))
+            i = m.end()
+            continue
+        m = re.compile(r"[A-Za-z_][A-Za-z0-9_]*").match(src, i)
+        if m:
+            toks.append(Tok("ident", m.group(0), line, col))
+            i = m.end()
+            continue
+        m = re.compile(r"<([A-Za-z_][A-Za-z0-9_.:\-]*)>").match(src, i)
+        if m:
+            toks.append(Tok("tag", m.group(1), line, col))
+            i = m.end()
+            continue
+        for p in _PUNCT:
+            if src.startswith(p, i):
+                toks.append(Tok("punct", p, line, col))
+                i += len(p)
+                break
+        else:
+            raise AmltError(line, col, f"unexpected character {ch!r}")
+    toks.append(Tok("eof", "", line, i - ls + 1))
+    return toks
+
+
+def _lex_block(src: str, i: int, line: int, col: int):
+    j = src.find("\n", i + 3)
+    if j < 0 or src[i + 3:j].strip():
+        raise AmltError(line, col, 'a """ text block must start on the next line')
+    pos = j + 1
+    lines: list[str] = []
+    while True:
+        k = src.find("\n", pos)
+        raw = src[pos:] if k < 0 else src[pos:k]
+        q = raw.find('"""')
+        if q >= 0:
+            before = raw[:q]
+            end = pos + q + 3
+            if before.strip() == "":
+                closing_indent = len(before)
+                own_line = True
+            else:
+                lines.append(before)
+                own_line = False
+            break
+        lines.append(raw)
+        if k < 0:
+            raise AmltError(line, col, 'unterminated """ text block')
+        pos = k + 1
+    widths = [len(l) - len(l.lstrip()) for l in lines if l.strip()]
+    if own_line:
+        widths.append(closing_indent)
+    m = min(widths) if widths else 0
+    body = [l[m:] if l.strip() else "" for l in lines]
+    text = "\n".join(body) + ("\n" if own_line and lines else "")
+    return text, end
+
+
+# ------------------------------------------------------------------- parser
+
+@dataclass
+class _Pending:
+    node: Node
+    attr: str
+    tail: tuple
+    iface: str
+    tok: Tok
+
+
+class _Parser:
+    def __init__(self, src: str):
+        self.t = lex(src)
+        self.p = 0
+        self.aliases: dict[str, str] = {}
+        self.pending: list[_Pending] = []
+        self.ids: list[tuple[tuple, tuple, str, Tok]] = []
+
+    # -- token helpers
+    @property
+    def cur(self) -> Tok:
+        return self.t[self.p]
+
+    def nxt(self) -> Tok:
+        tok = self.t[self.p]
+        self.p += 1
+        return tok
+
+    def at(self, kind, val=None) -> bool:
+        c = self.cur
+        return c.kind == kind and (val is None or c.val == val)
+
+    def at_kw(self, *kws) -> bool:
+        return self.cur.kind == "ident" and self.cur.val in kws
+
+    def expect(self, kind, val=None) -> Tok:
+        if not self.at(kind, val):
+            c = self.cur
+            want = val or kind
+            got = c.val if c.kind != "eof" else "end of file"
+            raise AmltError(c.line, c.col, f"expected {want!r}, found {got!r}")
+        return self.nxt()
+
+    def err(self, msg, tok=None):
+        tok = tok or self.cur
+        return AmltError(tok.line, tok.col, msg)
+
+    # -- small grammar pieces
+    def name(self) -> str:
+        c = self.cur
+        if c.kind == "str":
+            return self.nxt().val
+        if c.kind == "ident" and c.val not in KEYWORDS:
+            return self.nxt().val
+        if c.kind == "ident":
+            raise self.err(f"'{c.val}' is a keyword; write it in quotes to use it as a name")
+        raise self.err(f"expected a name, found {c.val!r}")
+
+    def string(self) -> str:
+        if self.at("str") or self.at("tstr"):
+            return self.nxt().val
+        raise self.err(f"expected a string, found {self.cur.val!r}")
+
+    def value(self) -> str:
+        c = self.cur
+        if c.kind in ("str", "tstr", "num"):
+            return self.nxt().val
+        if c.kind == "ident" and c.val in ("true", "false"):
+            return self.nxt().val
+        raise self.err(f"expected a value, found {c.val!r}")
+
+    def path(self) -> str:
+        if self.at("ident") and self.cur.val in self.aliases:
+            segs = [self.aliases[self.nxt().val]]
+        else:
+            segs = [self.name()]
+        while self.at("punct", "/"):
+            self.nxt()
+            segs.append(self.name())
+        return "/".join(segs)
+
+    def key(self):
+        """seg (/ seg)* (. seg)*  ->  (container segs, interface chain)"""
+        segs = [self.name()]
+        while self.at("punct", "/"):
+            self.nxt()
+            segs.append(self.name())
+        ifaces = []
+        while self.at("punct", "."):
+            self.nxt()
+            ifaces.append(self.name())
+        return tuple(segs), tuple(ifaces)
+
+    def extras(self, n: Node, order=None):
+        if not self.at("punct", "("):
+            return
+        self.nxt()
+        while not self.at("punct", ")"):
+            if self.at("str"):
+                k = self.nxt().val
+            else:
+                k = self.expect("ident").val
+                while self.at("punct", ":") or self.at("punct", "."):
+                    k += self.nxt().val + self.expect("ident").val
+            self.expect("punct", "=")
+            n.set(k, self.string(), order)
+            if self.at("punct", ","):
+                self.nxt()
+        self.nxt()
+
+    # -- document
+    def document(self) -> Document:
+        prolog = []
+        while self.at("lcomment") or self.at("bcomment"):
+            prolog.append(self.comment())
+        tok = self.cur
+        if not self.at_kw("caex"):
+            raise self.err("a file starts with 'caex <schema version> file \"<name>\"'")
+        self.nxt()
+        root = Node("CAEXFile", line=tok.line)
+        if self.at("num") or self.at("str"):
+            ver = self.value()
+            root.set("SchemaVersion", ver, ROOT_ORDER)
+        if self.at_kw("file"):
+            self.nxt()
+            root.set("FileName", self.string(), ROOT_ORDER)
+        self.extras(root, ROOT_ORDER)
+        while self.at_kw("using") or self.at("lcomment") or self.at("bcomment"):
+            if self.at_kw("using"):
+                self.nxt()
+                lib = self.name()
+                self.expect("ident", "as")
+                self.aliases[self.expect("ident").val] = lib
+            else:
+                root.children.append(self.comment())
+        epilog: list[Comment] = []
+        while not self.at("eof"):
+            if self.at_kw("ids"):
+                self.ids_table()
+                while self.at("lcomment") or self.at("bcomment"):
+                    epilog.append(self.comment())
+                if not self.at("eof"):
+                    raise self.err("the ids table must be last in the file")
+                break
+            self.statement(root, generic=False)
+        # Comments directly before 'ids' were written as part of the table header.
+        while root.children and isinstance(root.children[-1], Comment) and \
+                root.children[-1].text.startswith(" Element IDs, keyed by path"):
+            root.children.pop()
+        doc = Document(root, prolog, epilog)
+        self.resolve(doc)
+        return doc
+
+    def comment(self) -> Comment:
+        tok = self.nxt()
+        if tok.kind == "lcomment":
+            return Comment(tok.val + " ", tok.line)
+        return Comment(tok.val, tok.line)
+
+    def ids_table(self):
+        self.nxt()
+        self.expect("punct", "{")
+        while not self.at("punct", "}"):
+            if self.at("lcomment") or self.at("bcomment"):
+                self.nxt()
+                continue
+            tok = self.cur
+            segs, ifaces = self.key()
+            self.expect("punct", "=")
+            self.ids.append((segs, ifaces, self.string(), tok))
+            if self.at("punct", ","):
+                self.nxt()
+        self.nxt()
+
+    def block(self, parent: Node, generic: bool):
+        if not self.at("punct", "{"):
+            return
+        self.nxt()
+        while not self.at("punct", "}"):
+            if self.at("eof"):
+                raise self.err("missing '}'")
+            self.statement(parent, generic)
+        self.nxt()
+
+    def statement(self, parent: Node, generic: bool):
+        c = self.cur
+        if c.kind in ("lcomment", "bcomment"):
+            parent.children.append(self.comment())
+            return
+        if c.kind == "punct" and c.val in (",", ";"):
+            self.nxt()
+            return
+        n: Node
+        if c.kind == "ident" and c.val in KW_TO_TAG:
+            self.nxt()
+            tag = KW_TO_TAG[c.val]
+            _, refattr, order = NAMED[tag]
+            n = Node(tag, line=c.line)
+            n.set("Name", self.name(), order)
+            if refattr and self.at("punct", ":"):
+                self.nxt()
+                n.set(refattr, self.path(), order)
+            if self.at_kw("id"):
+                self.nxt()
+                if self.at("ident", "none"):
+                    self.nxt()
+                    n.no_id = True  # keep it without an ID
+                else:
+                    n.set("ID", self.string(), order)
+            self.extras(n, order)
+            if self.at("punct", "="):
+                self.nxt()
+                n.text = self.value()
+            self.block(n, False)
+        elif c.kind == "ident" and c.val == "interfaces":
+            self.nxt()
+            ref = None
+            if self.at("punct", ":"):
+                self.nxt()
+                ref = self.path()
+            self.expect("punct", "[")
+            cols = []
+            while not self.at("punct", "]"):
+                nm = self.name()
+                dt = "xs:string"
+                if self.at("punct", ":"):
+                    self.nxt()
+                    if self.at("str"):
+                        dt = self.nxt().val
+                    else:
+                        t = self.expect("ident").val
+                        dt = None if t == "untyped" else "xs:" + t
+                cols.append((nm, dt))
+                if self.at("punct", ","):
+                    self.nxt()
+            self.nxt()
+            self.expect("punct", "{")
+            order = NAMED["ExternalInterface"][2]
+            while not self.at("punct", "}"):
+                if self.at("punct", ",") or self.at("punct", ";"):
+                    self.nxt()
+                    continue
+                row = self.cur
+                e = Node("ExternalInterface", line=row.line)
+                e.set("Name", self.name(), order)
+                if ref is not None:
+                    e.set("RefBaseClassPath", ref, order)
+                for nm, dt in cols:
+                    a = Node("Attribute", [("Name", nm)] + ([("AttributeDataType", dt)] if dt else []), line=row.line)
+                    a.children.append(Node("Value", text=self.value()))
+                    e.children.append(a)
+                parent.children.append(e)
+            self.nxt()
+            return
+        elif c.kind == "ident" and c.val in KW_PATHREF:
+            self.nxt()
+            tag, refattr = KW_PATHREF[c.val]
+            n = Node(tag, line=c.line)
+            n.set(refattr, self.path())
+            self.extras(n)
+            self.block(n, False)
+        elif c.kind == "ident" and c.val == "link":
+            self.nxt()
+            n = Node("InternalLink", line=c.line)
+            ends = []
+            for side in ("RefPartnerSideA", "RefPartnerSideB"):
+                if side == "RefPartnerSideB":
+                    self.expect("punct", "->")
+                tok = self.cur
+                if self.at("str") and self.t[self.p + 1].val not in ("/", "."):
+                    ends.append((side, self.nxt().val, None, tok))
+                else:
+                    segs, ifaces = self.key()
+                    if len(ifaces) != 1:
+                        raise self.err("a link end is 'Element.Interface'", tok)
+                    ends.append((side, None, (segs, ifaces[0]), tok))
+            n.set("Name", self.string(), LINK_ORDER)
+            for side, raw, ref, tok in ends:
+                if raw is not None:
+                    n.set(side, raw, LINK_ORDER)
+                else:
+                    n.set(side, "", LINK_ORDER)
+                    self.pending.append(_Pending(n, side, ref[0], ref[1], tok))
+            self.extras(n, LINK_ORDER)
+        elif c.kind == "ident" and c.val in ("doc", "version"):
+            self.nxt()
+            n = Node("Description" if c.val == "doc" else "Version", line=c.line)
+            n.text = self.value()
+        elif c.kind == "ident" and c.val == "automationml":
+            self.nxt()
+            n = Node("AdditionalInformation", [("AutomationMLVersion", self.value())], line=c.line)
+        elif c.kind == "ident" and c.val == "writer":
+            self.nxt()
+            n = Node("AdditionalInformation", line=c.line)
+            wh = Node("WriterHeader", line=c.line)
+            n.children.append(wh)
+            self.block(wh, True)
+        elif c.kind == "ident" and c.val == "recommendations":
+            self.nxt()
+            n = Node("AdditionalInformation", [("DocumentVersions", "Recommendations")], line=c.line)
+            self.expect("punct", "{")
+            while not self.at("punct", "}"):
+                if self.at("punct", ","):
+                    self.nxt()
+                    continue
+                ident = self.string()
+                self.expect("punct", "=")
+                n.children.append(Node("Document", [("DocumentIdentifier", ident), ("Version", self.string())]))
+            self.nxt()
+        elif c.kind == "tag":
+            self.nxt()
+            n = Node(c.val, line=c.line)
+            self.extras(n)
+            if self.at("punct", "="):
+                self.nxt()
+                n.text = self.value()
+            self.block(n, True)
+        elif c.kind in ("ident", "str"):
+            if c.kind == "ident" and c.val in KEYWORDS:
+                raise self.err(f"'{c.val}' cannot start a statement here")
+            if generic:
+                if c.kind != "ident":
+                    raise self.err("element names cannot be quoted; use <Tag> = value")
+                self.nxt()
+                self.expect("punct", "=")
+                n = Node(c.val, line=c.line, text=self.value())
+            else:
+                n = self.attribute()
+        else:
+            raise self.err(f"unexpected {c.val!r}")
+        parent.children.append(n)
+
+    def attribute(self) -> Node:
+        c = self.cur
+        n = Node("Attribute", line=c.line)
+        n.set("Name", self.name(), ATTR_ORDER)
+        if self.at("punct", ":"):
+            self.nxt()
+            if self.at("str"):
+                n.set("AttributeDataType", self.nxt().val, ATTR_ORDER)
+            else:
+                t = self.expect("ident").val
+                if t != "untyped":
+                    n.set("AttributeDataType", "xs:" + t, ATTR_ORDER)
+        else:
+            n.set("AttributeDataType", "xs:string", ATTR_ORDER)
+        val = dflt = None
+        while True:
+            if self.at("punct", "="):
+                self.nxt()
+                val = self.value()
+            elif self.at_kw("default"):
+                self.nxt()
+                dflt = self.value()
+            elif self.at_kw("unit"):
+                self.nxt()
+                n.set("Unit", self.string(), ATTR_ORDER)
+            elif self.at("punct", "("):
+                self.extras(n, ATTR_ORDER)
+            else:
+                break
+        self.block(n, False)
+        i = 0
+        while i < len(n.children) and (isinstance(n.children[i], Comment) or n.children[i].tag == "Description"):
+            i += 1
+        if val is not None:
+            n.children.insert(i, Node("Value", text=val))
+        if dflt is not None:
+            n.children.insert(i, Node("DefaultValue", text=dflt))
+        return n
+
+    # -- second pass: ids and links
+    def resolve(self, doc: Document):
+        entries = index(doc.root)
+        by_key: dict[tuple, list[Entry]] = {}
+        for e in entries:
+            by_key.setdefault((e.segs, e.ifaces), []).append(e)
+        for segs, ifaces, v, tok in self.ids:
+            hits = by_key.get((segs, ifaces), [])
+            if not hits:
+                raise self.err(f"ids: no element at {fmt_key(segs, ifaces)}", tok)
+            if len(hits) > 1:
+                raise self.err(f"ids: {fmt_key(segs, ifaces)} is not unique; write the ID inline with 'id'", tok)
+            hits[0].node.set("ID", v, NAMED[hits[0].node.tag][2])
+        fname = doc.root.get("FileName") or ""
+        for e in entries:
+            if e.node.tag == "InternalElement" and e.node.get("ID") is None \
+                    and not getattr(e.node, "no_id", False):
+                e.node.set("ID", auto_id(fname, fmt_key(e.segs)), NAMED["InternalElement"][2])
+        for pd in self.pending:
+            hits = find_containers(entries, pd.tail)
+            if not hits:
+                raise self.err(f"link: no element ends with {fmt_key(pd.tail)}", pd.tok)
+            if len(hits) > 1:
+                opts = ", ".join(fmt_key(h.segs) for h in hits[:3])
+                raise self.err(f"link: {fmt_key(pd.tail)} is ambiguous ({opts}); write more of the path", pd.tok)
+            tgt = hits[0].node
+            if tgt.get("ID") is None:
+                tgt.set("ID", auto_id(fname, fmt_key(hits[0].segs)), NAMED[tgt.tag][2])
+            pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
+
+
+def parse_text(src: str) -> Document:
+    return _Parser(src).document()
+
+
+def to_xml(src: str) -> bytes:
+    from .xmlmodel import serialize
+    return serialize(parse_text(src))

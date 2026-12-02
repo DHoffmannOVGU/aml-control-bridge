@@ -3,6 +3,11 @@
     amlbridge validate STATION.aml
     amlbridge plan STATION.aml [-o plan.json]
     amlbridge generate --target 4diac [--profile forte-sim | --profile-file my.json] INPUT -o OUT [--forte-cpp]
+    amlbridge text STATION.aml [-o STATION.amlt]     CAEX XML -> AMLT text notation
+    amlbridge xml STATION.amlt [-o STATION.aml]      AMLT text notation -> CAEX XML
+    amlbridge roundtrip FILE.aml                      check that XML -> text -> XML loses nothing
+
+Every command that reads an .aml file also reads .amlt.
 
 INPUT for ``generate`` is an .aml file or a build plan .json.
 Exit codes: 0 ok, 1 errors in the input, 2 usage error.
@@ -76,7 +81,20 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--forte-cpp", action="store_true",
                    help="also write FORTE C++ for the generated FB types (test harness, see docs)")
 
+    t = sub.add_parser("text", help="convert CAEX XML (.aml) to the AMLT text notation")
+    t.add_argument("input", type=Path)
+    t.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
+    x = sub.add_parser("xml", help="convert AMLT text notation (.amlt) to CAEX XML")
+    x.add_argument("input", type=Path)
+    x.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
+    x.add_argument("--check", action="store_true", help="only check the syntax and references")
+    r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless")
+    r.add_argument("input", type=Path)
+
     a = ap.parse_args(argv)
+
+    if a.cmd in ("text", "xml", "roundtrip"):
+        return _text_cmd(a)
 
     if a.cmd == "validate":
         from .reader import read
@@ -129,6 +147,44 @@ def main(argv: list[str] | None = None) -> int:
         print(f"4diac project written to {result.out_dir}")
         return 0
     return 2
+
+
+def _text_cmd(a) -> int:
+    from .amlt import AmltError, XmlError, differences, parse_xml, to_text, to_xml
+
+    try:
+        if a.cmd == "text":
+            out = to_text(a.input.read_bytes())
+            if a.output:
+                a.output.write_text(out, encoding="utf-8", newline="\n")
+            else:
+                sys.stdout.write(out)
+            return 0
+        if a.cmd == "xml":
+            data = to_xml(a.input.read_text(encoding="utf-8-sig"))
+            if a.check:
+                print(f"{a.input}: ok")
+            elif a.output:
+                a.output.write_bytes(data)
+            else:
+                sys.stdout.buffer.write(data)
+            return 0
+        xml = a.input.read_bytes()
+        back = to_xml(to_text(xml))
+        diffs = differences(parse_xml(xml), parse_xml(back))
+        for d in diffs:
+            print(f"difference: {d}")
+        if not diffs:
+            kind = "byte-identical" if back == xml else "same content (layout differs)"
+            print(f"{a.input}: lossless round trip, {kind}")
+        return 1 if diffs else 0
+    except AmltError as e:
+        # file:line:col: message, the format editors and CI understand
+        print(f"{a.input}:{e.line}:{e.col}: error: {e.msg}", file=sys.stderr)
+        return 1
+    except XmlError as e:
+        print(f"{a.input}: error: {e}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

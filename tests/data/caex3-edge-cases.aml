@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- prolog comment -->
+<CAEXFile SchemaVersion="3.0" FileName="edge.aml" xmlns="http://www.dke.de/CAEX" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<SourceDocumentInformation OriginName="hand" OriginID="x" OriginVersion="1" LastWritingDateTime="2026-12-02T00:00:00" />
+	<InstanceHierarchy Name="Plant">
+		<Version>1</Version>
+		<!-- a comment inside -->
+		<!--
+		multi-line comment
+		-->
+		<InternalElement Name="Cell 1/A" ID="id-1" RefBaseSystemUnitPath="Lib/With Space/Unit">
+			<Description ChangeMode="state">described</Description>
+			<Attribute Name="Length" AttributeDataType="xs:double" Unit="mm">
+				<Description>len</Description>
+				<DefaultValue>1.0</DefaultValue>
+				<Value>  3.5 </Value>
+				<RefSemantic CorrespondingAttributePath="ECLASS:0173-1#02-AAB713#005" />
+				<Constraint Name="range">
+					<OrdinalScaledType>
+						<RequiredMaxValue>10</RequiredMaxValue>
+					</OrdinalScaledType>
+				</Constraint>
+			</Attribute>
+			<Attribute Name="element" AttributeDataType="string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Frame" />
+			<Attribute Name="Code" AttributeDataType="xs:string">
+				<Value>  indented first
+line two
+</Value>
+			</Attribute>
+			<Attribute Name="NoNewline">
+				<Value>  a
+  b</Value>
+			</Attribute>
+			<Attribute Name="Trailing">
+				<Value>x  
+y</Value>
+			</Attribute>
+			<Attribute Name="Quote">
+				<Value>has """ triple and "quotes" &amp; &lt;tags&gt; and ünïcödé</Value>
+			</Attribute>
+			<Attribute Name="Empty" AttributeDataType="xs:string">
+				<Value />
+			</Attribute>
+			<Attribute Name="ValueFirst">
+				<Value>v</Value>
+				<DefaultValue>d</DefaultValue>
+			</Attribute>
+			<ExternalInterface Name="Port" ID="if-1" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface">
+				<ExternalInterface Name="Nested" ID="if-2" />
+			</ExternalInterface>
+			<InternalElement Name="Twin" ID="dup-1" />
+			<InternalElement Name="Twin" ID="dup-2" />
+			<InternalElement Name="NoId" />
+			<SupportedRoleClass RefRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole" />
+			<RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+				<Attribute Name="R" />
+				<ExternalInterface Name="RI" ID="ri-1" />
+			</RoleRequirements>
+			<InternalLink Name="L1" RefPartnerSideA="id-1:Port" RefPartnerSideB="unknown-id:X" />
+			<InternalLink Name="L2" RefPartnerSideA="dup-1:P" RefPartnerSideB="id-1:Port" />
+			<MappingObject Name="m">
+				<AttributeNameMapping SystemUnitAttributeName="a" RoleAttributeName="b" />
+			</MappingObject>
+		</InternalElement>
+		<InternalElement Name="Other" ID="id-3">
+			<InternalElement Name="Cell 1/A" ID="id-4" />
+		</InternalElement>
+	</InstanceHierarchy>
+	<AttributeTypeLib Name="ATL">
+		<AttributeType Name="T" AttributeDataType="xs:int" />
+	</AttributeTypeLib>
+	<SystemUnitClassLib Name="Lib">
+		<SystemUnitClass Name="With Space" ID="suc-1">
+			<SystemUnitClass Name="Unit" ID="suc-2" />
+		</SystemUnitClass>
+	</SystemUnitClassLib>
+</CAEXFile>
+<!-- epilog -->

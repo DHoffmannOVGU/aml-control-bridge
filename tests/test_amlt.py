@@ -1,0 +1,100 @@
+"""AMLT text notation: lossless round trip and authoring without IDs."""
+
+from pathlib import Path
+
+import pytest
+
+from amlbridge.amlt import AmltError, differences, parse_xml, to_text, to_xml
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLES = [
+    ROOT / "examples" / "sorting-station" / "station.aml",
+    ROOT / "src" / "amlbridge" / "baseline" / "APCBridgeExt_0.1.0.aml",
+    ROOT / "tests" / "data" / "caex3-edge-cases.aml",
+]
+
+
+@pytest.mark.parametrize("path", SAMPLES, ids=lambda p: p.name)
+def test_round_trip_is_lossless(path):
+    xml = path.read_bytes()
+    text = to_text(xml)
+    back = to_xml(text)
+    assert differences(parse_xml(xml), parse_xml(back)) == []
+    assert to_text(back) == text  # the text form is stable
+
+
+def test_station_round_trip_is_byte_identical():
+    xml = SAMPLES[0].read_bytes()
+    assert to_xml(to_text(xml)) == xml
+
+
+def test_checked_in_station_text_is_current():
+    amlt = ROOT / "examples" / "sorting-station" / "station.amlt"
+    assert amlt.read_text(encoding="utf-8") == to_text(SAMPLES[0].read_bytes())
+
+
+def test_station_text_reads_well():
+    text = to_text(SAMPLES[0].read_bytes())
+    assert len(text.splitlines()) < 0.5 * len(SAMPLES[0].read_bytes().splitlines())
+    assert 'interfaces : apcIf/Tag [DataType, IoType, LogicalAddress, Comment] {' in text
+    assert 'link "IO tags".S1_Start -> Operation.Start' in text
+    assert "IF Start AND Stop AND NOT Fault THEN\n" in text  # ST stays plain text
+
+
+def test_edge_cases_keep_ids_inline_when_paths_repeat():
+    text = to_text(SAMPLES[2].read_bytes())
+    assert 'element Twin id "dup-1"' in text
+    assert '"element": "string"' in text  # keyword name and non-xs type are quoted
+    assert 'link Plant/"Cell 1/A".Port -> "unknown-id:X" "L1"' in text
+
+
+AUTHORED = '''
+caex 2.15 file "mini.aml"
+using AutomationProjectConfigurationInterfaceClassLib as apcIf
+
+instances Plant {
+  element Station {
+    element Tags {
+      interfaces : apcIf/Tag [DataType, IoType, LogicalAddress] {
+        Start  "Bool"  "Input"   0.0
+        Lamp   "Bool"  "Output"  0.0
+      }
+    }
+    element Logic {
+      interface Start : apcIf/Tag
+      interface Lamp : apcIf/Tag
+    }
+    link Tags.Start -> Logic.Start "start"
+    link Logic.Lamp -> Tags.Lamp "lamp"   // trailing comment
+  }
+}
+'''
+
+
+def test_authoring_without_ids():
+    doc = parse_xml(to_xml(AUTHORED))
+    ih = doc.root.elements[0]
+    station = ih.elements[0]
+    tags, logic = station.elements[0], station.elements[1]
+    assert tags.get("ID") and logic.get("ID") and tags.get("ID") != logic.get("ID")
+    links = [e for e in station.elements if e.tag == "InternalLink"]
+    assert links[0].get("RefPartnerSideA") == f"{tags.get('ID')}:Start"
+    assert links[1].get("RefPartnerSideB") == f"{tags.get('ID')}:Lamp"
+    assert to_xml(AUTHORED) == to_xml(AUTHORED)  # deterministic IDs
+    start = tags.elements[0]
+    assert start.get("RefBaseClassPath") == "AutomationProjectConfigurationInterfaceClassLib/Tag"
+    assert [(a.get("Name"), a.elements[0].text) for a in start.elements] == [
+        ("DataType", "Bool"), ("IoType", "Input"), ("LogicalAddress", "0.0")]
+
+
+@pytest.mark.parametrize("src,msg", [
+    ('caex 2.15\ninstances P { element A { } link A.x -> B.y "l" }', "no element ends with B"),
+    ('caex 2.15\ninstances P { element A { element C } element B { element C } link C.x -> A.y "l" }', "ambiguous"),
+    ('caex 2.15\ninstances P { element { } }', "expected a name"),
+    ('caex 2.15\ninstances P { element A {\n', "missing '}'"),
+    ('caex 2.15\ninstances P { Body = """x\n""" }', "next line"),
+    ('caex 2.15\ninstances P { }\nids { P/X = "1" }', "no element at P/X"),
+])
+def test_errors_point_at_the_problem(src, msg):
+    with pytest.raises(AmltError, match=msg):
+        to_xml(src)

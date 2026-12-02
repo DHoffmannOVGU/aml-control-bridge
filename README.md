@@ -23,6 +23,7 @@ AR APC 1.4.0 file ──> reader ──> build plan (JSON) ──> gen-4diac ─
 | Opening in the 4diac IDE | **Not verified** (no IDE in CI yet); approximated by structural reference checks |
 | Real hardware target | Raspberry Pi / GPIOChip profile is generated but **untested** |
 | gen-codesys4 | Not started (milestone M5) |
+| AMLT text notation | Prototype: lossless CAEX XML <-> text, see [docs/amlt.md](docs/amlt.md) |
 
 What the M0 checks found, including where reality differs from the spec, is in
 [docs/m0-findings.md](docs/m0-findings.md).
@@ -42,6 +43,15 @@ pytest
 Generated folder `out/SortingStation/`: `.project`, `MANIFEST.MF`,
 `SortingStation.sys`, `Type Library/amlbridge/...` and `forte/PLC_1.fboot`.
 Import it into the 4diac IDE 3.x with *File > Import > Existing Projects*.
+
+### Text notation (AMLT)
+
+```bash
+amlbridge text examples/sorting-station/station.aml -o station.amlt   # readable text
+amlbridge xml station.amlt -o station.aml                              # back to CAEX XML, lossless
+```
+
+See [docs/amlt.md](docs/amlt.md).
 
 ### Runtime test on 4diac FORTE
 

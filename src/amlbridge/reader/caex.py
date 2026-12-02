@@ -24,7 +24,12 @@ class Loaded:
 
 
 def load(path: str | Path) -> Loaded:
-    text = Path(path).read_text(encoding="utf-8-sig")
+    path = Path(path)
+    text = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() == ".amlt":
+        from ..amlt import to_xml
+
+        text = to_xml(text).decode("utf-8")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = CAEXFile.import_aml_xml(text)
