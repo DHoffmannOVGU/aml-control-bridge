@@ -1,0 +1,20 @@
+{
+  "name": "trust-sim",
+  "description": "truST runtime on a PC (Linux) with the simulated I/O driver. Logic comes from the generated PLCopen XML (TC6 V2.01), imported with trust-runtime plcopen import. Signals become resource globals with direct addresses; a test client writes inputs and reads outputs through trust-runtime ctl. Used for CI.",
+  "resource": {
+    "name": "Res"
+  },
+  "task": {
+    "name": "MainTask"
+  },
+  "cycleTime": "T#50ms",
+  "io": {
+    "driver": "simulated"
+  },
+  "runtime": {
+    "controlMode": "debug"
+  },
+  "plcopen": {
+    "signalListName": "AmlSignals"
+  }
+}

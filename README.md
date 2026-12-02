@@ -6,8 +6,9 @@ truth for a control project, and generates projects for PLC engineering tools
 from it.
 
 ```
-AR APC 1.4.0 file ──> reader ──> build plan (JSON) ──> gen-4diac ──> .sys / .fbt / .fboot ──> 4diac FORTE
-                    validate     JSON Schema       └─> gen-codesys4 (Phase 2, not yet)
+AR APC 1.4.0 file ──> reader ──> build plan (JSON) ──┬─> gen-4diac ──> .sys / .fbt / .fboot ──> 4diac FORTE
+                    validate     JSON Schema         └─> genplcopen ──> PLCopen XML (TC6 V2.01)
+                                                            └─> gentrust ──> truST project ──> trust-runtime
 ```
 
 ## Status (0.1.0)
@@ -22,7 +23,9 @@ AR APC 1.4.0 file ──> reader ──> build plan (JSON) ──> gen-4diac ─
 | Headless FORTE test | Passes on FORTE 3.3.0 with the simulated target |
 | Opening in the 4diac IDE | **Not verified** (no IDE in CI yet); approximated by structural reference checks |
 | Real hardware target | Raspberry Pi / GPIOChip profile is generated but **untested** |
-| gen-codesys4 | Not started (milestone M5) |
+| genplcopen (PLCopen XML, IEC 61131-3) | Spike: schema-valid TC6 V2.01 with types, FBs, sequences as ST state machines, program, configuration and addressed signals |
+| gentrust + headless truST test | Spike: imports, builds and passes the same 9-step scenario on truST 0.44.1 (simulated I/O); see [docs/trust-spike.md](docs/trust-spike.md) |
+| gen-codesys4 | Not started; CODESYS 4 is no longer the preferred Phase 2 target |
 | AMLT text notation | Prototype: lossless CAEX XML <-> text, see [docs/amlt.md](docs/amlt.md) |
 
 What the M0 checks found, including where reality differs from the spec, is in

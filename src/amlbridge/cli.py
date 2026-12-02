@@ -3,6 +3,8 @@
     amlbridge validate STATION.aml
     amlbridge plan STATION.aml [-o plan.json]
     amlbridge generate --target 4diac [--profile forte-sim | --profile-file my.json] INPUT -o OUT [--forte-cpp]
+    amlbridge generate --target plcopen INPUT -o OUT.xml
+    amlbridge generate --target trust [--profile trust-sim] INPUT -o OUT
     amlbridge text STATION.aml [-o STATION.amlt]     CAEX XML -> AMLT text notation
     amlbridge xml STATION.amlt [-o STATION.aml]      AMLT text notation -> CAEX XML
     amlbridge roundtrip FILE.aml                      check that XML -> text -> XML loses nothing
@@ -74,8 +76,8 @@ def main(argv: list[str] | None = None) -> int:
 
     g = sub.add_parser("generate", help="generate a target project")
     g.add_argument("input", type=Path, help=".aml file or build plan .json")
-    g.add_argument("--target", required=True, choices=["4diac", "codesys4"])
-    g.add_argument("--profile", help="bundled target profile (4diac: forte-sim, raspberrypi-gpiochip)")
+    g.add_argument("--target", required=True, choices=["4diac", "plcopen", "trust", "codesys4"])
+    g.add_argument("--profile", help="bundled target profile (4diac: forte-sim, raspberrypi-gpiochip; trust: trust-sim)")
     g.add_argument("--profile-file", help="target profile JSON file")
     g.add_argument("-o", "--output", type=Path, required=True)
     g.add_argument("--forte-cpp", action="store_true",
@@ -128,9 +130,30 @@ def main(argv: list[str] | None = None) -> int:
         if a.target == "codesys4":
             print("The CODESYS 4 generator is Phase 2 (milestone M5) and not implemented yet.", file=sys.stderr)
             return 2
+        plan = _load_plan(a.input)
+        if a.target in ("plcopen", "trust"):
+            _print_diags(plan["diagnostics"], "warning")
+            prof = profile(a.profile or "trust-sim", a.profile_file)
+            if a.target == "plcopen":
+                from .genplcopen import generate as gen_xml
+
+                res = gen_xml(plan, prof, a.output)
+                _print_diags(res.diagnostics)
+                if res.diagnostics.has_errors:
+                    return 1
+                print(f"PLCopen XML written to {res.path}")
+                return 0
+            from .gentrust import generate as gen_trust
+
+            res = gen_trust(plan, prof, a.output)
+            _print_diags(res.diagnostics)
+            if res.diagnostics.has_errors:
+                return 1
+            print(f"truST project written to {res.out_dir}; next: trust-runtime plcopen import "
+                  f"--input {res.plcopen} --project {res.out_dir}")
+            return 0
         from .gen4diac import generate
 
-        plan = _load_plan(a.input)
         _print_diags(plan["diagnostics"], "warning")
         result = generate(plan, profile(a.profile, a.profile_file), a.output)
         _print_diags(result.diagnostics)
