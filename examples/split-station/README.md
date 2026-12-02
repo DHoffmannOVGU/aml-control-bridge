@@ -4,11 +4,11 @@ The [sorting station](../sorting-station) written as one model in several AMLT f
 
 | File | Holds |
 |---|---|
-| `station.amlt` | Entry: header, project skeleton (subnet, devices, control application), the links between hardware and control, the ids table |
-| `hardware/controller.amlt` | Body of `Device "Station controller"`: rack, CPU, IO modules, tag table |
-| `control/application.amlt` | Body of `ControlApplication ControlApplication`: component instances and their links |
-| `types/components.amlt` | Body of the project type library `SortingStationComponents` |
-| `types/ext-roles.amlt`, `types/ext-interfaces.amlt` | Bodies of the APC-Bridge-Ext role and interface class libraries |
+| `station.amlt` | Model file: header, project skeleton (subnet, devices, control application), the links between hardware and control, the ids table |
+| `hardware/controller.amlt` | Fragment: body of `Device "Station controller"`: rack, CPU, IO modules, tag table |
+| `control/application.amlt` | Fragment: body of `ControlApplication ControlApplication`: component instances and their links |
+| `types/components.amlt` | Fragment: body of the project type library `SortingStationComponents` |
+| `types/ext-roles.amlt`, `types/ext-interfaces.amlt` | Fragments: bodies of the APC-Bridge-Ext role and interface class libraries |
 
 ```
 amlbridge xml control/application.amlt | cmp - ../sorting-station/station.aml   # identical, byte for byte

@@ -106,7 +106,7 @@ function register(context, h) {
   async function entryOf(file) {
     if (!fs.existsSync(file)) return file;
     const text = fs.readFileSync(file, 'utf8');
-    if (!amlt.partOf(text)) return file;
+    if (!amlt.isFragment(text)) return file;
     const res = await run(['files', file, '--json'], path.dirname(file));
     try { return JSON.parse(res.stdout).entry || file; } catch (e) { return file; }
   }
@@ -190,13 +190,13 @@ function register(context, h) {
     },
   };
 
-  // 'from "x.amlt"' and 'part of "y.amlt"' are links to the files
+  // 'from "x.amlt"' is a link to the fragment
   const fileLinks = {
     provideDocumentLinks(doc) {
       return amlt.fileRefs(doc.getText()).map((r) => {
         const target = path.resolve(path.dirname(doc.uri.fsPath), r.file);
         const l = new vscode.DocumentLink(new vscode.Range(doc.positionAt(r.start), doc.positionAt(r.end)), vscode.Uri.file(target));
-        l.tooltip = r.kind === 'part' ? 'Open the file that includes this one' : 'Open the file with the body';
+        l.tooltip = 'Open the fragment with the body';
         return l;
       });
     },
