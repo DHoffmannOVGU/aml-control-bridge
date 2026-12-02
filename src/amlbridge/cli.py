@@ -1,0 +1,135 @@
+"""amlbridge command line.
+
+    amlbridge validate STATION.aml
+    amlbridge plan STATION.aml [-o plan.json]
+    amlbridge generate --target 4diac [--profile forte-sim | --profile-file my.json] INPUT -o OUT [--forte-cpp]
+
+INPUT for ``generate`` is an .aml file or a build plan .json.
+Exit codes: 0 ok, 1 errors in the input, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from importlib import resources
+from pathlib import Path
+
+from . import __version__
+from . import plan as planmod
+from .diagnostics import Diagnostic
+
+
+def _print_diags(diags, min_sev: str = "info", stream=sys.stderr) -> None:
+    order = {"error": 0, "warning": 1, "info": 2}
+    for d in diags:
+        if isinstance(d, dict):
+            d = Diagnostic(d["severity"], d["code"], d["message"], d.get("sourceId"))
+        if order[d.severity] <= order[min_sev]:
+            print(str(d), file=stream)
+
+
+def _load_plan(path: Path) -> dict:
+    if path.suffix.lower() == ".json":
+        p = planmod.load(path)
+        problems = planmod.validate(p)
+        if problems:
+            raise SystemExit("build plan does not match the schema:\n  " + "\n  ".join(problems))
+        return p
+    from .reader import read
+
+    p, _ = read(path)
+    return p
+
+
+def profile(name: str | None, file: str | None) -> dict:
+    if file:
+        return json.loads(Path(file).read_text(encoding="utf-8"))
+    name = name or "forte-sim"
+    res = resources.files("amlbridge").joinpath("targets", f"{name}.json")
+    if not res.is_file():
+        avail = sorted(p.name[:-5] for p in resources.files("amlbridge").joinpath("targets").iterdir() if p.name.endswith(".json"))
+        raise SystemExit(f"unknown profile '{name}'; available: {', '.join(avail)}")
+    return json.loads(res.read_text(encoding="utf-8"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="amlbridge", description="AutomationML baseline to PLC engineering projects.")
+    ap.add_argument("--version", action="version", version=f"amlbridge {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    v = sub.add_parser("validate", help="read and validate an AML file")
+    v.add_argument("aml", type=Path)
+    v.add_argument("-q", "--quiet", action="store_true", help="show errors and warnings only")
+
+    p = sub.add_parser("plan", help="write the target-neutral build plan (JSON)")
+    p.add_argument("aml", type=Path)
+    p.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
+
+    g = sub.add_parser("generate", help="generate a target project")
+    g.add_argument("input", type=Path, help=".aml file or build plan .json")
+    g.add_argument("--target", required=True, choices=["4diac", "codesys4"])
+    g.add_argument("--profile", help="bundled target profile (4diac: forte-sim, raspberrypi-gpiochip)")
+    g.add_argument("--profile-file", help="target profile JSON file")
+    g.add_argument("-o", "--output", type=Path, required=True)
+    g.add_argument("--forte-cpp", action="store_true",
+                   help="also write FORTE C++ for the generated FB types (test harness, see docs)")
+
+    a = ap.parse_args(argv)
+
+    if a.cmd == "validate":
+        from .reader import read
+
+        plan, diags = read(a.aml)
+        _print_diags(plan["diagnostics"], "warning" if a.quiet else "info", sys.stdout)
+        n_err = sum(1 for d in plan["diagnostics"] if d["severity"] == "error")
+        n_warn = sum(1 for d in plan["diagnostics"] if d["severity"] == "warning")
+        print(f"{a.aml}: {n_err} error(s), {n_warn} warning(s); {len(plan['signals'])} signals, "
+              f"{len(plan['componentTypes'])} component types, "
+              f"{sum(len(x['components']) for x in plan['applications'])} components")
+        return 1 if n_err else 0
+
+    if a.cmd == "plan":
+        from .reader import read
+
+        plan, _ = read(a.aml)
+        problems = planmod.validate(plan)
+        if problems:
+            print("internal error: plan does not match its schema:\n  " + "\n  ".join(problems), file=sys.stderr)
+            return 1
+        text = planmod.dumps(plan)
+        if a.output:
+            a.output.write_text(text, encoding="utf-8", newline="\n")
+        else:
+            sys.stdout.write(text)
+        _print_diags(plan["diagnostics"], "warning")
+        return 1 if any(d["severity"] == "error" for d in plan["diagnostics"]) else 0
+
+    if a.cmd == "generate":
+        if a.target == "codesys4":
+            print("The CODESYS 4 generator is Phase 2 (milestone M5) and not implemented yet.", file=sys.stderr)
+            return 2
+        from .gen4diac import generate
+
+        plan = _load_plan(a.input)
+        _print_diags(plan["diagnostics"], "warning")
+        result = generate(plan, profile(a.profile, a.profile_file), a.output)
+        _print_diags(result.diagnostics)
+        if result.diagnostics.has_errors:
+            return 1
+        if a.forte_cpp:
+            from .genforte import UnsupportedST, export
+
+            try:
+                export(result.types, result.out_dir / "forte-cpp")
+            except UnsupportedST as e:
+                print(f"error: cannot export FORTE C++: {e}. Export these types with the 4diac IDE instead.", file=sys.stderr)
+                return 1
+        print(f"4diac project written to {result.out_dir}")
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

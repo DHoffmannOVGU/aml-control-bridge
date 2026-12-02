@@ -1,0 +1,33 @@
+{
+  "description": "Headless runtime test for the sorting station on the forte-sim target (spec 8, criterion 3). Each step writes simulated inputs, waits for a few scan cycles and checks outputs. Names are signal names from station.aml.",
+  "resource": "EMB_RES",
+  "settleMs": 300,
+  "steps": [
+    {"name": "outputs are off after start-up",
+     "expect": {"H4_StartLamp": false, "K1_Conveyor": false, "Y1_PusherExtend": false, "H1_Green": false}},
+    {"name": "stop button released (NC), air ok",
+     "set": {"S2_Stop": true, "B7_AirPressureOk": true},
+     "expect": {"H4_StartLamp": false}},
+    {"name": "press start: station runs, lamp and green light on",
+     "set": {"S1_Start": true},
+     "expect": {"H4_StartLamp": true, "H1_Green": true, "H2_Red": false}},
+    {"name": "release start: latch holds",
+     "set": {"S1_Start": false},
+     "expect": {"H4_StartLamp": true, "K1_Conveyor": false}},
+    {"name": "part arrives: sequence starts the conveyor",
+     "set": {"B1_PartPresent": true},
+     "expect": {"K1_Conveyor": true}},
+    {"name": "metal part at sorter: conveyor stops, pusher extends",
+     "set": {"B2_PartAtSorter": true, "B3_PartIsMetal": true},
+     "expect": {"K1_Conveyor": false, "Y1_PusherExtend": true}},
+    {"name": "pusher reaches front: it retracts",
+     "set": {"B5_PusherExtended": true, "B4_PusherRetracted": false},
+     "expect": {"Y1_PusherExtend": false}},
+    {"name": "bin full: amber light",
+     "set": {"B6_BinFull": true},
+     "expect": {"H3_Amber": true}},
+    {"name": "conveyor fault: red light, station stops",
+     "set": {"F1_ConveyorFault": true},
+     "expect": {"H2_Red": true, "H1_Green": false, "H4_StartLamp": false, "H3_Amber": false}}
+  ]
+}

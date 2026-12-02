@@ -1,0 +1,1504 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CAEXFile FileName="station.aml" SchemaVersion="2.15" xsi:noNamespaceSchemaLocation="CAEX_ClassModel_V2.15.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<AdditionalInformation AutomationMLVersion="2.0" />
+	<AdditionalInformation>
+		<WriterHeader>
+			<WriterName>amlbridge example builder</WriterName>
+			<WriterID>amlbridge-example</WriterID>
+			<WriterVendor>AML Control Bridge project</WriterVendor>
+			<WriterVendorURL>unspecified</WriterVendorURL>
+			<WriterVersion>0.1.0</WriterVersion>
+			<WriterRelease>0.1.0</WriterRelease>
+			<LastWritingDateTime>2026-12-02T00:00:00Z</LastWritingDateTime>
+			<WriterProjectTitle>Sorting station</WriterProjectTitle>
+			<WriterProjectID>sorting-station</WriterProjectID>
+		</WriterHeader>
+	</AdditionalInformation>
+	<AdditionalInformation DocumentVersions="Recommendations">
+		<Document DocumentIdentifier="AR APC" Version="1.4.0" />
+		<Document DocumentIdentifier="APC-Bridge-Ext" Version="0.1.0" />
+	</AdditionalInformation>
+	<InstanceHierarchy Name="APC Instance Hierarchy">
+		<InternalElement Name="SortingStation" ID="54cefd28-6ad2-569e-8115-ffe157822451">
+			<InternalElement Name="PN_1" ID="ed011755-b64a-5671-97a7-ff20d423d71a">
+				<Attribute Name="Type" AttributeDataType="xs:string">
+					<Value>Ethernet</Value>
+				</Attribute>
+				<ExternalInterface Name="LogicalEndPoint_Subnet" RefBaseClassPath="CommunicationInterfaceClassLib/LogicalEndPoint" ID="11557e08-0e5a-5222-9981-9bff41000337" />
+				<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/Subnet" />
+			</InternalElement>
+			<InternalElement Name="Station controller" ID="35632103-8403-5fff-9489-cf47a22297b5">
+				<Attribute Name="TypeIdentifier" AttributeDataType="xs:string">
+					<Value>System:Device.ExampleController</Value>
+				</Attribute>
+				<InternalElement Name="Rack_0" ID="3850f1b0-5b52-5efd-a984-451d46b6b63f">
+					<Attribute Name="TypeName" AttributeDataType="xs:string">
+						<Value>Rack</Value>
+					</Attribute>
+					<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+						<Value>0</Value>
+					</Attribute>
+					<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+						<Value>false</Value>
+					</Attribute>
+					<Attribute Name="TypeIdentifier" AttributeDataType="xs:string">
+						<Value>OrderNumber:EX-RACK-0001</Value>
+					</Attribute>
+					<InternalElement Name="PLC_1" ID="42882f98-e7a4-5a7a-9344-0d711461724a">
+						<Attribute Name="TypeName" AttributeDataType="xs:string">
+							<Value>Example CPU</Value>
+						</Attribute>
+						<Attribute Name="DeviceItemType" AttributeDataType="xs:string">
+							<Value>CPU</Value>
+						</Attribute>
+						<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+							<Value>1</Value>
+						</Attribute>
+						<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+							<Value>false</Value>
+						</Attribute>
+						<Attribute Name="TypeIdentifier" AttributeDataType="xs:string">
+							<Value>OrderNumber:EX-CPU-0001</Value>
+						</Attribute>
+						<Attribute Name="FirmwareVersion" AttributeDataType="xs:string">
+							<Value>V1.0</Value>
+						</Attribute>
+						<InternalElement Name="IO tags" ID="c24856e6-f7db-59fa-b270-da2aecafcefa">
+							<ExternalInterface Name="S1_Start" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="302a01e3-fed1-580c-911a-50f6877116be">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.0</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Start push button (NO)</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="S2_Stop" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="7540bd89-f69b-5cd7-ba8e-db13c838c99d">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.1</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Stop push button (NC, TRUE = not pressed)</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B1_PartPresent" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="fb6985b8-6f4a-5f65-a64b-930765c3e315">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.2</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Light barrier: part on conveyor infeed</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B2_PartAtSorter" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="2fe6acdd-8bfd-5b6b-a17e-91509f08ae04">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.3</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Light barrier: part in front of pusher</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B3_PartIsMetal" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="d31fd198-c769-5c0d-98d6-d358c2c2150e">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.4</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Inductive sensor: part is metal</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B4_PusherRetracted" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="fa12a128-6263-5b60-8cbb-a99ee649c7f8">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.5</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Pusher end position retracted</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B5_PusherExtended" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="533915b2-b937-5bea-850e-3447772ac806">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.6</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Pusher end position extended</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="F1_ConveyorFault" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="7bcd32a7-07a7-5014-a808-4bdfd334b0c9">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.7</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Motor protection switch tripped</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="S3_Reset" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="6daabb9e-ce3c-5f45-9b32-900cd99826c3">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>1.0</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Reset push button</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B6_BinFull" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="5a6d5b58-dd31-55c0-8f10-162a20a35bca">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>1.1</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Level sensor: metal bin full</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="S4_ManualMode" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="2ab9d7de-aae1-5e7e-81ad-a45b42416d84">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>1.2</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Key switch manual mode</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="B7_AirPressureOk" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="283ddc54-2daa-5d7b-9244-a54968241f81">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>1.3</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Pressure switch compressed air</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="K1_Conveyor" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="f401e080-3745-5ca4-9794-b9ac0165bb0f">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.0</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Conveyor motor contactor</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Y1_PusherExtend" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="e32f1f8b-41af-5ae1-bbbe-baf04577da8c">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.1</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Solenoid valve pusher extend</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="H1_Green" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="354a1b32-126b-5656-8113-26c95cf7cc55">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.2</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Stack light green</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="H2_Red" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="dbff782a-7903-5709-9db4-f133e8853e99">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.3</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Stack light red</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="H3_Amber" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="67bcfc73-56a9-5573-bcc2-959ac977ca13">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.4</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Stack light amber</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="H4_StartLamp" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="4c65fc3e-f9e1-55e8-b654-0521092553c1">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.5</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Start button lamp</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Y2_Blower" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="def19c09-b858-58ac-88b6-a3d798fc27d8">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.6</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Blow-off valve (spare)</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="K2_Horn" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Tag" ID="cc7debab-76f0-578a-a7c8-b561452575c4">
+								<Attribute Name="DataType" AttributeDataType="xs:string">
+									<Value>Bool</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="LogicalAddress" AttributeDataType="xs:string">
+									<Value>0.7</Value>
+								</Attribute>
+								<Attribute Name="Comment" AttributeDataType="xs:string">
+									<Value>Horn (spare)</Value>
+								</Attribute>
+							</ExternalInterface>
+							<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/TagTable" />
+						</InternalElement>
+						<InternalElement Name="PROFINET interface_1" ID="d36fb90e-af21-5134-be7c-673a71d0dea5">
+							<Attribute Name="Label" AttributeDataType="xs:string">
+								<Value>X1</Value>
+							</Attribute>
+							<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+								<Value>32768</Value>
+							</Attribute>
+							<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+								<Value>true</Value>
+							</Attribute>
+							<InternalElement Name="E1" ID="eccd6be5-fcdf-5a63-93bd-fae06c5e685a">
+								<Attribute Name="SubnetMask" AttributeDataType="xs:string">
+									<Value>255.255.255.0</Value>
+								</Attribute>
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Ethernet</Value>
+								</Attribute>
+								<Attribute Name="NetworkAddress" AttributeDataType="xs:string">
+									<Value>192.168.0.10</Value>
+								</Attribute>
+								<ExternalInterface Name="LogicalEndPoint_Node" RefBaseClassPath="CommunicationInterfaceClassLib/LogicalEndPoint" ID="33c1c5c5-3c95-5efd-9186-2eee84f52530" />
+								<SupportedRoleClass RefRoleClassPath="AutomationProjectConfigurationEthernetRoleClassLib/NodeEthernet" />
+								<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/Node" />
+							</InternalElement>
+							<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/CommunicationInterface" />
+						</InternalElement>
+						<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+					</InternalElement>
+					<InternalElement Name="DI 16x24VDC_1" ID="39a208ae-cb34-5a43-ae1c-e8d45ee8c4a2">
+						<Attribute Name="TypeName" AttributeDataType="xs:string">
+							<Value>DI 16x24VDC</Value>
+						</Attribute>
+						<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+							<Value>2</Value>
+						</Attribute>
+						<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+							<Value>false</Value>
+						</Attribute>
+						<Attribute Name="TypeIdentifier" AttributeDataType="xs:string">
+							<Value>OrderNumber:EX-DI16-0001</Value>
+						</Attribute>
+						<InternalElement Name="DI 16x24VDC_1" ID="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a">
+							<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+								<Value>1</Value>
+							</Attribute>
+							<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+								<Value>true</Value>
+							</Attribute>
+							<Attribute Name="Address" AttributeDataType="xs:string" />
+							<ExternalInterface Name="Channel_DI_0" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="165cdb14-5856-51e3-bdac-ec4dca105a9b">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>0</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_1" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="daa2f450-a308-584c-8183-b5ccbb869660">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_2" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="b0472c0a-bf33-57b5-a417-feaf761a9a81">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>2</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_3" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="41e04672-6090-5be3-9aec-c75582f6f928">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>3</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_4" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="54f6f755-ade3-51a3-b48c-d6425fae357e">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>4</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_5" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="8d133e19-f2ca-5954-ae09-26c7ba39e736">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>5</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_6" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="2d661fbe-f2f1-59b9-a69f-a3a7e82a1751">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>6</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_7" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="ffe5eda4-87b7-5c40-8f14-c7bd1dd1ee29">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>7</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_8" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="308923e7-5907-5e63-b705-f0553ccb438b">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>8</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_9" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="fee52734-e2ec-5fac-bbfb-f83aa8a12867">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>9</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_10" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="d6e76a66-a9ba-5ada-a77c-ebbcd7e760bc">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>10</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_11" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="871b208e-7e99-5b66-ad9a-6b734a31d02c">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>11</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_12" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="189f939f-04c6-5ca3-93d1-935d92620998">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>12</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_13" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="9134673c-711c-5131-ab09-bd5380a86b97">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>13</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_14" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="1aacaac5-b575-508e-adbb-d910feddc3dd">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>14</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DI_15" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="cf1ca3bf-c295-559f-b89d-c50e50581d16">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Input</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>15</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+						</InternalElement>
+						<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+					</InternalElement>
+					<InternalElement Name="DQ 16x24VDC_1" ID="b8dea320-2dd0-5bdd-a956-8600e33962bd">
+						<Attribute Name="TypeName" AttributeDataType="xs:string">
+							<Value>DQ 16x24VDC/0.5A</Value>
+						</Attribute>
+						<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+							<Value>3</Value>
+						</Attribute>
+						<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+							<Value>false</Value>
+						</Attribute>
+						<Attribute Name="TypeIdentifier" AttributeDataType="xs:string">
+							<Value>OrderNumber:EX-DQ16-0001</Value>
+						</Attribute>
+						<InternalElement Name="DQ 16x24VDC_1" ID="a77bbbc9-7a47-5ee5-8e27-cf65970b839f">
+							<Attribute Name="PositionNumber" AttributeDataType="xs:int">
+								<Value>1</Value>
+							</Attribute>
+							<Attribute Name="BuiltIn" AttributeDataType="xs:boolean">
+								<Value>true</Value>
+							</Attribute>
+							<Attribute Name="Address" AttributeDataType="xs:string" />
+							<ExternalInterface Name="Channel_DO_0" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="247b31b9-09b9-59e2-91a3-08ca524ae577">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>0</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_1" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="bb71b630-9bff-51ca-b7d4-1152c36e1117">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_2" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="0d84551a-fa4e-53e3-b390-60efd3b35dfb">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>2</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_3" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="1e0a08da-a547-5eca-8189-413b292451a2">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>3</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_4" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="e46b4a81-e98b-59c7-b48e-535278e60e26">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>4</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_5" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="4bec0ead-b422-51e8-9bb8-12e3ed456349">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>5</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_6" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="b42e6a8f-9c91-55c9-a37f-a2c2aa1ec452">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>6</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_7" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="0227a854-a9cb-580d-bbc7-baf427da6f0f">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>7</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_8" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="ce56bdfe-8109-5b9f-b6b2-aafa2cfadc89">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>8</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_9" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="da1f191a-af07-5276-8939-2c45f46e212f">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>9</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_10" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="744adc3b-926b-53bb-8750-b4f61d222b7e">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>10</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_11" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="2aa4b337-d5db-5802-bea4-7622cad8e696">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>11</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_12" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="29668cee-00c3-5ff8-b541-9f5eafe1b3d0">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>12</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_13" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="af141f65-a7c8-5bd1-bbe7-0794a6d4eba9">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>13</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_14" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="157f8191-8ab6-5c82-976f-4a6c74bf15d8">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>14</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<ExternalInterface Name="Channel_DO_15" RefBaseClassPath="AutomationProjectConfigurationInterfaceClassLib/Channel" ID="fd98ef4b-e889-5a78-832d-49875121d5b8">
+								<Attribute Name="Type" AttributeDataType="xs:string">
+									<Value>Digital</Value>
+								</Attribute>
+								<Attribute Name="IoType" AttributeDataType="xs:string">
+									<Value>Output</Value>
+								</Attribute>
+								<Attribute Name="Number" AttributeDataType="xs:int">
+									<Value>15</Value>
+								</Attribute>
+								<Attribute Name="Length" AttributeDataType="xs:int">
+									<Value>1</Value>
+								</Attribute>
+							</ExternalInterface>
+							<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+						</InternalElement>
+						<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+					</InternalElement>
+					<InternalLink Name="Link to S1_Start" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_0" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:S1_Start" />
+					<InternalLink Name="Link to S2_Stop" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_1" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:S2_Stop" />
+					<InternalLink Name="Link to B1_PartPresent" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_2" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B1_PartPresent" />
+					<InternalLink Name="Link to B2_PartAtSorter" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_3" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B2_PartAtSorter" />
+					<InternalLink Name="Link to B3_PartIsMetal" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_4" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B3_PartIsMetal" />
+					<InternalLink Name="Link to B4_PusherRetracted" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_5" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B4_PusherRetracted" />
+					<InternalLink Name="Link to B5_PusherExtended" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_6" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B5_PusherExtended" />
+					<InternalLink Name="Link to F1_ConveyorFault" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_7" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:F1_ConveyorFault" />
+					<InternalLink Name="Link to S3_Reset" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_8" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:S3_Reset" />
+					<InternalLink Name="Link to B6_BinFull" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_9" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B6_BinFull" />
+					<InternalLink Name="Link to S4_ManualMode" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_10" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:S4_ManualMode" />
+					<InternalLink Name="Link to B7_AirPressureOk" RefPartnerSideA="5ee8e8dd-88c8-5c33-ae13-68f4a79b807a:Channel_DI_11" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:B7_AirPressureOk" />
+					<InternalLink Name="Link to K1_Conveyor" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_0" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:K1_Conveyor" />
+					<InternalLink Name="Link to Y1_PusherExtend" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_1" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:Y1_PusherExtend" />
+					<InternalLink Name="Link to H1_Green" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_2" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H1_Green" />
+					<InternalLink Name="Link to H2_Red" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_3" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H2_Red" />
+					<InternalLink Name="Link to H3_Amber" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_4" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H3_Amber" />
+					<InternalLink Name="Link to H4_StartLamp" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_5" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H4_StartLamp" />
+					<InternalLink Name="Link to Y2_Blower" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_6" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:Y2_Blower" />
+					<InternalLink Name="Link to K2_Horn" RefPartnerSideA="a77bbbc9-7a47-5ee5-8e27-cf65970b839f:Channel_DO_7" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:K2_Horn" />
+					<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/DeviceItem" />
+				</InternalElement>
+				<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/Device" />
+			</InternalElement>
+			<InternalElement Name="ControlApplication" ID="9c0541c6-6758-5397-a94c-d007952fa176">
+				<Attribute Name="AssignedController" AttributeDataType="xs:string">
+					<Value>42882f98-e7a4-5a7a-9344-0d711461724a</Value>
+				</Attribute>
+				<InternalElement Name="Operation" ID="86bdf087-e042-511a-ae0b-4d8bf54788e3" RefBaseSystemUnitPath="SortingStationComponents/StartStop">
+					<ExternalInterface Name="Start" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="1209845d-3f9c-5d74-b3ef-a7a573890948">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Stop" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="fe7e601d-977d-5cde-a48e-32f013560dec">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="a3e5705f-c49b-57a1-8704-e8b56b60373c">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Running" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="dfb15c48-e819-5123-82b7-e00298e0c16f">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Lamp" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="9cbbdbad-9f86-5908-8fd2-e8e0c4f4438a">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ComponentInstance" />
+				</InternalElement>
+				<InternalElement Name="Sorter" ID="c5ccb948-664c-56b9-9d9b-89eff8649652" RefBaseSystemUnitPath="SortingStationComponents/SortSequence">
+					<ExternalInterface Name="Enable" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="1fe68fa9-a2ee-5346-9ed6-c917a92b5c0e">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PartPresent" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="50975bde-ddb1-5d00-acd7-a514c06011bc">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PartAtSorter" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="5b23957b-9292-5c23-a84c-35cc18c1906b">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PartIsMetal" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="211eae96-a0ef-5d19-8277-ed46de07ae0f">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PusherExtended" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="ae190462-53f5-52f7-b4e0-1c0123198ce2">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PusherRetracted" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="1cc30b4e-35d8-5948-95f3-79007feda74b">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="ConveyorRun" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="324af681-e005-5688-89b2-30e8ad2e4906">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="PusherExtend" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="84dad2cf-ad66-5fe1-9a5e-edbdf18998f5">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Busy" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="4317a470-ce98-5711-9f1a-5f8d5a501b2c">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ComponentInstance" />
+				</InternalElement>
+				<InternalElement Name="Conveyor" ID="17dfc868-8f45-53d4-b0e2-6b56ae1ed3cb" RefBaseSystemUnitPath="SortingStationComponents/ConveyorDrive">
+					<ExternalInterface Name="Run" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="f3c56dd2-e105-558b-a0a2-7cf84100f100">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="c2f7dc20-c2ee-5743-b8a5-c3b813affa5e">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="MotorOn" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="0fa4d8ea-0107-5ad9-a42e-f31888086fdd">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ComponentInstance" />
+				</InternalElement>
+				<InternalElement Name="PusherCyl" ID="586255c1-3cfc-578a-a2e1-5b4f15105982" RefBaseSystemUnitPath="SortingStationComponents/Pusher">
+					<ExternalInterface Name="Extend" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="9759c1ed-c930-5944-a878-d33700d97106">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="AtFront" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="0f36f583-8413-58c4-8bb0-2a3962deace2">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="AtBack" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="80f16e11-1730-5d18-9bb6-f1a4368b4e0d">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="AirOk" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="86bb5f9d-73d3-56ff-a88f-0240650e8abe">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Valve" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="6bf09e2e-2432-50d9-9064-73feac9b9d2a">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Extended" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="b40abbc6-1c84-532b-8e7b-90ca49b2b5de">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Retracted" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="944323e6-7f9e-5257-8aeb-fbd95825c4c4">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ComponentInstance" />
+				</InternalElement>
+				<InternalElement Name="Lights" ID="a1847875-175a-52ea-921c-c1f194a42b82" RefBaseSystemUnitPath="SortingStationComponents/StackLight">
+					<ExternalInterface Name="Running" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="0c46a4f6-4d9c-5d15-8b83-5ab7a823ff7b">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="b43a9a68-0fb5-5f51-96c0-9f2557465a80">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Warning" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="425a942e-8d3b-5542-9683-1c3700a3feea">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Green" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="45edae31-8e6c-5677-bfde-9dd70204b9bd">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Red" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="f6907681-5dd4-5cd6-abd1-2d7b9224b644">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<ExternalInterface Name="Amber" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="3330b2eb-c564-56c4-8d50-e77ba1fa313a">
+						<Attribute Name="DataType" AttributeDataType="xs:string">
+							<Value>BOOL</Value>
+						</Attribute>
+					</ExternalInterface>
+					<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ComponentInstance" />
+				</InternalElement>
+				<InternalLink Name="Link 05 Operation.Running -&gt; Sorter.Enable" RefPartnerSideA="86bdf087-e042-511a-ae0b-4d8bf54788e3:Running" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:Enable" />
+				<InternalLink Name="Link 09 PusherCyl.Extended -&gt; Sorter.PusherExtended" RefPartnerSideA="586255c1-3cfc-578a-a2e1-5b4f15105982:Extended" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:PusherExtended" />
+				<InternalLink Name="Link 10 PusherCyl.Retracted -&gt; Sorter.PusherRetracted" RefPartnerSideA="586255c1-3cfc-578a-a2e1-5b4f15105982:Retracted" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:PusherRetracted" />
+				<InternalLink Name="Link 11 Sorter.ConveyorRun -&gt; Conveyor.Run" RefPartnerSideA="c5ccb948-664c-56b9-9d9b-89eff8649652:ConveyorRun" RefPartnerSideB="17dfc868-8f45-53d4-b0e2-6b56ae1ed3cb:Run" />
+				<InternalLink Name="Link 14 Sorter.PusherExtend -&gt; PusherCyl.Extend" RefPartnerSideA="c5ccb948-664c-56b9-9d9b-89eff8649652:PusherExtend" RefPartnerSideB="586255c1-3cfc-578a-a2e1-5b4f15105982:Extend" />
+				<InternalLink Name="Link 19 Operation.Running -&gt; Lights.Running" RefPartnerSideA="86bdf087-e042-511a-ae0b-4d8bf54788e3:Running" RefPartnerSideB="a1847875-175a-52ea-921c-c1f194a42b82:Running" />
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/ControlApplication" />
+			</InternalElement>
+			<InternalLink Name="Link to PN_1" RefPartnerSideA="eccd6be5-fcdf-5a63-93bd-fae06c5e685a:LogicalEndPoint_Node" RefPartnerSideB="ed011755-b64a-5671-97a7-ff20d423d71a:LogicalEndPoint_Subnet" />
+			<InternalLink Name="Link 01 Tag:S1_Start -&gt; Operation.Start" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:S1_Start" RefPartnerSideB="86bdf087-e042-511a-ae0b-4d8bf54788e3:Start" />
+			<InternalLink Name="Link 02 Tag:S2_Stop -&gt; Operation.Stop" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:S2_Stop" RefPartnerSideB="86bdf087-e042-511a-ae0b-4d8bf54788e3:Stop" />
+			<InternalLink Name="Link 03 Tag:F1_ConveyorFault -&gt; Operation.Fault" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:F1_ConveyorFault" RefPartnerSideB="86bdf087-e042-511a-ae0b-4d8bf54788e3:Fault" />
+			<InternalLink Name="Link 04 Operation.Lamp -&gt; Tag:H4_StartLamp" RefPartnerSideA="86bdf087-e042-511a-ae0b-4d8bf54788e3:Lamp" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H4_StartLamp" />
+			<InternalLink Name="Link 06 Tag:B1_PartPresent -&gt; Sorter.PartPresent" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B1_PartPresent" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:PartPresent" />
+			<InternalLink Name="Link 07 Tag:B2_PartAtSorter -&gt; Sorter.PartAtSorter" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B2_PartAtSorter" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:PartAtSorter" />
+			<InternalLink Name="Link 08 Tag:B3_PartIsMetal -&gt; Sorter.PartIsMetal" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B3_PartIsMetal" RefPartnerSideB="c5ccb948-664c-56b9-9d9b-89eff8649652:PartIsMetal" />
+			<InternalLink Name="Link 12 Tag:F1_ConveyorFault -&gt; Conveyor.Fault" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:F1_ConveyorFault" RefPartnerSideB="17dfc868-8f45-53d4-b0e2-6b56ae1ed3cb:Fault" />
+			<InternalLink Name="Link 13 Conveyor.MotorOn -&gt; Tag:K1_Conveyor" RefPartnerSideA="17dfc868-8f45-53d4-b0e2-6b56ae1ed3cb:MotorOn" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:K1_Conveyor" />
+			<InternalLink Name="Link 15 Tag:B5_PusherExtended -&gt; PusherCyl.AtFront" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B5_PusherExtended" RefPartnerSideB="586255c1-3cfc-578a-a2e1-5b4f15105982:AtFront" />
+			<InternalLink Name="Link 16 Tag:B4_PusherRetracted -&gt; PusherCyl.AtBack" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B4_PusherRetracted" RefPartnerSideB="586255c1-3cfc-578a-a2e1-5b4f15105982:AtBack" />
+			<InternalLink Name="Link 17 Tag:B7_AirPressureOk -&gt; PusherCyl.AirOk" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B7_AirPressureOk" RefPartnerSideB="586255c1-3cfc-578a-a2e1-5b4f15105982:AirOk" />
+			<InternalLink Name="Link 18 PusherCyl.Valve -&gt; Tag:Y1_PusherExtend" RefPartnerSideA="586255c1-3cfc-578a-a2e1-5b4f15105982:Valve" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:Y1_PusherExtend" />
+			<InternalLink Name="Link 20 Tag:F1_ConveyorFault -&gt; Lights.Fault" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:F1_ConveyorFault" RefPartnerSideB="a1847875-175a-52ea-921c-c1f194a42b82:Fault" />
+			<InternalLink Name="Link 21 Tag:B6_BinFull -&gt; Lights.Warning" RefPartnerSideA="c24856e6-f7db-59fa-b270-da2aecafcefa:B6_BinFull" RefPartnerSideB="a1847875-175a-52ea-921c-c1f194a42b82:Warning" />
+			<InternalLink Name="Link 22 Lights.Green -&gt; Tag:H1_Green" RefPartnerSideA="a1847875-175a-52ea-921c-c1f194a42b82:Green" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H1_Green" />
+			<InternalLink Name="Link 23 Lights.Red -&gt; Tag:H2_Red" RefPartnerSideA="a1847875-175a-52ea-921c-c1f194a42b82:Red" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H2_Red" />
+			<InternalLink Name="Link 24 Lights.Amber -&gt; Tag:H3_Amber" RefPartnerSideA="a1847875-175a-52ea-921c-c1f194a42b82:Amber" RefPartnerSideB="c24856e6-f7db-59fa-b270-da2aecafcefa:H3_Amber" />
+			<RoleRequirements RefBaseRoleClassPath="AutomationProjectConfigurationRoleClassLib/AutomationProject" />
+		</InternalElement>
+	</InstanceHierarchy>
+	<InterfaceClassLib Name="APCBridgeExtInterfaceClassLib">
+		<Description>APC-Bridge-Ext 0.1.0 interface classes: ports of component interfaces.</Description>
+		<Version>0.1.0</Version>
+		<InterfaceClass Name="VariablePort" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/PLCopenXMLInterface/VariableInterface">
+			<Description>A typed variable of a component interface. Same base class as the AR APC Tag, so a port can be linked to a Tag with an InternalLink.</Description>
+			<Attribute Name="DataType" AttributeDataType="xs:string">
+				<Description>IEC 61131-3 elementary type (BOOL, INT, REAL, ...) or the name of a user data type.</Description>
+			</Attribute>
+			<Attribute Name="InitialValue" AttributeDataType="xs:string" />
+			<Attribute Name="Comment" AttributeDataType="xs:string" />
+		</InterfaceClass>
+		<InterfaceClass Name="ComponentInput" RefBaseClassPath="APCBridgeExtInterfaceClassLib/VariablePort">
+			<Description>Input variable of a component interface.</Description>
+		</InterfaceClass>
+		<InterfaceClass Name="ComponentOutput" RefBaseClassPath="APCBridgeExtInterfaceClassLib/VariablePort">
+			<Description>Output variable of a component interface.</Description>
+		</InterfaceClass>
+	</InterfaceClassLib>
+	<RoleClassLib Name="APCBridgeExtRoleClassLib">
+		<Description>APC-Bridge-Ext 0.1.0 role classes for the target-neutral control baseline.</Description>
+		<Version>0.1.0</Version>
+		<RoleClass Name="ControlApplication" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure">
+			<Description>Container for the control software of one controller. Holds component instances and their links.</Description>
+			<Attribute Name="AssignedController" AttributeDataType="xs:string">
+				<Description>ID of the AR APC DeviceItem (DeviceItemType CPU) that runs this application.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="ComponentType" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A component interface: the signature of a function block (ComponentInput and ComponentOutput interfaces) plus an optional body.</Description>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Description>Optional algorithm body. Carried as opaque text; the sub-attribute Language names the language.</Description>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<Attribute Name="Comment" AttributeDataType="xs:string" />
+			<Attribute Name="InternalVars">
+				<Description>Internal variables. Each child Attribute is one variable with sub-attributes DataType and optional InitialValue and Comment.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="SequenceType" RefBaseClassPath="APCBridgeExtRoleClassLib/ComponentType">
+			<Description>A component whose behaviour is a simple sequence of steps and transitions. Aligned with the State, StateTransition and Activity concepts of the AutomationML intermediate modelling layer (IML).</Description>
+		</RoleClass>
+		<RoleClass Name="Step" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A step of a sequence (IML: State with Activity).</Description>
+			<Attribute Name="Initial" AttributeDataType="xs:boolean">
+				<Value>false</Value>
+			</Attribute>
+			<Attribute Name="Action" AttributeDataType="xs:string">
+				<Description>ST statements executed in every cycle while the step is active.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="Transition" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A transition between two steps (IML: StateTransition). Listed order is priority order.</Description>
+			<Attribute Name="From" AttributeDataType="xs:string" />
+			<Attribute Name="To" AttributeDataType="xs:string" />
+			<Attribute Name="Condition" AttributeDataType="xs:string">
+				<Description>ST boolean expression over the inputs, outputs and internal variables of the sequence.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="ComponentInstance" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>Use of a component type in a control application. Attributes named after an input set a constant value.</Description>
+		</RoleClass>
+		<RoleClass Name="DataTypeDefinition" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A user data type.</Description>
+		</RoleClass>
+		<RoleClass Name="StructuredType" RefBaseClassPath="APCBridgeExtRoleClassLib/DataTypeDefinition">
+			<Description>Structure. Each member is a child Attribute with sub-attributes DataType and optional InitialValue and Comment.</Description>
+		</RoleClass>
+		<RoleClass Name="EnumeratedType" RefBaseClassPath="APCBridgeExtRoleClassLib/DataTypeDefinition">
+			<Description>Enumeration. Each value is a child Attribute; its Value is the optional integer.</Description>
+		</RoleClass>
+	</RoleClassLib>
+	<SystemUnitClassLib Name="SortingStationComponents">
+		<Description>Component types of the sorting station (project type library).</Description>
+		<Version>0.1.0</Version>
+		<SystemUnitClass Name="StartStop" ID="295cc848-865a-5b27-bc96-f4af7947292e">
+			<Attribute Name="Comment" AttributeDataType="xs:string">
+				<Value>Latching start/stop with NC stop button</Value>
+			</Attribute>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Value>IF Start AND Stop AND NOT Fault THEN
+  Running := TRUE;
+END_IF;
+IF NOT Stop OR Fault THEN
+  Running := FALSE;
+END_IF;
+Lamp := Running;
+</Value>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<ExternalInterface Name="Start" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="dbb17bbd-58ad-5f5c-86a5-2ec0678e15e2">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Stop" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="9e74f1fb-d50c-5703-ae38-475c5c42774e">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="61c36083-fc17-580b-87dd-f0585273c0a1">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Running" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="033d02e8-02fa-5525-ac9b-2706abb73753">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Lamp" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="05bb1c67-c579-5192-ac8d-5d5cfc9e2288">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<SupportedRoleClass RefRoleClassPath="APCBridgeExtRoleClassLib/ComponentType" />
+		</SystemUnitClass>
+		<SystemUnitClass Name="ConveyorDrive" ID="abf69c83-4bdb-502e-a2de-433c15af6349">
+			<Attribute Name="Comment" AttributeDataType="xs:string">
+				<Value>Conveyor motor with fault interlock</Value>
+			</Attribute>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Value>MotorOn := Run AND NOT Fault;
+</Value>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<ExternalInterface Name="Run" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="d8ab4626-9bee-5fb4-91c4-b840473e5f26">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="7f9fa59f-0b05-5dc5-9e47-8a2f5adf380a">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="MotorOn" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="ef7112fe-7bdf-5d64-bfb8-a4f61aa9ee10">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<SupportedRoleClass RefRoleClassPath="APCBridgeExtRoleClassLib/ComponentType" />
+		</SystemUnitClass>
+		<SystemUnitClass Name="StackLight" ID="5b568902-b923-5b6a-98a9-87197033e105">
+			<Attribute Name="Comment" AttributeDataType="xs:string">
+				<Value>Three-colour stack light</Value>
+			</Attribute>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Value>Green := Running AND NOT Fault;
+Red := Fault;
+Amber := Warning AND NOT Fault;
+</Value>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<ExternalInterface Name="Running" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="7b0096d1-0e66-5e43-a200-c18e7d8ef8cf">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Fault" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="0fb76ecd-0ded-5626-a69c-118fc50bdf68">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Warning" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="23a222f8-75f0-54f3-b3c2-7842e982c35d">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Green" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="e57c7ee1-313d-575f-8c15-6189e24f905f">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Red" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="1ae3bf48-b99c-5e5d-8ca5-0542ce382e07">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Amber" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="89dac865-b798-56da-91d9-b6cbfebdac0c">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<SupportedRoleClass RefRoleClassPath="APCBridgeExtRoleClassLib/ComponentType" />
+		</SystemUnitClass>
+		<SystemUnitClass Name="Pusher" ID="b4600361-b6e7-5f9c-9539-90ef74bc38ef">
+			<Attribute Name="Comment" AttributeDataType="xs:string">
+				<Value>Single-acting pneumatic pusher with two end positions</Value>
+			</Attribute>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Value>Valve := Extend AND AirOk;
+Extended := AtFront AND NOT AtBack;
+Retracted := AtBack AND NOT AtFront;
+</Value>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<ExternalInterface Name="Extend" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="8ca03ac4-c02b-557f-a466-3d9a005599d4">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="AtFront" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="e6bbf1a0-6abd-5fa5-93d5-90e3dccba9ee">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="AtBack" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="f5f4c5e2-1779-50bd-8410-db28cb756ba9">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="AirOk" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="0c21b7f6-d832-59da-95b9-6d39b09a981b">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Valve" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="33eaec60-0c39-5b86-af3d-6d388c47cdf8">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Extended" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="0dfb7575-3381-5bc2-b001-4d9d350f2bed">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Retracted" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="3738d41c-c79d-520b-bcb1-bc42a97a8b1c">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<SupportedRoleClass RefRoleClassPath="APCBridgeExtRoleClassLib/ComponentType" />
+		</SystemUnitClass>
+		<SystemUnitClass Name="SortSequence" ID="aefbec5f-a7b1-5217-8341-69b1c4e5b35c">
+			<Attribute Name="Comment" AttributeDataType="xs:string">
+				<Value>Transport a part to the sorter and push metal parts into the bin</Value>
+			</Attribute>
+			<Attribute Name="InternalVars">
+				<Attribute Name="SortedCount">
+					<Attribute Name="DataType" AttributeDataType="xs:string">
+						<Value>UDINT</Value>
+					</Attribute>
+				</Attribute>
+			</Attribute>
+			<ExternalInterface Name="Enable" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="9b96cd76-6441-580e-8d85-9ecde5e3e870">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PartPresent" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="e8ba7995-2a74-5b00-a64e-53931e43f16a">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PartAtSorter" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="fe27732d-1d83-550c-a292-c06f173864f1">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PartIsMetal" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="3daf08af-1e10-54fe-9810-ceced27d3f96">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PusherExtended" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="da460e1c-8433-5fe1-8509-24124ecbb59a">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PusherRetracted" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentInput" ID="4bf6be77-21d1-520b-8b1d-3b67bf5e1b18">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="ConveyorRun" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="adc89990-5afe-5361-aa44-d5024b732cd1">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="PusherExtend" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="a2c8f216-65ec-5b7d-84f8-2f128db193e0">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Busy" RefBaseClassPath="APCBridgeExtInterfaceClassLib/ComponentOutput" ID="3c581c84-7e28-5c28-9140-364799548669">
+				<Attribute Name="DataType" AttributeDataType="xs:string">
+					<Value>BOOL</Value>
+				</Attribute>
+			</ExternalInterface>
+			<InternalElement Name="Idle" ID="64edc94f-da55-5525-8d3b-39854eef9407">
+				<Attribute Name="Initial" AttributeDataType="xs:boolean">
+					<Value>true</Value>
+				</Attribute>
+				<Attribute Name="Action" AttributeDataType="xs:string">
+					<Value>ConveyorRun := FALSE;
+PusherExtend := FALSE;
+Busy := FALSE;
+</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Step" />
+			</InternalElement>
+			<InternalElement Name="Transport" ID="97d737a6-8c93-5413-bf38-06f2953cf3b0">
+				<Attribute Name="Initial" AttributeDataType="xs:boolean">
+					<Value>false</Value>
+				</Attribute>
+				<Attribute Name="Action" AttributeDataType="xs:string">
+					<Value>ConveyorRun := TRUE;
+Busy := TRUE;
+</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Step" />
+			</InternalElement>
+			<InternalElement Name="Push" ID="3ef45f34-2c13-5716-8829-4d94c2e4caff">
+				<Attribute Name="Initial" AttributeDataType="xs:boolean">
+					<Value>false</Value>
+				</Attribute>
+				<Attribute Name="Action" AttributeDataType="xs:string">
+					<Value>ConveyorRun := FALSE;
+PusherExtend := TRUE;
+</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Step" />
+			</InternalElement>
+			<InternalElement Name="Return" ID="922185e2-fbc9-5b77-a49b-46365df85cdf">
+				<Attribute Name="Initial" AttributeDataType="xs:boolean">
+					<Value>false</Value>
+				</Attribute>
+				<Attribute Name="Action" AttributeDataType="xs:string">
+					<Value>PusherExtend := FALSE;
+</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Step" />
+			</InternalElement>
+			<InternalElement Name="T1_Idle_Transport" ID="43bc0886-6c5f-54c7-b35c-865bbd081b64">
+				<Attribute Name="From" AttributeDataType="xs:string">
+					<Value>Idle</Value>
+				</Attribute>
+				<Attribute Name="To" AttributeDataType="xs:string">
+					<Value>Transport</Value>
+				</Attribute>
+				<Attribute Name="Condition" AttributeDataType="xs:string">
+					<Value>Enable AND PartPresent</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Transition" />
+			</InternalElement>
+			<InternalElement Name="T2_Transport_Push" ID="dc2414df-8a8b-55ec-88de-f73f68f9da41">
+				<Attribute Name="From" AttributeDataType="xs:string">
+					<Value>Transport</Value>
+				</Attribute>
+				<Attribute Name="To" AttributeDataType="xs:string">
+					<Value>Push</Value>
+				</Attribute>
+				<Attribute Name="Condition" AttributeDataType="xs:string">
+					<Value>PartAtSorter AND PartIsMetal</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Transition" />
+			</InternalElement>
+			<InternalElement Name="T3_Transport_Idle" ID="919ecfe2-eeaa-50c9-8c68-e3045d5a47d1">
+				<Attribute Name="From" AttributeDataType="xs:string">
+					<Value>Transport</Value>
+				</Attribute>
+				<Attribute Name="To" AttributeDataType="xs:string">
+					<Value>Idle</Value>
+				</Attribute>
+				<Attribute Name="Condition" AttributeDataType="xs:string">
+					<Value>NOT Enable</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Transition" />
+			</InternalElement>
+			<InternalElement Name="T4_Push_Return" ID="a4c7f5e4-80c9-53b1-8126-8d852cd05119">
+				<Attribute Name="From" AttributeDataType="xs:string">
+					<Value>Push</Value>
+				</Attribute>
+				<Attribute Name="To" AttributeDataType="xs:string">
+					<Value>Return</Value>
+				</Attribute>
+				<Attribute Name="Condition" AttributeDataType="xs:string">
+					<Value>PusherExtended</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Transition" />
+			</InternalElement>
+			<InternalElement Name="T5_Return_Idle" ID="7334fa6a-7e9a-5f26-989b-4b43f6b261cf">
+				<Attribute Name="From" AttributeDataType="xs:string">
+					<Value>Return</Value>
+				</Attribute>
+				<Attribute Name="To" AttributeDataType="xs:string">
+					<Value>Idle</Value>
+				</Attribute>
+				<Attribute Name="Condition" AttributeDataType="xs:string">
+					<Value>PusherRetracted</Value>
+				</Attribute>
+				<RoleRequirements RefBaseRoleClassPath="APCBridgeExtRoleClassLib/Transition" />
+			</InternalElement>
+			<SupportedRoleClass RefRoleClassPath="APCBridgeExtRoleClassLib/SequenceType" />
+		</SystemUnitClass>
+	</SystemUnitClassLib>
+</CAEXFile>

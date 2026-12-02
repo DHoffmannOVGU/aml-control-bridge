@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://amlbridge.invalid/schema/build-plan-0.1.schema.json",
+  "title": "AML Control Bridge build plan 0.1",
+  "description": "Target-neutral intermediate between the AML baseline and the PLC project generators. Every element carries the ID of the AML element it came from (sourceId). Nothing in here is specific to IEC 61499 or IEC 61131-3: events, tasks and cycle times are derived by generators or supplied as target options.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["planVersion", "generator", "source", "project", "hardware", "signals", "dataTypes", "componentTypes", "applications", "connections", "diagnostics"],
+  "properties": {
+    "planVersion": {"const": "0.1.0"},
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "sha256", "caexSchemaVersion", "lastWritingDate", "profiles"],
+      "properties": {
+        "file": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "caexSchemaVersion": {"type": "string"},
+        "lastWritingDate": {"type": "string", "description": "Date from the source file's writer header (YYYY-MM-DD) or empty. Generators use it instead of today's date so output stays deterministic."},
+        "profiles": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/profile"}
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sourceId"],
+      "properties": {"name": {"type": "string"}, "sourceId": {"type": "string"}}
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["devices", "subnets", "nodes", "controllers"],
+      "properties": {
+        "devices": {"type": "array", "items": {"$ref": "#/$defs/device"}},
+        "subnets": {"type": "array", "items": {"$ref": "#/$defs/subnet"}},
+        "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+        "controllers": {"type": "array", "items": {"$ref": "#/$defs/controller"}}
+      }
+    },
+    "signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}},
+    "dataTypes": {"type": "array", "items": {"$ref": "#/$defs/dataType"}},
+    "componentTypes": {"type": "array", "items": {"$ref": "#/$defs/componentType"}},
+    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}},
+    "connections": {"type": "array", "items": {"$ref": "#/$defs/connection"}},
+    "diagnostics": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}}
+  },
+  "$defs": {
+    "sourceId": {"type": "string", "minLength": 1, "description": "ID of the AML element this item came from."},
+    "name": {"type": "string", "minLength": 1},
+    "dataTypeName": {"type": "string", "minLength": 1, "description": "IEC 61131-3 elementary type in upper case, or the name of an entry in dataTypes."},
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identifier", "declaredVersion", "readerProfile"],
+      "properties": {
+        "identifier": {"type": "string"},
+        "declaredVersion": {"type": "string"},
+        "readerProfile": {"type": "string"}
+      }
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "type": {"type": "string"},
+        "ioType": {"type": "string"},
+        "number": {"type": "integer"},
+        "length": {"type": "integer"}
+      }
+    },
+    "deviceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "kind", "builtIn", "channels", "items"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["deviceItem", "communicationInterface", "communicationPort"]},
+        "typeName": {"type": "string"},
+        "typeIdentifier": {"type": "string"},
+        "deviceItemType": {"type": "string"},
+        "positionNumber": {"type": "integer"},
+        "builtIn": {"type": "boolean"},
+        "channels": {"type": "array", "items": {"$ref": "#/$defs/channel"}},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/deviceItem"}}
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "items"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "typeIdentifier": {"type": "string"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/deviceItem"}}
+      }
+    },
+    "subnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "type", "nodes"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "type": {"type": "string"},
+        "nodes": {"type": "array", "items": {"$ref": "#/$defs/sourceId"}}
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "type", "networkAddress", "subnetMask", "deviceItem"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "type": {"type": "string"},
+        "networkAddress": {"type": "string"},
+        "subnetMask": {"type": "string"},
+        "deviceItem": {"type": ["string", "null"]}
+      }
+    },
+    "controller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "device"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "device": {"type": ["string", "null"]}
+      }
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "dataType", "direction", "address", "comment", "controller", "channel"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "dataType": {"type": "string"},
+        "direction": {"enum": ["input", "output", "internal"]},
+        "address": {"type": "string"},
+        "comment": {"type": "string"},
+        "controller": {"type": ["string", "null"], "description": "sourceId of the controller whose tag table holds the signal."},
+        "channel": {"type": ["string", "null"], "description": "sourceId of the hardware channel."}
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "dataType"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "dataType": {"type": "string"},
+        "initialValue": {"type": "string"},
+        "comment": {"type": "string"},
+        "sourceId": {"$ref": "#/$defs/sourceId"}
+      }
+    },
+    "dataType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "kind"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["struct", "enum"]},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "value"],
+            "properties": {"name": {"$ref": "#/$defs/name"}, "value": {"type": "integer"}}
+          }
+        }
+      }
+    },
+    "componentType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "kind", "comment", "inputs", "outputs", "internals"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["function", "sequence"]},
+        "comment": {"type": "string"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+        "outputs": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+        "internals": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "text"],
+          "properties": {"language": {"type": "string"}, "text": {"type": "string"}},
+          "description": "Opaque algorithm text, copied unchanged."
+        },
+        "sequence": {"$ref": "#/$defs/sequence"}
+      },
+      "if": {"properties": {"kind": {"const": "sequence"}}},
+      "then": {"required": ["sequence"]}
+    },
+    "sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "transitions"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sourceId", "name", "initial", "action"],
+            "properties": {
+              "sourceId": {"$ref": "#/$defs/sourceId"},
+              "name": {"$ref": "#/$defs/name"},
+              "initial": {"type": "boolean"},
+              "action": {"type": "string", "description": "ST statements executed every cycle while the step is active."}
+            }
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "description": "In priority order.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sourceId", "name", "from", "to", "condition"],
+            "properties": {
+              "sourceId": {"$ref": "#/$defs/sourceId"},
+              "name": {"$ref": "#/$defs/name"},
+              "from": {"$ref": "#/$defs/name"},
+              "to": {"$ref": "#/$defs/name"},
+              "condition": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "controller", "components"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"$ref": "#/$defs/name"},
+        "controller": {"type": ["string", "null"]},
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sourceId", "name", "type", "parameters"],
+            "properties": {
+              "sourceId": {"$ref": "#/$defs/sourceId"},
+              "name": {"$ref": "#/$defs/name"},
+              "type": {"$ref": "#/$defs/name"},
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["port", "value"],
+                  "properties": {"port": {"$ref": "#/$defs/name"}, "value": {"type": "string"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["signal"],
+          "properties": {"signal": {"$ref": "#/$defs/name"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["component", "port"],
+          "properties": {"component": {"$ref": "#/$defs/name"}, "port": {"$ref": "#/$defs/name"}}
+        }
+      ]
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "name", "from", "to"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/sourceId"},
+        "name": {"type": "string"},
+        "from": {"$ref": "#/$defs/endpoint"},
+        "to": {"$ref": "#/$defs/endpoint"}
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "code", "message"],
+      "properties": {
+        "severity": {"enum": ["error", "warning", "info"]},
+        "code": {"type": "string"},
+        "message": {"type": "string"},
+        "sourceId": {"type": "string"}
+      }
+    }
+  }
+}

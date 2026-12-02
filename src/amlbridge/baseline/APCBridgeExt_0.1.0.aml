@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  APC-Bridge-Ext 0.1.0: project extension library for AR APC V1.4.0.
+
+  This library adds what the AML Control Bridge needs beyond AR APC 1.4.0:
+  control application structure, component interfaces (function block
+  signatures with an optional ST body), sequences, and user data types.
+
+  It is NOT an official AutomationML library and NOT "AR APC 1.5".
+  It does not modify or copy any official class. It only references
+  AutomationML base classes and AR APC 1.4.0 classes by path.
+
+  Layering: a tool that only knows AR APC 1.4.0 can read the hardware part of
+  a file that uses this extension and ignore every element whose role comes
+  from APCBridgeExtRoleClassLib.
+
+  Written as CAEX 2.15 because that is what current AR APC 1.4.0 exports use
+  (for example TIA Portal V20 writes AR APC 1.4.0 as CAEX 2.15).
+-->
+<CAEXFile FileName="APCBridgeExt_0.1.0.aml" SchemaVersion="2.15" xsi:noNamespaceSchemaLocation="CAEX_ClassModel_V2.15.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<AdditionalInformation AutomationMLVersion="2.0"/>
+	<AdditionalInformation>
+		<WriterHeader>
+			<WriterName>amlbridge</WriterName>
+			<WriterID>amlbridge</WriterID>
+			<WriterVendor>AML Control Bridge project</WriterVendor>
+			<WriterVendorURL>unspecified</WriterVendorURL>
+			<WriterVersion>0.1.0</WriterVersion>
+			<WriterRelease>0.1.0</WriterRelease>
+			<LastWritingDateTime>2026-12-02T00:00:00Z</LastWritingDateTime>
+			<WriterProjectTitle>APC-Bridge-Ext</WriterProjectTitle>
+			<WriterProjectID>APC-Bridge-Ext</WriterProjectID>
+		</WriterHeader>
+	</AdditionalInformation>
+	<InterfaceClassLib Name="APCBridgeExtInterfaceClassLib">
+		<Description>APC-Bridge-Ext 0.1.0 interface classes: ports of component interfaces.</Description>
+		<Version>0.1.0</Version>
+		<InterfaceClass Name="VariablePort" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/PLCopenXMLInterface/VariableInterface">
+			<Description>A typed variable of a component interface. Same base class as the AR APC Tag, so a port can be linked to a Tag with an InternalLink.</Description>
+			<Attribute Name="DataType" AttributeDataType="xs:string">
+				<Description>IEC 61131-3 elementary type (BOOL, INT, REAL, ...) or the name of a user data type.</Description>
+			</Attribute>
+			<Attribute Name="InitialValue" AttributeDataType="xs:string"/>
+			<Attribute Name="Comment" AttributeDataType="xs:string"/>
+		</InterfaceClass>
+		<InterfaceClass Name="ComponentInput" RefBaseClassPath="APCBridgeExtInterfaceClassLib/VariablePort">
+			<Description>Input variable of a component interface.</Description>
+		</InterfaceClass>
+		<InterfaceClass Name="ComponentOutput" RefBaseClassPath="APCBridgeExtInterfaceClassLib/VariablePort">
+			<Description>Output variable of a component interface.</Description>
+		</InterfaceClass>
+	</InterfaceClassLib>
+	<RoleClassLib Name="APCBridgeExtRoleClassLib">
+		<Description>APC-Bridge-Ext 0.1.0 role classes for the target-neutral control baseline.</Description>
+		<Version>0.1.0</Version>
+		<RoleClass Name="ControlApplication" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure">
+			<Description>Container for the control software of one controller. Holds component instances and their links.</Description>
+			<Attribute Name="AssignedController" AttributeDataType="xs:string">
+				<Description>ID of the AR APC DeviceItem (DeviceItemType CPU) that runs this application.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="ComponentType" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A component interface: the signature of a function block (ComponentInput and ComponentOutput interfaces) plus an optional body.</Description>
+			<Attribute Name="Body" AttributeDataType="xs:string">
+				<Description>Optional algorithm body. Carried as opaque text; the sub-attribute Language names the language.</Description>
+				<Attribute Name="Language" AttributeDataType="xs:string">
+					<Value>ST</Value>
+				</Attribute>
+			</Attribute>
+			<Attribute Name="Comment" AttributeDataType="xs:string"/>
+			<Attribute Name="InternalVars">
+				<Description>Internal variables. Each child Attribute is one variable with sub-attributes DataType and optional InitialValue and Comment.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="SequenceType" RefBaseClassPath="APCBridgeExtRoleClassLib/ComponentType">
+			<Description>A component whose behaviour is a simple sequence of steps and transitions. Aligned with the State, StateTransition and Activity concepts of the AutomationML intermediate modelling layer (IML).</Description>
+		</RoleClass>
+		<RoleClass Name="Step" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A step of a sequence (IML: State with Activity).</Description>
+			<Attribute Name="Initial" AttributeDataType="xs:boolean">
+				<Value>false</Value>
+			</Attribute>
+			<Attribute Name="Action" AttributeDataType="xs:string">
+				<Description>ST statements executed in every cycle while the step is active.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="Transition" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A transition between two steps (IML: StateTransition). Listed order is priority order.</Description>
+			<Attribute Name="From" AttributeDataType="xs:string"/>
+			<Attribute Name="To" AttributeDataType="xs:string"/>
+			<Attribute Name="Condition" AttributeDataType="xs:string">
+				<Description>ST boolean expression over the inputs, outputs and internal variables of the sequence.</Description>
+			</Attribute>
+		</RoleClass>
+		<RoleClass Name="ComponentInstance" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>Use of a component type in a control application. Attributes named after an input set a constant value.</Description>
+		</RoleClass>
+		<RoleClass Name="DataTypeDefinition" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole">
+			<Description>A user data type.</Description>
+		</RoleClass>
+		<RoleClass Name="StructuredType" RefBaseClassPath="APCBridgeExtRoleClassLib/DataTypeDefinition">
+			<Description>Structure. Each member is a child Attribute with sub-attributes DataType and optional InitialValue and Comment.</Description>
+		</RoleClass>
+		<RoleClass Name="EnumeratedType" RefBaseClassPath="APCBridgeExtRoleClassLib/DataTypeDefinition">
+			<Description>Enumeration. Each value is a child Attribute; its Value is the optional integer.</Description>
+		</RoleClass>
+	</RoleClassLib>
+</CAEXFile>

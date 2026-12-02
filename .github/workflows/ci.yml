@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[dev]"
+      - run: pytest -m "not forte"
+      - name: Generate example projects
+        run: |
+          amlbridge validate examples/sorting-station/station.aml
+          amlbridge generate --target 4diac --profile forte-sim examples/sorting-station/station.aml -o out/sim --forte-cpp
+          amlbridge generate --target 4diac --profile raspberrypi-gpiochip examples/sorting-station/station.aml -o out/rpi
+      - uses: actions/upload-artifact@v4
+        with: {name: 4diac-projects, path: out/}
+  forte-runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[dev]" cmake ninja
+      - run: git clone --depth 1 --branch 3.3.0 https://github.com/eclipse-4diac/4diac-forte ../4diac-forte
+      - run: AMLBRIDGE_FORTE_SRC=$GITHUB_WORKSPACE/../4diac-forte pytest -m forte -v
