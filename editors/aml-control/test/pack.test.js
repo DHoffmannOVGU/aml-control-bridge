@@ -25,7 +25,9 @@ const vscode = {
   languages: {
     createDiagnosticCollection: () => ({ set: (u, i) => diagnostics.set(u.fsPath, i), delete: () => {}, dispose() {} }),
     registerDocumentSymbolProvider: () => ({}), registerHoverProvider: () => ({}), registerDefinitionProvider: () => ({}),
+    registerRenameProvider: () => ({}), registerCodeActionsProvider: () => ({}),
   },
+  CodeActionKind: { QuickFix: 'quickfix' },
   window: {
     createOutputChannel: () => ({ append() {}, appendLine() {}, show() {}, dispose() {} }),
     createStatusBarItem: () => ({ show() {}, dispose() {} }),
@@ -37,7 +39,7 @@ const vscode = {
     getConfiguration: () => ({ get: (k) => settings[k] }),
     textDocuments: [],
     onDidOpenTextDocument: () => ({}), onDidSaveTextDocument: () => ({}), onDidCloseTextDocument: () => ({}),
-    onDidChangeTextDocument: () => ({}),
+    onDidChangeTextDocument: () => ({}), onWillSaveTextDocument: () => ({}),
   },
   extensions: { getExtension: () => coreExt },
 };
