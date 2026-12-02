@@ -13,7 +13,7 @@ jobs:
           pytest tests
           amlbridge packs
           amlbridge roundtrip examples/sorting-station/station.aml
-      - run: pip install -e packs/control
+      - run: pip install -e packs/control -e packs/ppr
       - run: pytest -m "not forte"
       - name: Generate example projects
         run: |
@@ -21,6 +21,11 @@ jobs:
           amlbridge generate --target 4diac --profile forte-sim examples/sorting-station/station.aml -o out/sim --forte-cpp
           amlbridge generate --target 4diac --profile raspberrypi-gpiochip examples/sorting-station/station.aml -o out/rpi
           amlbridge generate --target plcopen examples/sorting-station/station.aml -o out/plcopen/station.plcopen.xml
+      - name: Simulate the PPR examples and build the Behaviour view page
+        run: |
+          amlbridge flow run packs/ppr/examples/assembly-cell/assembly-cell.amlt
+          amlbridge flow run packs/ppr/examples/syrup-batch/syrup-batch.amlt
+          python packs/ppr/tools/build_preview.py -o out/behaviour-view.html
       - uses: actions/upload-artifact@v4
         with: {name: 4diac-projects, path: out/}
   editors:
@@ -35,6 +40,9 @@ jobs:
       - name: AML Control extension tests (control pack)
         run: npm test
         working-directory: editors/aml-control
+      - name: AML PPR extension tests (PPR pack)
+        run: npm test
+        working-directory: editors/aml-ppr
       - name: AML Canvas model tests
         run: npm test
         working-directory: editors/aml-canvas
@@ -44,6 +52,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -e ".[dev]" -e packs/control cmake ninja
+      - run: pip install -e ".[dev]" -e packs/control -e packs/ppr cmake ninja
       - run: git clone --depth 1 --branch 3.3.0 https://github.com/eclipse-4diac/4diac-forte ../4diac-forte
       - run: AMLBRIDGE_FORTE_SRC=$GITHUB_WORKSPACE/../4diac-forte pytest -m forte -v

@@ -1,0 +1,588 @@
+{
+ "net": {
+  "format": "amlbridge-ppr-flow",
+  "version": "0.1",
+  "model": "syrup-batch.amlt",
+  "places": [
+   {
+    "id": "0feb9f50-0d68-5a62-9027-e676cb39d043",
+    "name": "Water",
+    "path": "SyrupPlant/Materials/Water",
+    "role": "OpenPPRProductRoleClassLib/Product/RawMaterial/Liquid",
+    "roles": [
+     "Liquid",
+     "RawMaterial",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": null,
+    "producedBy": [],
+    "consumedBy": [
+     "2f6d8de3-072e-51bf-8390-29f3724e4001"
+    ]
+   },
+   {
+    "id": "8f0a94cc-c3fc-5a8e-a91b-caf82c55e5fc",
+    "name": "Sugar",
+    "path": "SyrupPlant/Materials/Sugar",
+    "role": "OpenPPRProductRoleClassLib/Product/RawMaterial/BulkMaterial",
+    "roles": [
+     "BulkMaterial",
+     "RawMaterial",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 4,
+    "producedBy": [],
+    "consumedBy": [
+     "2f6d8de3-072e-51bf-8390-29f3724e4001"
+    ]
+   },
+   {
+    "id": "7c40293a-cda0-5ad3-92b9-55b3090b7092",
+    "name": "Steam",
+    "path": "SyrupPlant/Materials/Steam",
+    "role": "OpenPPRProductRoleClassLib/Energy/ThermalEnergy",
+    "roles": [
+     "ThermalEnergy",
+     "Energy",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "energy",
+    "initial": null,
+    "producedBy": [],
+    "consumedBy": [
+     "b287a67d-b85b-576f-ab6e-500141927f11"
+    ]
+   },
+   {
+    "id": "a2b977a8-b284-57f7-8f8d-be41fe071b02",
+    "name": "CleaningRecipe",
+    "path": "SyrupPlant/Materials/CleaningRecipe",
+    "role": "OpenPPRProductRoleClassLib/Information/Recipe",
+    "roles": [
+     "Recipe",
+     "Information",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "information",
+    "initial": null,
+    "producedBy": [],
+    "consumedBy": [
+     "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2"
+    ]
+   },
+   {
+    "id": "68ed4c68-564c-5715-ae6c-fb9b9d4ee488",
+    "name": "Bottles",
+    "path": "SyrupPlant/Materials/Bottles",
+    "role": "OpenPPRProductRoleClassLib/Product/PackagingMaterial",
+    "roles": [
+     "PackagingMaterial",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 3,
+    "producedBy": [],
+    "consumedBy": [
+     "4baac52a-d38b-58ea-b0f1-449430148e44"
+    ]
+   },
+   {
+    "id": "c806059e-1d15-5363-a092-13bed2277067",
+    "name": "DosedBatch",
+    "path": "SyrupPlant/Materials/DosedBatch",
+    "role": "OpenPPRProductRoleClassLib/Product/Batch",
+    "roles": [
+     "Batch",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "2f6d8de3-072e-51bf-8390-29f3724e4001"
+    ],
+    "consumedBy": [
+     "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+    ]
+   },
+   {
+    "id": "e0d2a9c7-f1bd-5fcb-a00e-520086d95a85",
+    "name": "MixedBatch",
+    "path": "SyrupPlant/Materials/MixedBatch",
+    "role": "OpenPPRProductRoleClassLib/Product/Batch",
+    "roles": [
+     "Batch",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+    ],
+    "consumedBy": [
+     "b287a67d-b85b-576f-ab6e-500141927f11"
+    ]
+   },
+   {
+    "id": "26362296-49b1-58e2-aa1e-e23067f032fa",
+    "name": "HotSyrup",
+    "path": "SyrupPlant/Materials/HotSyrup",
+    "role": "OpenPPRProductRoleClassLib/Product/Batch",
+    "roles": [
+     "Batch",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "b287a67d-b85b-576f-ab6e-500141927f11"
+    ],
+    "consumedBy": [
+     "4baac52a-d38b-58ea-b0f1-449430148e44"
+    ]
+   },
+   {
+    "id": "a42942f5-ab2d-5cff-8982-ec757f04ef17",
+    "name": "BottledSyrup",
+    "path": "SyrupPlant/Materials/BottledSyrup",
+    "role": "OpenPPRProductRoleClassLib/Product/PackagedUnit",
+    "roles": [
+     "PackagedUnit",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "4baac52a-d38b-58ea-b0f1-449430148e44"
+    ],
+    "consumedBy": []
+   }
+  ],
+  "processes": [
+   {
+    "id": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2",
+    "name": "Clean",
+    "path": "SyrupPlant/Steps/Clean",
+    "role": "OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Cleaning",
+    "roles": [
+     "Cleaning",
+     "Separating",
+     "Manufacturing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 5.0,
+    "inputs": [
+     "a2b977a8-b284-57f7-8f8d-be41fe071b02"
+    ],
+    "outputs": [],
+    "resources": [
+     "0b90ff6a-0b99-5922-a187-6340a0f0b2ec",
+     "5e23a6e7-0efd-5e12-9952-4f7ddae9c4f6"
+    ],
+    "after": [
+     "4baac52a-d38b-58ea-b0f1-449430148e44"
+    ]
+   },
+   {
+    "id": "4baac52a-d38b-58ea-b0f1-449430148e44",
+    "name": "Fill",
+    "path": "SyrupPlant/Steps/Fill",
+    "role": "OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Filling",
+    "roles": [
+     "Filling",
+     "Joining",
+     "Manufacturing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 12.0,
+    "inputs": [
+     "26362296-49b1-58e2-aa1e-e23067f032fa",
+     "68ed4c68-564c-5715-ae6c-fb9b9d4ee488"
+    ],
+    "outputs": [
+     "a42942f5-ab2d-5cff-8982-ec757f04ef17"
+    ],
+    "resources": [
+     "39a2a7ff-0795-5e03-b495-59fbf4dcf408"
+    ],
+    "after": []
+   },
+   {
+    "id": "b287a67d-b85b-576f-ab6e-500141927f11",
+    "name": "Heat",
+    "path": "SyrupPlant/Steps/Heat",
+    "role": "OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Heating",
+    "roles": [
+     "Heating",
+     "ProcessEngineering",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 8.0,
+    "inputs": [
+     "e0d2a9c7-f1bd-5fcb-a00e-520086d95a85",
+     "7c40293a-cda0-5ad3-92b9-55b3090b7092"
+    ],
+    "outputs": [
+     "26362296-49b1-58e2-aa1e-e23067f032fa"
+    ],
+    "resources": [
+     "0b90ff6a-0b99-5922-a187-6340a0f0b2ec"
+    ],
+    "after": []
+   },
+   {
+    "id": "e017a1c7-cb24-5f01-8d2d-4736f60281ff",
+    "name": "Mix",
+    "path": "SyrupPlant/Steps/Mix",
+    "role": "OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Mixing",
+    "roles": [
+     "Mixing",
+     "ProcessEngineering",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 10.0,
+    "inputs": [
+     "c806059e-1d15-5363-a092-13bed2277067"
+    ],
+    "outputs": [
+     "e0d2a9c7-f1bd-5fcb-a00e-520086d95a85"
+    ],
+    "resources": [
+     "0b90ff6a-0b99-5922-a187-6340a0f0b2ec"
+    ],
+    "after": []
+   },
+   {
+    "id": "2f6d8de3-072e-51bf-8390-29f3724e4001",
+    "name": "Dose",
+    "path": "SyrupPlant/Steps/Dose",
+    "role": "OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Dosing",
+    "roles": [
+     "Dosing",
+     "ProcessEngineering",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 6.0,
+    "inputs": [
+     "0feb9f50-0d68-5a62-9027-e676cb39d043",
+     "8f0a94cc-c3fc-5a8e-a91b-caf82c55e5fc"
+    ],
+    "outputs": [
+     "c806059e-1d15-5363-a092-13bed2277067"
+    ],
+    "resources": [
+     "0b90ff6a-0b99-5922-a187-6340a0f0b2ec"
+    ],
+    "after": []
+   }
+  ],
+  "resources": [
+   {
+    "id": "0b90ff6a-0b99-5922-a187-6340a0f0b2ec",
+    "name": "Vessel",
+    "path": "SyrupPlant/Plant/Vessel",
+    "role": "OpenPPRResourceRoleClassLib/ProductionUnit/ProcessCell",
+    "roles": [
+     "ProcessCell",
+     "ProductionUnit",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "39a2a7ff-0795-5e03-b495-59fbf4dcf408",
+    "name": "Filler",
+    "path": "SyrupPlant/Plant/Filler",
+    "role": "AutomationMLDMIRoleClassLib/DiscManufacturingEquipment/Machine",
+    "roles": [
+     "Machine",
+     "DiscManufacturingEquipment",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "5e23a6e7-0efd-5e12-9952-4f7ddae9c4f6",
+    "name": "Operator",
+    "path": "SyrupPlant/Plant/Operator",
+    "role": "OpenPPRResourceRoleClassLib/Worker",
+    "roles": [
+     "Worker",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   }
+  ],
+  "diagnostics": []
+ },
+ "until": 3600,
+ "result": {
+  "outcome": "stalled",
+  "time": 111.0,
+  "events": [
+   {
+    "t": 0.0,
+    "type": "start",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001",
+    "end": 6.0
+   },
+   {
+    "t": 6.0,
+    "type": "finish",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001"
+   },
+   {
+    "t": 6.0,
+    "type": "start",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff",
+    "end": 16.0
+   },
+   {
+    "t": 16.0,
+    "type": "finish",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+   },
+   {
+    "t": 16.0,
+    "type": "start",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11",
+    "end": 24.0
+   },
+   {
+    "t": 24.0,
+    "type": "finish",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11"
+   },
+   {
+    "t": 24.0,
+    "type": "start",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44",
+    "end": 36.0
+   },
+   {
+    "t": 24.0,
+    "type": "start",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001",
+    "end": 30.0
+   },
+   {
+    "t": 30.0,
+    "type": "finish",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001"
+   },
+   {
+    "t": 30.0,
+    "type": "start",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff",
+    "end": 40.0
+   },
+   {
+    "t": 36.0,
+    "type": "finish",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44"
+   },
+   {
+    "t": 40.0,
+    "type": "finish",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+   },
+   {
+    "t": 40.0,
+    "type": "start",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2",
+    "end": 45.0
+   },
+   {
+    "t": 45.0,
+    "type": "finish",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2"
+   },
+   {
+    "t": 45.0,
+    "type": "start",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11",
+    "end": 53.0
+   },
+   {
+    "t": 53.0,
+    "type": "finish",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11"
+   },
+   {
+    "t": 53.0,
+    "type": "start",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44",
+    "end": 65.0
+   },
+   {
+    "t": 53.0,
+    "type": "start",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001",
+    "end": 59.0
+   },
+   {
+    "t": 59.0,
+    "type": "finish",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001"
+   },
+   {
+    "t": 59.0,
+    "type": "start",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff",
+    "end": 69.0
+   },
+   {
+    "t": 65.0,
+    "type": "finish",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44"
+   },
+   {
+    "t": 69.0,
+    "type": "finish",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+   },
+   {
+    "t": 69.0,
+    "type": "start",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2",
+    "end": 74.0
+   },
+   {
+    "t": 74.0,
+    "type": "finish",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2"
+   },
+   {
+    "t": 74.0,
+    "type": "start",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11",
+    "end": 82.0
+   },
+   {
+    "t": 82.0,
+    "type": "finish",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11"
+   },
+   {
+    "t": 82.0,
+    "type": "start",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44",
+    "end": 94.0
+   },
+   {
+    "t": 82.0,
+    "type": "start",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001",
+    "end": 88.0
+   },
+   {
+    "t": 88.0,
+    "type": "finish",
+    "process": "2f6d8de3-072e-51bf-8390-29f3724e4001"
+   },
+   {
+    "t": 88.0,
+    "type": "start",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff",
+    "end": 98.0
+   },
+   {
+    "t": 94.0,
+    "type": "finish",
+    "process": "4baac52a-d38b-58ea-b0f1-449430148e44"
+   },
+   {
+    "t": 98.0,
+    "type": "finish",
+    "process": "e017a1c7-cb24-5f01-8d2d-4736f60281ff"
+   },
+   {
+    "t": 98.0,
+    "type": "start",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2",
+    "end": 103.0
+   },
+   {
+    "t": 103.0,
+    "type": "finish",
+    "process": "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2"
+   },
+   {
+    "t": 103.0,
+    "type": "start",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11",
+    "end": 111.0
+   },
+   {
+    "t": 111.0,
+    "type": "finish",
+    "process": "b287a67d-b85b-576f-ab6e-500141927f11"
+   }
+  ],
+  "runs": {
+   "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2": 3,
+   "4baac52a-d38b-58ea-b0f1-449430148e44": 3,
+   "b287a67d-b85b-576f-ab6e-500141927f11": 4,
+   "e017a1c7-cb24-5f01-8d2d-4736f60281ff": 4,
+   "2f6d8de3-072e-51bf-8390-29f3724e4001": 4
+  },
+  "final": {
+   "0feb9f50-0d68-5a62-9027-e676cb39d043": null,
+   "8f0a94cc-c3fc-5a8e-a91b-caf82c55e5fc": 0,
+   "7c40293a-cda0-5ad3-92b9-55b3090b7092": null,
+   "a2b977a8-b284-57f7-8f8d-be41fe071b02": null,
+   "68ed4c68-564c-5715-ae6c-fb9b9d4ee488": 0,
+   "c806059e-1d15-5363-a092-13bed2277067": 0,
+   "e0d2a9c7-f1bd-5fcb-a00e-520086d95a85": 0,
+   "26362296-49b1-58e2-aa1e-e23067f032fa": 1,
+   "a42942f5-ab2d-5cff-8982-ec757f04ef17": 3
+  },
+  "utilisation": {
+   "0b90ff6a-0b99-5922-a187-6340a0f0b2ec": 1.0,
+   "39a2a7ff-0795-5e03-b495-59fbf4dcf408": 0.3243,
+   "5e23a6e7-0efd-5e12-9952-4f7ddae9c4f6": 0.1351
+  },
+  "processBusy": {
+   "03ae6d06-5568-5c19-88d5-28bfdc0dc5b2": 0.1351,
+   "4baac52a-d38b-58ea-b0f1-449430148e44": 0.3243,
+   "b287a67d-b85b-576f-ab6e-500141927f11": 0.2883,
+   "e017a1c7-cb24-5f01-8d2d-4736f60281ff": 0.3604,
+   "2f6d8de3-072e-51bf-8390-29f3724e4001": 0.2162
+  },
+  "waiting": {
+   "4baac52a-d38b-58ea-b0f1-449430148e44": [
+    "68ed4c68-564c-5715-ae6c-fb9b9d4ee488"
+   ]
+  }
+ }
+}

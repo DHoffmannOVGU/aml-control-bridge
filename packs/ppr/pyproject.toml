@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+# PPR pack: product / process / resource models (OpenPPR library of AML Atelier) and flow simulation.
+[project]
+name = "amlbridge-ppr"
+version = "0.1.0"
+description = "amlbridge PPR pack: the OpenPPR product / process / resource library and a flow simulation of PPR models."
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "AML Control Bridge contributors" }]
+dependencies = ["amlbridge>=0.1.0"]
+
+[project.entry-points."amlbridge.packs"]
+ppr = "amlbridge_ppr:PACK"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/amlbridge_ppr"]

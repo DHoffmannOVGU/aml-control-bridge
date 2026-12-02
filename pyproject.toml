@@ -32,8 +32,8 @@ packages = ["src/amlbridge"]
 
 [tool.pytest.ini_options]
 # Core tests and the tests of the packs in this repository; pack tests need the pack installed:
-#   pip install -e ".[dev]" -e packs/control
-testpaths = ["tests", "packs/control/tests"]
+#   pip install -e ".[dev]" -e packs/control -e packs/ppr
+testpaths = ["tests", "packs/control/tests", "packs/ppr/tests"]
 markers = [
   "forte: builds and runs 4diac FORTE (needs AMLBRIDGE_FORTE_SRC)",
   "trust: imports, builds and runs the project on truST (needs trust-runtime)",

@@ -1,0 +1,686 @@
+// OpenPPR: the open product / process / resource library of AML Atelier
+// (David Hoffmann, https://github.com/DHoffmannOVGU/AML-Atelier,
+// fixtures/libraries/OpenPPR_Libraries.aml, OriginVersion 1.2.0, 2026-11-25).
+//
+// Converted with `amlbridge text`. The copies of AutomationMLBaseRoleClassLib and
+// AutomationMLInterfaceClassLib in the original file were left out, because those come
+// from the pre-installed standard libraries; ChangeMode="state" (the default) was dropped.
+// Class names, attributes, interfaces and IDs are unchanged.
+caex 3.0 file "OpenPPR_Libraries.aml" (xmlns = "http://www.dke.de/CAEX")
+
+using AutomationMLBaseRoleClassLib as amlRole
+using OpenPPRInterfaceClassLib as pprif
+using OpenPPRProcessRoleClassLib as processes
+using OpenPPRProductRoleClassLib as products
+using OpenPPRResourceRoleClassLib as resources
+
+from AutomationMLInterfaceClassLib import Order, PPRConnector
+from pprif import interfaces ProcessInput, ProcessOutput, ResourceUse
+
+<SuperiorStandardVersion> = "AutomationML 2.1"
+<SourceDocumentInformation> (OriginName = "AML Atelier", OriginID = "aml-atelier", OriginVersion = "1.2.0", LastWritingDateTime = "2026-11-25T00:00:00+00:00")
+
+interfaceclasslib OpenPPRInterfaceClassLib {
+  interfaceclass ProcessInput : PPRConnector {
+    <Description> = "Connects a process to a product, energy or information it consumes or changes (VDI 3682 input flow)."
+  }
+
+  interfaceclass ProcessOutput : PPRConnector {
+    <Description> = "Connects a process to a product, energy or information it produces (VDI 3682 output flow)."
+  }
+
+  interfaceclass ResourceUse : PPRConnector {
+    <Description> = "Connects a process to the equipment that carries it out (VDI 3682 technical resource)."
+  }
+}
+
+roleclasslib OpenPPRProcessRoleClassLib {
+  <Description> = "Neutral process classes: manufacturing (DIN 8580), assembly and handling (VDI 2860), testing, intralogistics, packaging, process engineering and maintenance. Each process links to its inputs, outputs and the equipment it uses (VDI 3682)."
+  <Version> = "1.2.0"
+
+  roleclass Process : amlRole/AutomationMLBaseRole/Process {
+    <Description> = "A step that changes the state of products, energy or information, carried out by equipment. Inputs, outputs and the equipment used are connected through its interfaces; Predecessor and Successor give the order of steps. (Basis: VDI/VDE 3682.)"
+    Duration: double unit "s" {
+      <Description> = "Planned time the step takes for one unit or batch."
+    }
+    ProcessInput Inputs {
+      <Description> = "Products, energy and information the step takes in."
+    }
+    ProcessOutput Outputs {
+      <Description> = "Products, energy and information the step gives out."
+    }
+    ResourceUse Resources {
+      <Description> = "Equipment that carries out the step."
+    }
+    Order Predecessor {
+      <Description> = "The step that comes before."
+      Direction = "In"
+    }
+    Order Successor {
+      <Description> = "The step that comes after."
+      Direction = "Out"
+    }
+
+    roleclass Manufacturing : processes/Process {
+      <Description> = "Making or changing the shape or properties of a product. (Basis: DIN 8580.)"
+      roleclass PrimaryShaping : processes/Process/Manufacturing {
+        <Description> = "Making a solid part from shapeless material such as melt, powder or granulate. (Basis: DIN 8580 group 1.)"
+        roleclass Casting : processes/Process/Manufacturing/PrimaryShaping {
+          <Description> = "Pouring molten material into a mould where it solidifies. (Basis: DIN 8580 group 1.)"
+        }
+        roleclass InjectionMoulding : processes/Process/Manufacturing/PrimaryShaping {
+          <Description> = "Pressing plasticised material into a closed mould. (Basis: DIN 8580 group 1.)"
+        }
+        roleclass AdditiveManufacturing : processes/Process/Manufacturing/PrimaryShaping {
+          <Description> = "Building a part layer by layer from a digital model (3D printing). (Basis: DIN 8580 group 1, ISO/ASTM 52900.)"
+        }
+        roleclass Sintering : processes/Process/Manufacturing/PrimaryShaping {
+          <Description> = "Compacting and heating powder below its melting point into a solid part. (Basis: DIN 8580 group 1.)"
+        }
+      }
+      roleclass Forming : processes/Process/Manufacturing {
+        <Description> = "Changing the shape of a solid part plastically while keeping its mass and cohesion. (Basis: DIN 8580 group 2, DIN 8582.)"
+        roleclass Bending : processes/Process/Manufacturing/Forming {
+          <Description> = "Forming a part around a bending axis. (Basis: DIN 8582.)"
+        }
+        roleclass DeepDrawing : processes/Process/Manufacturing/Forming {
+          <Description> = "Forming a sheet into a hollow shape with a punch and die. (Basis: DIN 8582.)"
+        }
+        roleclass Forging : processes/Process/Manufacturing/Forming {
+          <Description> = "Forming metal by pressure or blows, usually hot. (Basis: DIN 8582.)"
+        }
+        roleclass Rolling : processes/Process/Manufacturing/Forming {
+          <Description> = "Forming material between rotating rolls. (Basis: DIN 8582.)"
+        }
+        roleclass Extruding : processes/Process/Manufacturing/Forming {
+          <Description> = "Pressing material through a die to get a constant cross-section. (Basis: DIN 8582.)"
+        }
+      }
+      roleclass Separating : processes/Process/Manufacturing {
+        <Description> = "Removing material or dividing a part, including cleaning and disassembly. (Basis: DIN 8580 group 3.)"
+        roleclass Shearing : processes/Process/Manufacturing/Separating {
+          <Description> = "Dividing material between two cutting edges. (Basis: DIN 8588.)"
+        }
+        roleclass Punching : processes/Process/Manufacturing/Separating {
+          <Description> = "Cutting a closed contour out of sheet material with a punch. (Basis: DIN 8588.)"
+        }
+        roleclass Turning : processes/Process/Manufacturing/Separating {
+          <Description> = "Cutting a rotating part with a tool that has a defined edge. (Basis: DIN 8589.)"
+        }
+        roleclass Drilling : processes/Process/Manufacturing/Separating {
+          <Description> = "Making or enlarging a round hole with a rotating tool. (Basis: DIN 8589.)"
+          HoleDiameter: double unit "mm"
+          HoleDepth: double unit "mm"
+        }
+        roleclass Milling : processes/Process/Manufacturing/Separating {
+          <Description> = "Cutting with a rotating multi-edged tool while part or tool moves. (Basis: DIN 8589.)"
+        }
+        roleclass Sawing : processes/Process/Manufacturing/Separating {
+          <Description> = "Dividing material with a toothed tool. (Basis: DIN 8589.)"
+        }
+        roleclass Grinding : processes/Process/Manufacturing/Separating {
+          <Description> = "Removing material with abrasive grains. (Basis: DIN 8589.)"
+        }
+        roleclass LaserCutting : processes/Process/Manufacturing/Separating {
+          <Description> = "Cutting by melting or evaporating material with a laser beam. (Basis: DIN 8590.)"
+        }
+        roleclass Disassembling : processes/Process/Manufacturing/Separating {
+          <Description> = "Taking an assembly apart into its parts. (Basis: DIN 8591.)"
+        }
+        roleclass Cleaning : processes/Process/Manufacturing/Separating {
+          <Description> = "Removing unwanted material such as dirt, oil or chips from a surface. (Basis: DIN 8592.)"
+        }
+      }
+      roleclass Joining : processes/Process/Manufacturing {
+        <Description> = "Connecting two or more parts permanently or detachably. (Basis: DIN 8580 group 4, DIN 8593.)"
+        roleclass Inserting : processes/Process/Manufacturing/Joining {
+          <Description> = "Putting parts together by placing, inserting or hooking in. (Basis: DIN 8593-1.)"
+        }
+        roleclass Filling : processes/Process/Manufacturing/Joining {
+          <Description> = "Filling a hollow body or container with a material. (Basis: DIN 8593-2.)"
+        }
+        roleclass PressFitting : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining by pressing one part into or onto another. (Basis: DIN 8593-3.)"
+        }
+        roleclass Screwing : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining parts with a threaded fastener. (Basis: DIN 8593-3.)"
+          TighteningTorque: double unit "Nm"
+        }
+        roleclass Riveting : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining by plastically forming a rivet or the parts themselves. (Basis: DIN 8593-5.)"
+        }
+        roleclass Welding : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining by melting or pressing the materials of the parts together. (Basis: DIN 8593-6.)"
+        }
+        roleclass Soldering : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining with a molten filler metal below the melting point of the parts. (Basis: DIN 8593-7.)"
+        }
+        roleclass AdhesiveBonding : processes/Process/Manufacturing/Joining {
+          <Description> = "Joining with an adhesive. (Basis: DIN 8593-8.)"
+        }
+      }
+      roleclass Coating : processes/Process/Manufacturing {
+        <Description> = "Applying a firmly adhering layer of shapeless material to a part. (Basis: DIN 8580 group 5.)"
+        roleclass Painting : processes/Process/Manufacturing/Coating {
+          <Description> = "Applying liquid paint by spraying, brushing or dipping. (Basis: DIN 8580 group 5.)"
+        }
+        roleclass PowderCoating : processes/Process/Manufacturing/Coating {
+          <Description> = "Applying powder electrostatically and curing it by heat. (Basis: DIN 8580 group 5.)"
+        }
+        roleclass Electroplating : processes/Process/Manufacturing/Coating {
+          <Description> = "Depositing a metal layer from an electrolyte by electric current. (Basis: DIN 8580 group 5.)"
+        }
+        roleclass ThermalSpraying : processes/Process/Manufacturing/Coating {
+          <Description> = "Spraying molten or softened particles onto a surface. (Basis: DIN 8580 group 5.)"
+        }
+      }
+      roleclass ChangingMaterialProperties : processes/Process/Manufacturing {
+        <Description> = "Changing the properties of the material a part is made of, such as hardness. (Basis: DIN 8580 group 6.)"
+        roleclass Hardening : processes/Process/Manufacturing/ChangingMaterialProperties {
+          <Description> = "Heating and quenching to increase hardness. (Basis: DIN 8580 group 6.)"
+          Temperature: double unit "°C"
+        }
+        roleclass Annealing : processes/Process/Manufacturing/ChangingMaterialProperties {
+          <Description> = "Heating and slow cooling to relieve stresses or soften the material. (Basis: DIN 8580 group 6.)"
+          Temperature: double unit "°C"
+        }
+        roleclass Curing : processes/Process/Manufacturing/ChangingMaterialProperties {
+          <Description> = "Hardening a coating, adhesive or resin by heat, radiation or reaction. (Basis: DIN 8580 group 6.)"
+          Temperature: double unit "°C"
+        }
+      }
+    }
+
+    roleclass Assembling : processes/Process {
+      <Description> = "Building an assembly from parts: joining together with the handling, checking and adjusting it needs. (Basis: VDI 2860.)"
+      roleclass Adjusting : processes/Process/Assembling {
+        <Description> = "Setting a part or assembly to a required position or value. (Basis: VDI 2860.)"
+      }
+    }
+
+    roleclass Handling : processes/Process {
+      <Description> = "Creating, changing or keeping the position and orientation of parts in a defined way. (Basis: VDI 2860.)"
+      roleclass Storing : processes/Process/Handling {
+        <Description> = "Keeping parts in a defined place over time. (Basis: VDI 2860.)"
+      }
+      roleclass Buffering : processes/Process/Handling {
+        <Description> = "Holding parts between two steps to decouple them. (Basis: VDI 2860.)"
+      }
+      roleclass Allocating : processes/Process/Handling {
+        <Description> = "Taking a defined quantity out of a supply. (Basis: VDI 2860.)"
+      }
+      roleclass Merging : processes/Process/Handling {
+        <Description> = "Bringing several flows of parts together. (Basis: VDI 2860.)"
+      }
+      roleclass Sorting : processes/Process/Handling {
+        <Description> = "Dividing parts into groups by a feature. (Basis: VDI 2860.)"
+      }
+      roleclass Orienting : processes/Process/Handling {
+        <Description> = "Bringing a part into a defined orientation. (Basis: VDI 2860.)"
+      }
+      roleclass Positioning : processes/Process/Handling {
+        <Description> = "Bringing a part into a defined position and orientation. (Basis: VDI 2860.)"
+      }
+      roleclass Rotating : processes/Process/Handling {
+        <Description> = "Turning a part around an axis. (Basis: VDI 2860.)"
+      }
+      roleclass Feeding : processes/Process/Handling {
+        <Description> = "Bringing parts to the place where they are processed. (Basis: VDI 2860.)"
+      }
+      roleclass PickAndPlace : processes/Process/Handling {
+        <Description> = "Gripping a part, moving it and setting it down at a target position. (Basis: VDI 2860.)"
+      }
+      roleclass Clamping : processes/Process/Handling {
+        <Description> = "Holding a part in place against process forces. (Basis: VDI 2860.)"
+      }
+      roleclass Releasing : processes/Process/Handling {
+        <Description> = "Removing the hold on a part. (Basis: VDI 2860.)"
+      }
+    }
+
+    roleclass Testing : processes/Process {
+      <Description> = "Checking whether a product meets its requirements. (Basis: VDI 2860, DIN 1319.)"
+      roleclass Measuring : processes/Process/Testing {
+        <Description> = "Finding the value of a quantity as a multiple of its unit. (Basis: DIN 1319.)"
+        MeasuredQuantity {
+          <Description> = "What is measured, for example length or weight."
+        }
+      }
+      roleclass Inspecting : processes/Process/Testing {
+        <Description> = "Checking features by looking, often with a camera. (Basis: VDI 2860.)"
+      }
+      roleclass Identifying : processes/Process/Testing {
+        <Description> = "Reading the identity of a product, for example from a barcode or RFID tag. (Basis: VDI 2860.)"
+      }
+      roleclass Counting : processes/Process/Testing {
+        <Description> = "Finding the number of parts. (Basis: VDI 2860.)"
+      }
+      roleclass LeakTesting : processes/Process/Testing {
+        <Description> = "Checking that a part or assembly is tight."
+      }
+      roleclass FunctionTesting : processes/Process/Testing {
+        <Description> = "Checking that an assembly works as specified."
+      }
+    }
+
+    roleclass Logistics : processes/Process {
+      <Description> = "Moving and supplying material within a plant. (Basis: VDI 2411, VDI 3590.)"
+      roleclass Conveying : processes/Process/Logistics {
+        <Description> = "Moving material continuously or in cycles along a fixed path, for example on a conveyor. (Basis: VDI 2411.)"
+        Distance: double unit "m"
+      }
+      roleclass Transporting : processes/Process/Logistics {
+        <Description> = "Moving loads between places with vehicles such as forklifts or AGVs. (Basis: VDI 2411.)"
+        Distance: double unit "m"
+      }
+      roleclass Picking : processes/Process/Logistics {
+        <Description> = "Putting together items from a stock according to an order. (Basis: VDI 3590.)"
+      }
+      roleclass Loading : processes/Process/Logistics {
+        <Description> = "Putting goods onto or into a carrier or vehicle. (Basis: VDI 2411.)"
+      }
+      roleclass Unloading : processes/Process/Logistics {
+        <Description> = "Taking goods off or out of a carrier or vehicle. (Basis: VDI 2411.)"
+      }
+      roleclass Palletising : processes/Process/Logistics {
+        <Description> = "Stacking goods onto a pallet in a defined pattern. (Basis: VDI 2411.)"
+      }
+      roleclass Depalletising : processes/Process/Logistics {
+        <Description> = "Taking goods off a pallet. (Basis: VDI 2411.)"
+      }
+    }
+
+    roleclass Packaging : processes/Process {
+      <Description> = "Putting products into packaging and preparing it for shipping. (Basis: DIN 55405.)"
+      roleclass Packing : processes/Process/Packaging {
+        <Description> = "Putting products into packaging such as boxes or bags. (Basis: DIN 55405.)"
+      }
+      roleclass Sealing : processes/Process/Packaging {
+        <Description> = "Closing packaging tightly. (Basis: DIN 55405.)"
+      }
+      roleclass Labelling : processes/Process/Packaging {
+        <Description> = "Applying a label with product or shipping information. (Basis: DIN 55405.)"
+      }
+      roleclass Wrapping : processes/Process/Packaging {
+        <Description> = "Wrapping goods or a load in film. (Basis: DIN 55405.)"
+      }
+    }
+
+    roleclass ProcessEngineering : processes/Process {
+      <Description> = "Unit operations that change substances in continuous or batch processes. (Basis: IEC 61512 (ISA-88), unit operations.)"
+      roleclass Mixing : processes/Process/ProcessEngineering {
+        <Description> = "Combining substances into an even mixture. (Basis: unit operations.)"
+        Speed: double unit "1/min"
+      }
+      roleclass Dosing : processes/Process/ProcessEngineering {
+        <Description> = "Adding a defined quantity of a substance. (Basis: unit operations.)"
+        SetpointQuantity: double unit "kg"
+      }
+      roleclass Heating : processes/Process/ProcessEngineering {
+        <Description> = "Raising the temperature of a substance. (Basis: unit operations.)"
+        TargetTemperature: double unit "°C"
+      }
+      roleclass Cooling : processes/Process/ProcessEngineering {
+        <Description> = "Lowering the temperature of a substance. (Basis: unit operations.)"
+        TargetTemperature: double unit "°C"
+      }
+      roleclass Drying : processes/Process/ProcessEngineering {
+        <Description> = "Removing liquid, usually water, from a substance. (Basis: unit operations.)"
+        TargetTemperature: double unit "°C"
+      }
+      roleclass Filtering : processes/Process/ProcessEngineering {
+        <Description> = "Separating solids from a fluid with a porous medium. (Basis: unit operations.)"
+      }
+      roleclass Distilling : processes/Process/ProcessEngineering {
+        <Description> = "Separating liquids by evaporation and condensation. (Basis: unit operations.)"
+      }
+      roleclass Reacting : processes/Process/ProcessEngineering {
+        <Description> = "Turning substances into others by a chemical reaction. (Basis: unit operations.)"
+      }
+      roleclass Crushing : processes/Process/ProcessEngineering {
+        <Description> = "Reducing solids to smaller pieces. (Basis: unit operations.)"
+      }
+    }
+
+    roleclass Maintenance : processes/Process {
+      <Description> = "Keeping or bringing equipment back into a state where it can do its job. (Basis: DIN 31051.)"
+      roleclass Servicing : processes/Process/Maintenance {
+        <Description> = "Planned work that slows down wear, such as lubricating or replacing filters. (Basis: DIN 31051.)"
+      }
+      roleclass ConditionInspection : processes/Process/Maintenance {
+        <Description> = "Finding and assessing the actual condition of equipment. (Basis: DIN 31051.)"
+      }
+      roleclass Repairing : processes/Process/Maintenance {
+        <Description> = "Bringing failed equipment back into working condition. (Basis: DIN 31051.)"
+      }
+      roleclass Improving : processes/Process/Maintenance {
+        <Description> = "Changing equipment to make it more reliable or easier to maintain. (Basis: DIN 31051.)"
+      }
+    }
+  }
+}
+
+roleclasslib OpenPPRProductRoleClassLib {
+  <Description> = "Products and the other things a process takes in or gives out: materials, parts, assemblies, packaging, energy and information (VDI 3682)."
+  <Version> = "1.2.0"
+
+  roleclass Product : amlRole/AutomationMLBaseRole/Product {
+    <Description> = "Something a process takes in or gives out: material, a part, an assembly or the finished product. The same product can be the output of one step and the input of the next. (Basis: VDI/VDE 3682.)"
+    ArticleNumber {
+      <Description> = "Material or article number."
+    }
+    Quantity: double {
+      <Description> = "Amount per process run, in the unit of the product."
+    }
+    PPRConnector PPRConnector {
+      <Description> = "Links the product to the processes that take it in or give it out."
+    }
+
+    roleclass RawMaterial : products/Product {
+      <Description> = "Material that goes into production before any processing."
+      roleclass BulkMaterial : products/Product/RawMaterial {
+        <Description> = "Loose solid material such as granulate, powder or grain."
+      }
+      roleclass Liquid : products/Product/RawMaterial {
+        <Description> = "Material in liquid form."
+      }
+    }
+
+    roleclass SemiFinishedProduct : products/Product {
+      <Description> = "Material in a standard form for further processing, such as sheet, bar or coil."
+      roleclass Sheet : products/Product/SemiFinishedProduct {
+        <Description> = "Flat material of constant thickness."
+      }
+      roleclass Bar : products/Product/SemiFinishedProduct {
+        <Description> = "Long material with a constant cross-section."
+      }
+      roleclass Coil : products/Product/SemiFinishedProduct {
+        <Description> = "Strip or wire wound into a roll."
+      }
+    }
+
+    roleclass Workpiece : products/Product {
+      <Description> = "A part while it is being processed, between raw material and finished part."
+    }
+
+    roleclass Part : products/Product {
+      <Description> = "A single piece that is not taken apart further."
+      roleclass Fastener : products/Product/Part {
+        <Description> = "A part that connects others, such as a screw, nut or rivet."
+      }
+    }
+
+    roleclass Assembly : products/Product {
+      <Description> = "A product made of several parts joined together. (Basis: VDI 2860.)"
+    }
+
+    roleclass FinishedProduct : products/Product {
+      <Description> = "The product as it leaves production."
+    }
+
+    roleclass Consumable : products/Product {
+      <Description> = "Material used up by a process without becoming part of the product, or becoming only a small part of it."
+      roleclass Adhesive : products/Product/Consumable {
+        <Description> = "Material that bonds parts together."
+      }
+      roleclass Lubricant : products/Product/Consumable {
+        <Description> = "Material that reduces friction."
+      }
+      roleclass CoolingLubricant : products/Product/Consumable {
+        <Description> = "Fluid that cools and lubricates during machining."
+      }
+    }
+
+    roleclass PackagingMaterial : products/Product {
+      <Description> = "Material that packaging is made of, such as boxes, film or labels. (Basis: DIN 55405.)"
+    }
+
+    roleclass PackagedUnit : products/Product {
+      <Description> = "A product together with its packaging. (Basis: DIN 55405.)"
+    }
+
+    roleclass LoadUnit : products/Product {
+      <Description> = "Goods put together for handling and transport as one unit, such as a loaded pallet. (Basis: VDI 2411.)"
+    }
+
+    roleclass Batch : products/Product {
+      <Description> = "A quantity of material produced together in one run. (Basis: IEC 61512 (ISA-88).)"
+    }
+
+    roleclass Scrap : products/Product {
+      <Description> = "Rejected product or material left over from a process."
+    }
+  }
+
+  roleclass Energy : amlRole/AutomationMLBaseRole/Product {
+    <Description> = "Energy a process takes in or gives out. VDI 3682 treats energy as an operand next to products; the AutomationML base library has no own role for it, so it derives from Product. (Basis: VDI/VDE 3682.)"
+    PPRConnector PPRConnector {
+      <Description> = "Links the energy to the processes that take it in or give it out."
+    }
+
+    roleclass ElectricalEnergy : products/Energy {
+      <Description> = "Energy supplied as electric power. (Basis: VDI/VDE 3682.)"
+    }
+
+    roleclass CompressedAir : products/Energy {
+      <Description> = "Energy supplied as compressed air. (Basis: VDI/VDE 3682.)"
+    }
+
+    roleclass ThermalEnergy : products/Energy {
+      <Description> = "Heat taken in or given off. (Basis: VDI/VDE 3682.)"
+    }
+  }
+
+  roleclass Information : amlRole/AutomationMLBaseRole/Product {
+    <Description> = "Information a process takes in or gives out. VDI 3682 treats information as an operand next to products; the AutomationML base library has no own role for it, so it derives from Product. (Basis: VDI/VDE 3682.)"
+    PPRConnector PPRConnector {
+      <Description> = "Links the information to the processes that take it in or give it out."
+    }
+
+    roleclass ProductionOrder : products/Information {
+      <Description> = "What to produce, how many and by when."
+    }
+
+    roleclass Recipe : products/Information {
+      <Description> = "The procedure and parameters for making a product. (Basis: IEC 61512 (ISA-88).)"
+    }
+
+    roleclass MachineProgram : products/Information {
+      <Description> = "A program a machine runs, such as an NC or robot program."
+    }
+
+    roleclass WorkInstruction : products/Information {
+      <Description> = "Instructions for a worker."
+    }
+
+    roleclass InspectionResult : products/Information {
+      <Description> = "The outcome of a test or measurement."
+    }
+  }
+}
+
+roleclasslib OpenPPRResourceRoleClassLib {
+  <Description> = "Production units that group equipment: a production line, a process cell, a work cell and the stations inside them (IEC 62264-1 equipment hierarchy), and the workers who operate them. Each one links to the process steps it carries out."
+  <Version> = "1.2.0"
+
+  roleclass ProductionUnit : amlRole/AutomationMLBaseRole/Resource {
+    <Description> = "Equipment grouped to carry out process steps together: a line, a cell or a station. Its machines, devices and tools sit inside it; the steps it carries out link to its PPRConnector. (Basis: IEC 62264-1.)"
+    PPRConnector PPRConnector {
+      <Description> = "Links the production unit to the process steps it carries out."
+    }
+
+    roleclass ProductionLine : resources/ProductionUnit {
+      <Description> = "Stations or machines in a row that the product passes through one after the other, linked by conveyors (a packaging, assembly or machining line). (Basis: IEC 62264-1.)"
+    }
+
+    roleclass WorkCell : resources/ProductionUnit {
+      <Description> = "Machines, robots and tools working together on a part in one place, such as a robot cell, an assembly cell or a manual workplace. (Basis: IEC 62264-1.)"
+    }
+
+    roleclass ProcessCell : resources/ProductionUnit {
+      <Description> = "The vessels, pumps and piping that make a batch or a continuous product together in process engineering (mixing, heating, dosing). (Basis: IEC 62264-1 / IEC 61512.)"
+    }
+
+    roleclass Station : resources/ProductionUnit {
+      <Description> = "One place in a line or cell where a step is carried out, such as a filling, capping, labelling, testing or packing station, with the equipment that does it. (Basis: IEC 62264-1.)"
+    }
+  }
+
+  roleclass Worker : amlRole/AutomationMLBaseRole/Resource {
+    <Description> = "A person who operates a station or carries out a manual step, such as an assembler, an inspector or a maintenance technician. The worker sits in the station where they work; the steps they carry out link to their PPRConnector. (Basis: IEC 62264-1 (personnel).)"
+    PPRConnector PPRConnector {
+      <Description> = "Links the worker to the process steps they carry out."
+    }
+  }
+}
+
+// Element IDs, keyed by path. Kept here so the model above stays readable.
+ids {
+  OpenPPRInterfaceClassLib = "{9790db7d-b141-51fd-86a2-aae8b7d10413}"
+  OpenPPRInterfaceClassLib/ProcessInput = "{519c6d44-3f6e-51c3-8d51-dafeefcf9450}"
+  OpenPPRInterfaceClassLib/ProcessOutput = "{904e6a41-cbeb-5fcd-901c-15dcccc0a4ba}"
+  OpenPPRInterfaceClassLib/ResourceUse = "{3f8755ff-d266-5743-ad4b-1ad0ee46d4ef}"
+  OpenPPRProcessRoleClassLib = "{6ccb499c-a926-5fa8-88f0-13adb29fd7d4}"
+  OpenPPRProcessRoleClassLib/Process = "{776b9ca7-e27e-5d70-b4a6-cda690d0bade}"
+  OpenPPRProcessRoleClassLib/Process.Inputs = "{ee05a7ac-86eb-5b2e-b255-bbf69b32c152}"
+  OpenPPRProcessRoleClassLib/Process.Outputs = "{05f2105f-7cbf-51db-b51b-49d8d13d263a}"
+  OpenPPRProcessRoleClassLib/Process.Resources = "{165ecb00-9664-51a1-8a83-1be0334e46d0}"
+  OpenPPRProcessRoleClassLib/Process.Predecessor = "{7c609298-f564-5368-bc5c-3a0b00c31a47}"
+  OpenPPRProcessRoleClassLib/Process.Successor = "{6b04b4cf-e5e8-54e5-97d8-2d3a74e4624b}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing = "{84c7c355-8b09-5249-90da-ab673e5c1637}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/PrimaryShaping = "{03f26983-5106-5806-83fb-79a3c1676f0d}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/PrimaryShaping/Casting = "{26e62609-bbbc-5f75-b6d3-c980331e6a46}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/PrimaryShaping/InjectionMoulding = "{95484f27-52a0-5dcd-8811-a795c05b5828}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/PrimaryShaping/AdditiveManufacturing = "{d5b61e50-c858-56d4-8120-59346bd80fdb}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/PrimaryShaping/Sintering = "{7edaabf9-ba94-5448-adf1-6e0c07292dc3}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming = "{42de90ec-2b7c-53d5-bd02-2818a00d28de}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming/Bending = "{39b10f64-a763-541e-a4b7-11346fc1d967}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming/DeepDrawing = "{a4c4d246-131c-593e-95d5-e9f94a0d3453}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming/Forging = "{d89aafca-037a-54fd-acde-87bb797721c5}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming/Rolling = "{b925727f-2f53-5086-88e5-9acf770a3885}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Forming/Extruding = "{38226679-bc99-573c-ac00-1195f195f5a9}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating = "{56d5f4df-fc43-5784-b7a4-686f92fd133a}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Shearing = "{2fe3662b-b4a0-5cee-9746-2b6082ea3e99}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Punching = "{bf8854a2-c08e-539c-b4a0-bd55032ebfc8}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Turning = "{0933bc25-241a-5066-b871-05b32fa9fb61}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Drilling = "{ae3f3c45-9fc1-5aa6-89b7-60cdc8f948ac}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Milling = "{7bd87060-cddd-540e-b7d8-01f4c39e214a}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Sawing = "{d228b53d-923b-5e6f-b72b-7160c7eb2165}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Grinding = "{3a80cfd8-8b94-544b-b25b-9166613d4246}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/LaserCutting = "{097ad738-8373-5176-824f-6537c70d425a}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Disassembling = "{d4d248fd-1c40-58fc-8efb-a3ab775bb89e}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Cleaning = "{8f74006e-ac58-5ce2-9e05-2ed812714147}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining = "{023ab0e0-c690-5f95-ab1d-5bf72be5ec6e}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Inserting = "{8c9f164e-ee93-5e94-ab8a-dd57383e65c5}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Filling = "{359fb84c-a2ca-502c-9530-c01d26306667}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/PressFitting = "{0c6b5468-aca2-57b4-8e05-8190d8bf4b52}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Screwing = "{6d166e1c-8339-55fd-af5b-16e582474030}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Riveting = "{d72362ce-6c46-5207-b8ec-6c2bc7c8d922}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Welding = "{83309205-1a52-5d11-9a4c-7b0638a56b5b}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Soldering = "{6659a29e-1b20-555b-84ed-9fe8d3e35c76}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/AdhesiveBonding = "{c5d196fa-0f93-5b0f-b00a-8f2027d7dfdb}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Coating = "{f3677844-fd3d-52ec-9f30-628f434d17a9}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Coating/Painting = "{c6f1e0ca-3edb-59fb-b864-fe20a5a8dfa9}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Coating/PowderCoating = "{2ddf22ed-9ee2-552b-8c41-a5f267dcf608}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Coating/Electroplating = "{a8f3b8f7-1c03-529b-9c05-aaff54fea2b5}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/Coating/ThermalSpraying = "{03c5bc35-2960-5ed2-ad9c-3839e16b41a1}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/ChangingMaterialProperties = "{ad079582-83cd-5fe2-82da-dfbaaa1961a7}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/ChangingMaterialProperties/Hardening = "{bae4ec3b-f86c-5c9e-a8a8-d80cfc1d7544}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/ChangingMaterialProperties/Annealing = "{78315033-e7f9-578a-8ea9-888e66950e21}"
+  OpenPPRProcessRoleClassLib/Process/Manufacturing/ChangingMaterialProperties/Curing = "{75d836d9-848b-5398-ae4f-d755516b7a84}"
+  OpenPPRProcessRoleClassLib/Process/Assembling = "{388cfc5c-aaf6-5ddb-bcea-b3867437934e}"
+  OpenPPRProcessRoleClassLib/Process/Assembling/Adjusting = "{2cc29fd2-61ae-5423-aef7-384847844d83}"
+  OpenPPRProcessRoleClassLib/Process/Handling = "{5b2edff0-524f-58c6-a640-40e5f27a3d72}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Storing = "{d0e6a02a-13d4-545e-938f-bddfc495bf38}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Buffering = "{8dd81ff1-8a9e-51c1-90c6-53ec3d3f2112}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Allocating = "{16a4025a-c4c8-5efb-8c11-8ec5fcd6238f}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Merging = "{2ae404b2-dc66-50ab-a948-947c0e3ab3ff}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Sorting = "{661a6a1f-b770-59d4-92a1-3fb4c7ed77d8}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Orienting = "{8a4d2e0b-4850-534f-9c22-2a3a5f7604a6}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Positioning = "{adebf5b8-e115-5936-8c2e-ac3c983e98a1}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Rotating = "{3cedb15a-8c70-572d-80ba-8a994cda111a}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Feeding = "{e369c39e-02b7-57f1-81dc-552f78f70125}"
+  OpenPPRProcessRoleClassLib/Process/Handling/PickAndPlace = "{ebd2775a-cfa8-5b66-aa40-45f45df338ea}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Clamping = "{827e4ad3-65ca-5ff1-a1c1-c96d58b8e4cd}"
+  OpenPPRProcessRoleClassLib/Process/Handling/Releasing = "{2d50f18e-330e-5a38-a9de-7753a7de56c2}"
+  OpenPPRProcessRoleClassLib/Process/Testing = "{257a0ca5-7e7f-5e83-80da-169071dd7e47}"
+  OpenPPRProcessRoleClassLib/Process/Testing/Measuring = "{398a5687-aac8-5560-bea8-6f773d437008}"
+  OpenPPRProcessRoleClassLib/Process/Testing/Inspecting = "{81b54abb-94e0-5841-9760-a252eae3c2a0}"
+  OpenPPRProcessRoleClassLib/Process/Testing/Identifying = "{0bb1017c-41d2-51f0-8d1f-e114990c16d0}"
+  OpenPPRProcessRoleClassLib/Process/Testing/Counting = "{0fe90016-3038-5a34-be68-ac75b06ce449}"
+  OpenPPRProcessRoleClassLib/Process/Testing/LeakTesting = "{98c0b22c-a0fe-54ef-bf49-d07b11efe740}"
+  OpenPPRProcessRoleClassLib/Process/Testing/FunctionTesting = "{8935e204-84b8-58ab-81d7-d8418d2652d1}"
+  OpenPPRProcessRoleClassLib/Process/Logistics = "{4ebafd0c-6ef7-5b45-a236-84f203860c52}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Conveying = "{96f5ca5f-cf30-545b-80e5-09b9e826a14f}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Transporting = "{b5934ff9-7be0-5cc7-a3bd-7817baf0b6fc}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Picking = "{325333a7-fc97-5a59-89fa-054d4fd06a77}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Loading = "{2e86a3da-4b3d-5e7c-b16c-4c0b6a870a19}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Unloading = "{a29bffc3-6a82-5d93-a3de-9fd41e58c42f}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Palletising = "{a11ed6a9-4c33-5d10-a598-299dc4338682}"
+  OpenPPRProcessRoleClassLib/Process/Logistics/Depalletising = "{2e436fb2-0f13-511e-a622-9dd9cbe7e819}"
+  OpenPPRProcessRoleClassLib/Process/Packaging = "{f05e1747-9ea2-589e-b874-0b2de9a0e9de}"
+  OpenPPRProcessRoleClassLib/Process/Packaging/Packing = "{db6c9a9d-23d4-5306-b859-4193c8992423}"
+  OpenPPRProcessRoleClassLib/Process/Packaging/Sealing = "{f60d1dc5-b8ce-54df-a70e-deba52048317}"
+  OpenPPRProcessRoleClassLib/Process/Packaging/Labelling = "{2fb4bdd5-d9e4-55a2-a419-d59d09dd257e}"
+  OpenPPRProcessRoleClassLib/Process/Packaging/Wrapping = "{ed7cfbdc-2659-54ad-8d74-94af3987c658}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering = "{17c13257-7de9-501c-b1bc-8ac860c128ff}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Mixing = "{183d11f8-dec0-5c77-b62a-490f2a8687da}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Dosing = "{f05bd165-6bba-5edc-bd3d-6965dcd5c1b6}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Heating = "{0445540d-1821-5468-83a8-34a49b27d3f3}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Cooling = "{0dea427e-bfc7-5c48-9ce6-cd92c653cfbb}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Drying = "{da9137ac-5c76-5023-bb5f-b134798d9d4d}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Filtering = "{8b90c588-ab2d-583a-b7f8-4d59314483f4}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Distilling = "{5672cd92-a1f6-5011-8fbe-f0d3de795c53}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Reacting = "{864080c3-cb1c-598c-8d0e-bf7f1d99f784}"
+  OpenPPRProcessRoleClassLib/Process/ProcessEngineering/Crushing = "{dd9cb98d-8f59-54a8-a2db-56c079d7a09c}"
+  OpenPPRProcessRoleClassLib/Process/Maintenance = "{7f7422e1-e039-5ea2-976f-a285c011b965}"
+  OpenPPRProcessRoleClassLib/Process/Maintenance/Servicing = "{e08fee73-738c-5d2e-8f11-02615422701c}"
+  OpenPPRProcessRoleClassLib/Process/Maintenance/ConditionInspection = "{60569091-1a05-5bb2-a728-7685472c90b9}"
+  OpenPPRProcessRoleClassLib/Process/Maintenance/Repairing = "{9308a262-0153-5a63-be99-b4459d924554}"
+  OpenPPRProcessRoleClassLib/Process/Maintenance/Improving = "{2995cda1-c3a8-58d6-ad60-70cf4e70101b}"
+  OpenPPRProductRoleClassLib = "{ec13d8f4-9e57-5c19-b31d-d64b47f764c5}"
+  OpenPPRProductRoleClassLib/Product = "{b38a3729-ebe5-5696-88fe-1c7fdaae784c}"
+  OpenPPRProductRoleClassLib/Product.PPRConnector = "{ab852df7-213d-5b0e-a316-dbd6c0217f86}"
+  OpenPPRProductRoleClassLib/Product/RawMaterial = "{d1d168e5-ade2-5e35-870c-8c6d433a7f4c}"
+  OpenPPRProductRoleClassLib/Product/RawMaterial/BulkMaterial = "{04492ea5-b403-5fe9-9931-5330f87494f5}"
+  OpenPPRProductRoleClassLib/Product/RawMaterial/Liquid = "{4a24e7a0-2508-59a7-a194-94cf935636ee}"
+  OpenPPRProductRoleClassLib/Product/SemiFinishedProduct = "{afdc4858-6ab8-5811-b327-c929b22e0faa}"
+  OpenPPRProductRoleClassLib/Product/SemiFinishedProduct/Sheet = "{f3f2d54b-b581-563e-af5c-2056e79b5c13}"
+  OpenPPRProductRoleClassLib/Product/SemiFinishedProduct/Bar = "{7c3250b7-b717-568e-be5b-b63f05bd5955}"
+  OpenPPRProductRoleClassLib/Product/SemiFinishedProduct/Coil = "{efb36a17-c104-5a91-97f1-0c4e90569942}"
+  OpenPPRProductRoleClassLib/Product/Workpiece = "{a28853ee-2e14-5f20-a266-c2137493abaa}"
+  OpenPPRProductRoleClassLib/Product/Part = "{aa6353b9-6805-58ca-a77f-9f516634e00d}"
+  OpenPPRProductRoleClassLib/Product/Part/Fastener = "{c0bfe99c-6111-5a68-8657-15e2c4513594}"
+  OpenPPRProductRoleClassLib/Product/Assembly = "{3560a49d-3820-5d51-b35b-79fae2e17d17}"
+  OpenPPRProductRoleClassLib/Product/FinishedProduct = "{047551ad-fa9e-5ecb-9a8c-8ccd0a2aadf6}"
+  OpenPPRProductRoleClassLib/Product/Consumable = "{1e69f6e2-0355-5217-a06f-70993bdd5dc9}"
+  OpenPPRProductRoleClassLib/Product/Consumable/Adhesive = "{b4c3cee8-d75d-5110-9f10-0e375d5a95c1}"
+  OpenPPRProductRoleClassLib/Product/Consumable/Lubricant = "{90b75666-d736-5dc7-bd6c-dab37ac648e1}"
+  OpenPPRProductRoleClassLib/Product/Consumable/CoolingLubricant = "{48de2486-3b7d-5d7b-b3a1-a23da5a4729e}"
+  OpenPPRProductRoleClassLib/Product/PackagingMaterial = "{4c99fc39-8959-5eab-a41e-355f5249008b}"
+  OpenPPRProductRoleClassLib/Product/PackagedUnit = "{0163621e-e66c-5313-9aa2-37e83807a125}"
+  OpenPPRProductRoleClassLib/Product/LoadUnit = "{5aa2557d-7c6a-5481-b6e3-7d417ef570e1}"
+  OpenPPRProductRoleClassLib/Product/Batch = "{d1287e6f-332b-5471-a2e0-5f808618d974}"
+  OpenPPRProductRoleClassLib/Product/Scrap = "{e4bd5db2-5988-5ee9-9b36-c13a2b98cc35}"
+  OpenPPRProductRoleClassLib/Energy = "{4dbdf965-bca0-5ee8-9af0-8820f67985b9}"
+  OpenPPRProductRoleClassLib/Energy.PPRConnector = "{c6aa13cb-4aa6-5fdc-9bb4-168b19ae8cb6}"
+  OpenPPRProductRoleClassLib/Energy/ElectricalEnergy = "{06223650-0aa5-5784-ac90-78af570e1af2}"
+  OpenPPRProductRoleClassLib/Energy/CompressedAir = "{f5df629f-ace8-5362-ac87-c72dedbb7e38}"
+  OpenPPRProductRoleClassLib/Energy/ThermalEnergy = "{ea205d91-8401-59b6-87b2-dcde0397e5ad}"
+  OpenPPRProductRoleClassLib/Information = "{4da02465-4e97-52bd-8038-6818839e8a54}"
+  OpenPPRProductRoleClassLib/Information.PPRConnector = "{946d6c81-84bb-590f-996b-7d5cc5593399}"
+  OpenPPRProductRoleClassLib/Information/ProductionOrder = "{7b07ce62-9a8b-5e19-a37d-c7ffd7fbb324}"
+  OpenPPRProductRoleClassLib/Information/Recipe = "{cc1adee4-080a-5083-ae43-3582396a1e0c}"
+  OpenPPRProductRoleClassLib/Information/MachineProgram = "{c2165f6f-5963-5a8e-b9c0-1801f06b9bc3}"
+  OpenPPRProductRoleClassLib/Information/WorkInstruction = "{eb623bab-f159-52c1-934a-e76a80523da5}"
+  OpenPPRProductRoleClassLib/Information/InspectionResult = "{84970170-dd95-5e6c-8871-a59404a01bd7}"
+  OpenPPRResourceRoleClassLib = "{825a9ec8-d1f7-504e-b048-f0889a476913}"
+  OpenPPRResourceRoleClassLib/ProductionUnit = "{fc9612f3-98a5-5dc2-adb8-25ca16b9b7a0}"
+  OpenPPRResourceRoleClassLib/ProductionUnit.PPRConnector = "{f6046d64-e5a3-5419-af1d-3dea5558e044}"
+  OpenPPRResourceRoleClassLib/ProductionUnit/ProductionLine = "{bcf95533-9539-501f-99fa-2d67a726e4a1}"
+  OpenPPRResourceRoleClassLib/ProductionUnit/WorkCell = "{c9cccc4d-b35a-587d-9e3f-08b88baa623f}"
+  OpenPPRResourceRoleClassLib/ProductionUnit/ProcessCell = "{fae07fea-af2b-572e-a391-22538e99e77e}"
+  OpenPPRResourceRoleClassLib/ProductionUnit/Station = "{ce7481aa-a87c-564b-aac0-507fd249db75}"
+  OpenPPRResourceRoleClassLib/Worker = "{7882fadb-ff0c-505f-9d49-a1f1af312973}"
+  OpenPPRResourceRoleClassLib/Worker.PPRConnector = "{93d0b914-020d-5ce5-9728-f5fd4fdff439}"
+}
