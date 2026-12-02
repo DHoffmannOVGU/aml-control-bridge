@@ -1,5 +1,5 @@
 # 0.0.6
-Element IDs survive renames and moves in AMLT: rename (F2) on an element or interface name keeps its ID and the IDs below it and updates link ends; saving re-attaches the IDs of elements renamed or moved by hand and pins the IDs of new elements (`amlbridge.amlt.keepIdsOnSave`); quick fixes on ID errors; command "AMLT: Sync element IDs". Needs amlbridge with the `ids` command.
+Element IDs survive renames and moves in AMLT: rename (F2) on an element or interface name keeps its ID and the IDs below it and updates link ends; saving re-attaches the IDs of elements renamed or moved by hand and pins the IDs of new elements (`amlbridge.amlt.keepIdsOnSave`); quick fixes on ID errors; command "AMLT: Sync element IDs". Names changed by typing are flagged on the spot; two names swapped by typing (which would swap IDs) are caught on save, with a one-click fix, and the XML twin waits until it is resolved. Needs amlbridge with the `ids` command.
 
 # 0.0.5
 Split into core and domain packs: the control features (AR APC validation, build plan, generators, FORTE test, New AR APC baseline, Structured Text, walkthrough) moved to the AML Control extension (`editors/aml-control`). Validation runs the checks that installed packs register; `activate()` returns the pack API (`apiVersion: 1`).

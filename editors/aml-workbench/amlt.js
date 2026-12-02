@@ -209,4 +209,9 @@ function idFixesFor(message) {
   return out;
 }
 
-module.exports = { applyLineEdits, idFixesFor, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
+function typedRenameMessage(oldName, newName) {
+  return `'${oldName}' renamed by typing to '${newName}'. The ids table is keyed by name, so two elements that swap names `
+    + 'by typing would swap IDs. Use Rename (F2), or the quick fix to keep the IDs with the elements.';
+}
+
+module.exports = { applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };

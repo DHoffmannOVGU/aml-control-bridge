@@ -226,7 +226,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlt.test.js && node test/canvas-model.test.js",
+    "test": "node test/outline.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js",
     "package": "vsce package --no-dependencies"
   }
 }

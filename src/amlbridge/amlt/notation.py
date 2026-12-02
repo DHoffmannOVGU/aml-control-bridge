@@ -1012,6 +1012,7 @@ class _Parser:
                 root.children[-1].text.startswith(" Element IDs, keyed by path"):
             root.children.pop()
         doc = Document(root, prolog, epilog)
+        self.doc_root = root
         self.resolve(doc)
         return doc
 
