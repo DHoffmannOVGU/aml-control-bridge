@@ -1,0 +1,15 @@
+// Feature 3: sums over the elements inside.
+// children.RatedPower is the list of RatedPower values of the direct children that have one.
+// count(children) counts them, max(...) and min(...) pick one, avg(...) averages.
+caex 3.0 file "03-children.aml"
+
+from ConveyorLib import Cell, Motor
+
+instances Plant {
+  Cell Cell1 {
+    TotalPower: double = sum(children.RatedPower) unit "kW"
+    Motor M1 { RatedPower: double = 0.75 unit "kW" }
+    Motor M2 { RatedPower: double = 1.1 unit "kW" }
+    Motor Fan { RatedPower: double = 0.25 unit "kW" }
+  }
+}

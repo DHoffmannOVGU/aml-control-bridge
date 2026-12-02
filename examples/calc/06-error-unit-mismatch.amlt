@@ -1,0 +1,13 @@
+// Error 1: a unit mismatch.
+// A length plus a speed has no meaning, so the formula has no value and the XML is not written.
+caex 3.0 file "06-error-unit-mismatch.aml"
+
+from ConveyorLib import BeltConveyor
+
+instances Plant {
+  BeltConveyor Belt1 {
+    Length: double = 1200 unit "mm"
+    Speed: double = 0.3 unit "m/s"
+    TransitTime: double = Length + Speed unit "s"
+  }
+}

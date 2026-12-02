@@ -14,7 +14,8 @@ function register(context, h) {
     const file = doc.uri.fsPath;
     const cwd = path.dirname(file);
     const text = doc.getText();
-    const check = await run(['xml', '--check', file], cwd);
+    // formulas are shown by the calculation pass below (all of them, not just the first error)
+    const check = await run(['xml', '--check', '--no-calc', file], cwd);
     if (notFound(check)) return { errs: 0, summary: 'amlbridge not found' };
     const syntax = amlt.parseSyntaxErrors(check.stderr);
     // a model can span several files: errors in the other files of the project go there
@@ -297,7 +298,49 @@ function register(context, h) {
     if (!isAmlt(doc)) return;
     clearTimeout(timers.get(key(doc)));
     timers.set(key(doc), setTimeout(() => checkNames(doc), 600));
+    clearTimeout(calcTimers.get(key(doc)));
+    calcTimers.set(key(doc), setTimeout(() => calculate(doc), 400));
   }
+
+  // ---- calculations: results next to each formula while typing, errors in Problems
+  const calcProblems = vscode.languages.createDiagnosticCollection('amlt-calc');
+  const calcResults = new Map(); // document -> { hints, problems }
+  const calcTimers = new Map();
+  const hintsChanged = vscode.EventEmitter ? new vscode.EventEmitter() : null;
+
+  async function calculate(doc) {
+    if (!isAmlt(doc) || cfg().get('amlt.showResults') === false) return;
+    const file = doc.uri.fsPath;
+    const res = await run(['calc', file, '--stdin', '--json'], path.dirname(file), doc.getText());
+    if (notFound(res)) return;
+    let r;
+    try { r = JSON.parse(res.stdout); } catch (e) { return; } // half-typed text does not parse: keep what is shown
+    const view = amlt.calcView(r, file);
+    calcResults.set(key(doc), view);
+    calcProblems.set(doc.uri, view.problems.map((p) => {
+      const d = new vscode.Diagnostic(new vscode.Range(p.range.start.line, p.range.start.character, p.range.end.line, p.range.end.character),
+        p.message, p.severity === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error);
+      d.source = 'amlt calc';
+      d.code = p.code;
+      return d;
+    }));
+    if (hintsChanged) hintsChanged.fire();
+    return view;
+  }
+
+  const inlayHints = {
+    onDidChangeInlayHints: hintsChanged ? hintsChanged.event : undefined,
+    provideInlayHints(doc, range) {
+      const view = calcResults.get(key(doc));
+      if (!view) return [];
+      return view.hints.filter((h) => !range || (h.position.line >= range.start.line && h.position.line <= range.end.line)).map((h) => {
+        const hint = new vscode.InlayHint(new vscode.Position(h.position.line, h.position.character), h.label);
+        hint.paddingLeft = true;
+        hint.tooltip = h.tooltip;
+        return hint;
+      });
+    },
+  };
 
   // On save: re-attach IDs of renamed or moved elements, pin the IDs of new ones, and catch
   // swapped names against the last clean save. Unclear cases are left alone and reported.
@@ -403,15 +446,21 @@ function register(context, h) {
     },
   };
 
-  for (const d of vscode.workspace.textDocuments || []) remember(d);
+  for (const d of vscode.workspace.textDocuments || []) { remember(d); calculate(d); }
+  if (vscode.languages.registerInlayHintsProvider) {
+    context.subscriptions.push(vscode.languages.registerInlayHintsProvider({ language: 'amlt' }, inlayHints));
+  }
 
   context.subscriptions.push(
     vscode.workspace.onWillSaveTextDocument(willSave),
     vscode.workspace.onDidSaveTextDocument(saved),
     vscode.workspace.onDidOpenTextDocument(remember),
     vscode.workspace.onDidChangeTextDocument(changed),
-    vscode.workspace.onDidCloseTextDocument((d) => { base.delete(key(d)); names.delete(d.uri); }),
+    vscode.workspace.onDidCloseTextDocument((d) => { base.delete(key(d)); names.delete(d.uri); calcResults.delete(key(d)); calcProblems.delete(d.uri); }),
+    vscode.workspace.onDidOpenTextDocument((d) => calculate(d)),
+    vscode.workspace.onDidSaveTextDocument((d) => calculate(d)),
     names,
+    calcProblems,
     vscode.commands.registerCommand('amlbridge.syncIds', syncIds),
     vscode.languages.registerRenameProvider({ language: 'amlt' }, renameProvider),
     vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, idFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
@@ -453,7 +502,7 @@ function register(context, h) {
       },
     })
   );
-  return { validate };
+  return { validate, calculate, inlayHints };
 }
 
 module.exports = { register };

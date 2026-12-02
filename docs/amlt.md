@@ -392,3 +392,105 @@ Only classes of the model itself are copied (also those in a library part file).
 installed libraries are referenced, as before. Inheritance between classes (a class whose
 RefBaseClassPath names another class) does not copy the parent's content yet.
 
+
+## Calculations (added 2026-12-02)
+
+An attribute's value can be a formula over other attributes, and a model can state
+requirements that the check verifies. Examples: [examples/calc](../examples/calc).
+
+```
+BeltConveyor Belt1 {
+  Length: double = 1200 unit "mm"
+  Speed: double = 0.3 unit "m/s"
+  TransitTime: double = Length / Speed unit "s"        // 4 s
+}
+Cell Cell1 {
+  Supply: double = 2 unit "kW"
+  TotalPower: double = sum(children.RatedPower) unit "kW"
+  require TotalPower <= Supply "power budget"
+}
+```
+
+### How it is stored in CAEX
+
+* The attribute keeps a plain `Value` with the result, so every AutomationML tool reads a
+  number. The formula is a **nested attribute of the attribute it computes**, named `Formula`
+  (`xs:string`), after the value. Tools that do not know it show an ordinary nested attribute.
+* A requirement is a CAEX `Constraint` of the attribute it is about, of the standard type
+  `UnknownType`, with the expression as its `Requirements` text and the name (or the
+  expression) as its `Name`. This is how the AutomationML best practice recommendation
+  "Constraints with regular expressions" (BPR 001, constraint `aml-RegExp`) stores its
+  patterns; `aml-RegExp` constraints are left alone.
+* CAEX's own constraints are checked too: `OrdinalScaledType` (RequiredMinValue,
+  RequiredMaxValue, RequiredValue) and `NominalScaledType` (allowed values).
+
+We found nothing in CAEX 3.0, the AutomationML base libraries or the application
+recommendations for formulas, so the name `Formula` is our proposal. `RefSemantic` or an
+attribute type from a small library would be alternatives if a standard place appears.
+
+### Round trip
+
+`amlbridge text` writes `Name = <formula>` when the stored value is exactly what the formula
+gives. When it is not (another tool changed an input and did not recalculate), the text keeps
+the stored value and shows the formula as a nested attribute
+(`TransitTime: double = 4 unit "s" { Formula = "Length / Speed" }`), and `amlbridge check`
+warns `stale-value`. Converting never changes a value by itself, so existing files still come
+back byte for byte. A nested attribute called `Formula` whose text is not an expression is
+an ordinary nested attribute.
+
+### Expressions
+
+Python-like: `+ - * / % ^` (also `**`), brackets, comparisons (chained: `0 <= x < 5`),
+`and`, `or`, `not`, `a if condition else b`, strings, `true`/`false`, and numbers with a unit
+(`300 "mm"`). A formula ends at the end of the line unless a bracket is open or the line ends
+with an operator.
+
+* **Names**: an attribute or child element of the element the formula is in, then of the
+  elements around it, inner to outer (like nested scopes in Python). `Motor.RatedPower`,
+  `"Station controller".Power` and `Belt1.Length` follow a path; nested attributes are
+  reached the same way (`Frame.x`).
+* `self`, `parent`, `children` (the elements directly inside), `descendants` (all of them).
+  A dotted name on a list gives the values of the elements that have it:
+  `children.RatedPower`.
+* Functions: `sum`, `count`, `min`, `max`, `avg`, `abs`, `sqrt`, `round(x[, decimals])`,
+  `floor`, `ceil`.
+
+### Units and types
+
+A value is worked out in SI units and written in the attribute's unit (`mm / (m/s)` gives
+seconds). Adding or comparing different kinds (a length and a speed), or a result that does
+not fit the attribute's unit, is an error. Prefixes (`mm`, `kW`, `µs`), derived units (`N`,
+`W`, `J`, `Pa`, `V`, `Hz`), `min`, `h`, `rpm`, `%`, `1/min`, `m/s2` and `kg*m^2` are
+understood; a symbol that is not known (`pcs`, `EUR`) is a unit of its own, so `pcs/h` works
+and adding pcs to seconds is still an error. `°C` is not converted to `K` (offset units are
+refused rather than guessed). An attribute written without type and unit (`V = L / T`) gets
+`xs:double` (or `xs:boolean`) and the unit of the result. An `int` attribute needs a whole
+number (`round(...)`).
+
+### Classes and instances
+
+A formula in a SystemUnitClass of the model is worked out for each instance with that
+instance's values, and the instance body does not repeat the results. Setting a calculated
+value on an instance (`TransitTime = 9`) is an error; an instance can give its own formula
+(`TransitTime = Length / Speed * 2`). In the class itself a formula has a value only if all
+inputs have one there; names outside the class are only known per instance. An instance can
+`require` something of a class attribute.
+
+### Requirements
+
+`require <condition> ["name"]` at element level is stored with the attribute the condition
+starts with (`require TotalPower <= Supply` goes to `TotalPower`); inside an attribute's
+block it is stored with that attribute. A requirement that does not hold is an error of
+`amlbridge check` with the values it compared; it does not stop `amlbridge xml`.
+
+### Commands and editor
+
+* `amlbridge calc FILE` lists every formula with its result (per instance for class formulas)
+  and every requirement with its outcome; `--json` is for editors.
+* `amlbridge xml` stops at the first formula that cannot be worked out (unit mismatch,
+  unknown name, circular formulas, syntax), with file, line and column. `amlbridge check`
+  reports all of them (`unit-mismatch`, `unknown-name`, `circular`, `calculated-value`,
+  `formula`, `requirement`, `constraint`, `stale-value`).
+* AML Workbench 0.0.8 runs `calc` while you type (setting `amlbridge.amlt.showResults`):
+  the result is shown after each formula, each instance shows the results of its class's
+  formulas on its line, requirements show whether they hold, and errors go to Problems.

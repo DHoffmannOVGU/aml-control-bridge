@@ -1,0 +1,25 @@
+// Feature 5: a formula in a class is worked out for each instance.
+// Each line only sets its own Length. TransitTime and TotalLoad come from the class and get a
+// value per instance; the instances do not repeat them.
+caex 3.0 file "05-class-instances.aml"
+
+from LineLib import units Station
+
+instances Plant {
+  Station Station1 { Length = 2 }
+  Station Station2 {
+    Length = 3
+    element Robot { Payload = 5 }
+  }
+}
+
+unitclasslib LineLib {
+  unitclass Station {
+    Length: double unit "m"
+    Speed: double = 0.5 unit "m/s"
+    TransitTime: double = Length / Speed unit "s"
+    TotalLoad: double = sum(children.Payload) unit "kg"
+    element Robot { Payload: double = 6 unit "kg" }
+    element Gripper { Payload: double = 1.5 unit "kg" }
+  }
+}

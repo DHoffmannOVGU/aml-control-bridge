@@ -16,7 +16,14 @@
     ],
     "description": "A new AutomationML file in text notation"
   },
-  "Element": { "prefix": "element", "body": ["element ${1:Name} {", "  $0", "}"] },
+  "Element": {
+    "prefix": "element",
+    "body": [
+      "element ${1:Name} {",
+      "  $0",
+      "}"
+    ]
+  },
   "Tag table": {
     "prefix": "tags",
     "body": [
@@ -26,10 +33,27 @@
     ],
     "description": "AR APC tag table (one ExternalInterface per row)"
   },
-  "Link": { "prefix": "link", "body": "link ${1:Source}.${2:Out} -> ${3:Target}.${4:In} \"${5:Link name}\"" },
+  "Link": {
+    "prefix": "link",
+    "body": "link ${1:Source}.${2:Out} -> ${3:Target}.${4:In} \"${5:Link name}\""
+  },
   "ST body": {
     "prefix": "body",
-    "body": ["Body = \"\"\"", "  $0", "  \"\"\" { Language = \"ST\" }"],
+    "body": [
+      "Body = \"\"\"",
+      "  $0",
+      "  \"\"\" { Language = \"ST\" }"
+    ],
     "description": "Component body in IEC 61131-3 Structured Text"
+  },
+  "Calculated attribute": {
+    "prefix": "calc",
+    "body": "${1:TransitTime}: double = ${2:Length / Speed} unit \"${3:s}\"",
+    "description": "An attribute whose value is worked out from a formula (stored as its Formula nested attribute)"
+  },
+  "Requirement": {
+    "prefix": "require",
+    "body": "require ${1:TotalPower <= Supply}${2: \"${3:power budget}\"}",
+    "description": "A requirement on an attribute (stored as a CAEX Constraint)"
   }
 }
