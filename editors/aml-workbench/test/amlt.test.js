@@ -44,7 +44,18 @@ if (!file) {
   assert.strictEqual(amlt.findByPath(tree, ['A'], ['S1'], true).name, 'S1');
   const r = amlt.refAt('  link A.P -> "B c".Q "L1"', 16);
   assert.strictEqual(r.text, '"B c".Q');
-  assert.deepStrictEqual(amlt.parseSyntaxErrors('x.amlt:4:15: error: link: no element ends with B'), [{ line: 3, col: 14, message: 'link: no element ends with B' }]);
+  assert.deepStrictEqual(amlt.parseSyntaxErrors('x.amlt:4:15: error: link: no element ends with B'), [{ file: 'x.amlt', line: 3, col: 14, message: 'link: no element ends with B' }]);
+  // multi-file models: part files, file links, refactoring targets, outline
+  const part = 'part of "../station.amlt"\nfrom apcRole import roles Device\n\ninstances P {\n  Device "S c" from "hw/c.amlt"\n  Motor M1 {\n    Sensor B1\n  }\n  interfaces : X [A] {\n    S1  "x"\n  }\n}\n';
+  assert.strictEqual(amlt.partOf(part), '../station.amlt');
+  assert.strictEqual(amlt.partOf(sample), null);
+  assert.deepStrictEqual(amlt.fileRefs(part).map((r) => [r.kind, r.file]), [['part', '../station.amlt'], ['body', 'hw/c.amlt']]);
+  assert.ok(amlt.isPartHead('  Device "S c" from "hw/c.amlt"') && !amlt.isPartHead('from DeviceLib import Motor'));
+  assert.ok(amlt.isContainerHead('  Motor M1 {') && !amlt.isContainerHead('  interface P : X {'));
+  const pt = amlt.outline(part);
+  assert.deepStrictEqual(pt[0].children.map((n) => [n.name, n.detail]), [['S c', 'Device → hw/c.amlt'], ['M1', 'Motor'], ['X table', '']]);
+  assert.deepStrictEqual(pt[0].children[1].children.map((n) => n.name), ['B1']);
+  assert.deepStrictEqual(amlt.parseSyntaxErrors('hw/c.amlt:3:4: error: boom'), [{ file: 'hw/c.amlt', line: 2, col: 3, message: 'boom' }]);
   // ID edits from "amlbridge ids ... --json" are whole-line replacements
   const before = 'instances P {\n  element Robot\n}\n\nids {\n  P/Robot = "1"\n}\n';
   const after = amlt.applyLineEdits(before, [

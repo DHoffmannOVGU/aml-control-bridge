@@ -138,6 +138,22 @@ class Change:
             Path(p).unlink()
 
 
+def head_at(parser: _Parser, file, src: str, offset: int):
+    """The container whose name is on the line of offset in file (for editors)."""
+    a = src.rfind("\n", 0, offset) + 1
+    b = src.find("\n", offset)
+    b = len(src) if b < 0 else b
+    f = None if _norm(file) == parser.fpath else _norm(file)
+    for e in parser.entries:
+        nf = getattr(e.node, "file", None)
+        if e.ifaces or (nf is None) != (f is None) or (f is not None and _norm(nf) != f):
+            continue
+        s0 = getattr(e.node, "name_span", (-1, -1))[0]
+        if a <= s0 <= b:
+            return e
+    return None
+
+
 def _find(parser: _Parser, path: str):
     from .ids import find_entry
 

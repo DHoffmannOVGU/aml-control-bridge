@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams, with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -116,6 +116,16 @@
       {
         "command": "amlbridge.syncIds",
         "title": "Sync element IDs (keep IDs of renamed or moved elements)",
+        "category": "AMLT"
+      },
+      {
+        "command": "amlbridge.moveToFile",
+        "title": "Move the body of this element to a file of its own",
+        "category": "AMLT"
+      },
+      {
+        "command": "amlbridge.inlineFile",
+        "title": "Write the body of this part file back into this file",
         "category": "AMLT"
       },
       {

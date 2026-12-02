@@ -7,6 +7,8 @@ const KINDS = {
   attributetypelib: 'Package', element: 'Object', unitclass: 'Class', roleclass: 'Class',
   interfaceclass: 'Interface', interface: 'Interface', interfaces: 'Array', link: 'Event',
 };
+const NOT_TYPES = new Set(['caex', 'file', 'using', 'from', 'import', 'part', 'of', 'ids', 'doc', 'version', 'role', 'supports',
+  'writer', 'recommendations', 'automationml', 'default', 'unit', 'true', 'false', 'id', 'none', 'as', 'roles', 'units']);
 const CONTAINERS = new Set(['instances', 'unitclasslib', 'roleclasslib', 'interfaceclasslib', 'attributetypelib',
   'element', 'unitclass', 'roleclass', 'interfaceclass']);
 
@@ -54,8 +56,39 @@ function outline(text) {
       if (stack.length === 0) stack.push(root);
       continue;
     }
-    if (t.kind !== 'ident' || !KINDS[t.v]) continue;
     const prev = toks[i - 1];
+    // typed keywords: 'Motor M1 { ... }', 'Sensor B1', 'Tag [DataType] { ... }' (an imported class as keyword)
+    if (t.kind === 'ident' && !KINDS[t.v] && !NOT_TYPES.has(t.v) && !top.table && toks[i + 1]
+        && (!prev || prev.v === '{' || prev.v === '}' || /\n/.test(text.slice(prev.end, t.start)))) {
+      const nt = toks[i + 1];
+      const after = toks[i + 2];
+      if (nt.v === '[') {
+        const node = { kw: 'interfaces', kind: 'Array', name: `${t.v} table`, detail: '', start: t.start, nameStart: t.start, children: [], table: true };
+        top.children.push(node);
+        pending = node;
+        continue;
+      }
+      if ((nt.kind === 'ident' || nt.kind === 'str') && (!after || ['{', '}', ':', '(', '='].includes(after.v)
+          || (after.kind === 'ident' && (after.v === 'from' || after.v === 'id')) || /\n/.test(text.slice(nt.end, after.start)))) {
+        if (after && after.v === '=') continue; // 'Name "x" = ...' is not a typed element
+        const node = { kw: 'element', kind: 'Object', name: unq(nt), detail: t.v, start: t.start, nameStart: nt.start, nameEnd: nt.end, end: nt.end, children: [] };
+        let k = i + 2;
+        while (toks[k] && !(toks[k].kind === 'ident' && toks[k].v === 'from') && toks[k].v !== '{' && toks[k].v !== '}' && !/\n/.test(text.slice(toks[k - 1].end, toks[k].start)) && k - i < 14) k++;
+        top.children.push(node);
+        if (toks[k] && toks[k].v === 'from' && toks[k + 1] && toks[k + 1].kind === 'str') {
+          node.detail = `${t.v} → ${unq(toks[k + 1])}`;
+          node.file = unq(toks[k + 1]);
+          node.end = toks[k + 1].end;
+          i = k + 1;
+          continue;
+        }
+        pending = after && after.v === '{' ? node : null;
+        if (pending) pending = node;
+        i = i + 1;
+        continue;
+      }
+    }
+    if (t.kind !== 'ident' || !KINDS[t.v]) continue;
     // a keyword only starts a statement after '{', '}', a value or at file start; good enough for the outline
     if (prev && prev.kind === 'punct' && ['.', '/', ':', '=', '(', '['].includes(prev.v)) continue;
     let node;
@@ -82,6 +115,18 @@ function outline(text) {
       let j = i + 2;
       if (toks[j] && toks[j].v === ':') { j++; while (toks[j] && (toks[j].kind === 'ident' || toks[j].kind === 'str' || toks[j].v === '/')) detail += unq(toks[j++]); }
       node = { kw: t.v, name: unq(nt), detail, start: t.start, nameStart: nt.start, nameEnd: nt.end, end: nt.end, children: [] };
+      // 'element X from "x.amlt"': the body lives in another file
+      let k = j;
+      while (toks[k] && !(toks[k].kind === 'ident' && toks[k].v === 'from') && toks[k].v !== '{' && toks[k].v !== '}' && k - j < 12) k++;
+      if (toks[k] && toks[k].v === 'from' && toks[k + 1] && toks[k + 1].kind === 'str') {
+        node.detail = `${detail ? detail + ' ' : ''}→ ${unq(toks[k + 1])}`;
+        node.file = unq(toks[k + 1]);
+        node.end = toks[k + 1].end;
+        i = k + 1;
+        node.kind = KINDS[node.kw];
+        top.children.push(node);
+        continue;
+      }
       pending = node;
       i = i + 1;
     }
@@ -169,14 +214,49 @@ function findById(text, id, tree) {
   return { start: node.nameStart, length: Math.max(1, (node.nameEnd || node.nameStart + 1) - node.nameStart) };
 }
 
-// file:line:col: error: message  (amlbridge xml --check)
+// file:line:col: error: message  (amlbridge xml --check). In a multi-file project the file
+// can be another file of the project than the one that was checked.
 function parseSyntaxErrors(stderr) {
   const out = [];
   for (const line of stderr.split(/\r?\n/)) {
-    const m = /:(\d+):(\d+): error: (.*)$/.exec(line);
-    if (m) out.push({ line: Number(m[1]) - 1, col: Number(m[2]) - 1, message: m[3] });
+    const m = /^(.*?):(\d+):(\d+): error: (.*)$/.exec(line);
+    if (m) out.push({ file: m[1], line: Number(m[2]) - 1, col: Number(m[3]) - 1, message: m[4] });
   }
   return out;
+}
+
+// ---- multi-file models
+// The 'part of "..."' target of a part file, else null.
+function partOf(text) {
+  const t = tokens(text);
+  return t.length >= 3 && t[0].v === 'part' && t[1].v === 'of' && t[2].kind === 'str' ? unq(t[2]) : null;
+}
+
+// File references: 'part of "x"' and 'X Name from "x.amlt"' (not the 'from Lib import' lines).
+function fileRefs(text) {
+  const t = tokens(text);
+  const out = [];
+  for (let i = 0; i + 1 < t.length; i++) {
+    if (t[i + 1].kind !== 'str') continue;
+    const prev = t[i - 1];
+    if (t[i].v === 'of' && prev && prev.v === 'part' && i === 1) out.push({ kind: 'part', file: unq(t[i + 1]), start: t[i + 1].start, end: t[i + 1].end });
+    else if (t[i].kind === 'ident' && t[i].v === 'from' && prev && (prev.kind !== 'punct' || prev.v === ')')) {
+      const f = unq(t[i + 1]);
+      if (/\.amlt$/i.test(f)) out.push({ kind: 'body', file: f, start: t[i + 1].start, end: t[i + 1].end });
+    }
+  }
+  return out;
+}
+
+// A line like 'Device "Station controller" from "hardware/controller.amlt"'
+function isPartHead(line) {
+  return /^\s*(?!from\b)\S.*\sfrom\s+"(?:[^"\\]|\\.)*\.amlt"\s*$/.test(line);
+}
+
+// A line that opens the body of a container: 'Motor M1 {', 'instances Plant {' (not interfaces, links, attributes)
+function isContainerHead(line) {
+  const m = /^\s*([A-Za-z_]\w*)\s+("(?:[^"\\]|\\.)*"|[A-Za-z_]\w*)[^=]*\{\s*$/.exec(line);
+  return !!m && !['interface', 'interfaces', 'link', 'role', 'supports', 'writer', 'recommendations', 'ids', 'doc', 'version'].includes(m[1]);
 }
 
 // The reference under the cursor in a link line, e.g. "IO tags".S1_Start
@@ -214,4 +294,4 @@ function typedRenameMessage(oldName, newName) {
     + 'by typing would swap IDs. Use Rename (F2), or the quick fix to keep the IDs with the elements.';
 }
 
-module.exports = { applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
+module.exports = { partOf, fileRefs, isPartHead, isContainerHead, applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };

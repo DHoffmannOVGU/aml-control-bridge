@@ -441,6 +441,68 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous=None,
     if (res.text != src or res.files) and not res.problems:
         _verify_same_ids(res.text, libraries, p, allowed=allowed, read=_reader(p, res.text, res.files))
     return res
+
+
+def _fingerprint(n) -> str:
+    """An element's content without its own name and without IDs, to recognise it."""
+    def walk(x, top):
+        attrs = [(k, v) for k, v in x.attrs if k != "ID" and not (top and k == "Name")
+                 and not k.startswith("RefPartnerSide")]
+        kids = [walk(c, False) for c in x.children if hasattr(c, "tag")]
+        return f"<{x.tag} {attrs} {x.text!r} {kids}>"
+    return walk(n, True)
+
+
+def compare(prev: _Parser, cur: _Parser):
+    """Finds table entries whose element was swapped with another by typing over names.
+
+    Returns (pairs, looks): pairs of IdLines that swapped names exactly, and (IdLine,
+    former key) for an entry whose element now has the unique former content of another."""
+    old = {}
+    for e in prev.entries:
+        old.setdefault(_key(e), []).append(e)
+    old_fp = {k: _fingerprint(v[0].node) for k, v in old.items() if len(v) == 1}
+    by_fp: dict = {}
+    for k, f in old_fp.items():
+        by_fp.setdefault(f, []).append(k)
+    lines = {(tuple(ln.segs), tuple(ln.ifaces)): ln for ln in cur.ids if ln.node is not None}
+    old_ids = {k: v[0].node.get("ID") for k, v in old.items() if len(v) == 1}
+    moved_to: dict = {}
+    for k, ln in lines.items():
+        if k not in old_fp or old_ids.get(k) != ln.value:
+            continue
+        f = _fingerprint(ln.node)
+        if f == old_fp[k]:
+            continue
+        same = by_fp.get(f, [])
+        if len(same) == 1 and same[0] != k:
+            moved_to[k] = same[0]
+    pairs, seen, looks = [], set(), []
+    for k, q in moved_to.items():
+        if k in seen:
+            continue
+        if moved_to.get(q) == k and q in lines:
+            pairs.append((lines[k], lines[q]))
+            seen |= {k, q}
+    for k, q in moved_to.items():
+        if k not in seen:
+            looks.append((lines[k], q))
+    return pairs, looks
+
+
+def _load_previous(previous, src, libraries, p: _Parser) -> _Parser:
+    """The project as it was: previous is the entry's earlier text, or {file: earlier text}."""
+    if isinstance(previous, str):
+        return _load(resolve_merge_conflicts(previous)[0], libraries, p.fpath, p.read)
+    from .project import Reader
+
+    over = dict(getattr(p.read, "overrides", {}))
+    over.update({str(_norm(k)): v for k, v in previous.items()})
+    old = over.get(str(p.fpath), src) if p.fpath is not None else src
+    return _load(resolve_merge_conflicts(old)[0], libraries, p.fpath, Reader(over) if p.fpath is not None else None)
+
+
+def _verify_same_ids(new_src, libraries, old_parser, all_ids=False, allowed=frozenset(), read=None):
     """Safety net: an edit made here never changes an ID that was in the text, and a
     rename (all_ids) changes no ID at all. Raises before anything is written."""
     new = _Parser(new_src, _libraries(libraries), path=old_parser.fpath, read=read or old_parser.read)

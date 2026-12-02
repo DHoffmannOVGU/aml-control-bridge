@@ -28,7 +28,7 @@ in is described in [docs/packs.md](docs/packs.md).
 |---|---|
 | `src/amlbridge`, `tests`, `docs` | Core Python package `amlbridge` (AMLT, typed check, standard libraries, pack loading, CLI). No dependencies. |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
-| `examples` | Example models shared by core and packs: `sorting-station` (AR APC station), `typed` (typed AMLT features) |
+| `examples` | Example models shared by core and packs: `sorting-station` (AR APC station), `split-station` (the same station as a model in six files), `typed` (typed AMLT features) |
 | `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml`, `.amlt`, outline, AML Canvas, pack API |
 | `editors/aml-control` | AML Control extension: the control pack in the editor (AR APC check, build plan, generators, FORTE test, Structured Text) |
 | `editors/aml-canvas` | AML Canvas 0.0.1 as a standalone extension (also built into AML Workbench) |
@@ -52,6 +52,8 @@ amlbridge text examples/sorting-station/station.aml -o station.amlt   # readable
 amlbridge xml station.amlt -o station.aml                              # back to CAEX XML, lossless
 amlbridge check examples/typed/01-typed-elements.amlt                  # strict type check
 amlbridge ids sync station.amlt                                        # keep IDs after renames and moves by hand
+amlbridge split station.amlt SortingStation/ControlApplication         # move a body into a file of its own
+amlbridge xml examples/split-station/control/application.amlt          # any file of a multi-file model
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
 pytest
