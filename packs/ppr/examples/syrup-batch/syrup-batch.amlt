@@ -1,0 +1,63 @@
+// Syrup batch plant: a process engineering example for the same flow semantics.
+//
+// Water, energy and the cleaning recipe have no Quantity and nobody makes them, so
+// they are unlimited. Sugar is enough for four batches. One vessel doses, mixes and
+// heats; after each filling the vessel is cleaned (Filling.Successor -> Clean.Predecessor),
+// and cleaning competes with the next batch for the vessel.
+caex 3.0 file "syrup-batch.aml"
+
+from AutomationMLBaseRoleClassLib import ProductStructure, ProcessStructure, ResourceStructure
+from AutomationMLInterfaceClassLib import PPRConnector
+from AutomationMLDMIRoleClassLib import Machine
+from OpenPPRProductRoleClassLib import Liquid, BulkMaterial, Batch, PackagingMaterial, PackagedUnit, ThermalEnergy, Recipe
+from OpenPPRProcessRoleClassLib import Dosing, Mixing, Heating, Filling, Cleaning
+from OpenPPRResourceRoleClassLib import ProcessCell, Worker
+
+instances SyrupPlant {
+  ProductStructure Materials {
+    Liquid Water
+    BulkMaterial Sugar          { Quantity: double = 4 }
+    ThermalEnergy Steam
+    Recipe CleaningRecipe
+    PackagingMaterial Bottles   { Quantity: double = 3 }
+    Batch DosedBatch
+    Batch MixedBatch
+    Batch HotSyrup
+    PackagedUnit BottledSyrup
+  }
+
+  ProcessStructure Steps {
+    Dosing Dose      { Duration: double = 6 unit "s"   SetpointQuantity: double = 500 unit "kg" }
+    Mixing Mix       { Duration: double = 10 unit "s"  Speed: double = 120 unit "1/min" }
+    Heating Heat     { Duration: double = 8 unit "s"   TargetTemperature: double = 85 unit "°C" }
+    Filling Fill     { Duration: double = 12 unit "s" }
+    Cleaning Clean   { Duration: double = 5 unit "s" }
+  }
+
+  ResourceStructure Plant {
+    ProcessCell Vessel
+    Machine Filler { PPRConnector PPRConnector }
+    Worker Operator
+  }
+
+  link Water.PPRConnector      -> Dose.Inputs   "water into dosing"
+  link Sugar.PPRConnector      -> Dose.Inputs   "sugar into dosing"
+  link Dose.Outputs            -> DosedBatch.PPRConnector "dosed batch"
+  link DosedBatch.PPRConnector -> Mix.Inputs    "batch into mixing"
+  link Mix.Outputs             -> MixedBatch.PPRConnector "mixed batch"
+  link MixedBatch.PPRConnector -> Heat.Inputs   "batch into heating"
+  link Steam.PPRConnector      -> Heat.Inputs   "steam into heating"
+  link Heat.Outputs            -> HotSyrup.PPRConnector "hot syrup"
+  link HotSyrup.PPRConnector   -> Fill.Inputs   "syrup into filling"
+  link Bottles.PPRConnector    -> Fill.Inputs   "bottles into filling"
+  link Fill.Outputs            -> BottledSyrup.PPRConnector "bottled syrup"
+  link CleaningRecipe.PPRConnector -> Clean.Inputs "recipe for cleaning"
+  link Fill.Successor          -> Clean.Predecessor "clean after filling"
+
+  link Dose.Resources  -> Vessel.PPRConnector   "dosing in the vessel"
+  link Mix.Resources   -> Vessel.PPRConnector   "mixing in the vessel"
+  link Heat.Resources  -> Vessel.PPRConnector   "heating in the vessel"
+  link Clean.Resources -> Vessel.PPRConnector   "cleaning the vessel"
+  link Fill.Resources  -> Filler.PPRConnector   "filling on the filler"
+  link Clean.Resources -> Operator.PPRConnector "operator cleans"
+}

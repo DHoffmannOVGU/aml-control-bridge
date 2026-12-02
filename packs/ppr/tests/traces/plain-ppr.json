@@ -1,0 +1,421 @@
+{
+ "net": {
+  "format": "amlbridge-ppr-flow",
+  "version": "0.1",
+  "model": "05-product-process-resource.amlt",
+  "places": [
+   {
+    "id": "20bf87f1-2b4c-5a34-a43f-dc0acd6501a4",
+    "name": "MetalPart",
+    "path": "SortingPPR/Products/MetalPart",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Product",
+    "roles": [
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": null,
+    "producedBy": [],
+    "consumedBy": [
+     "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+     "7ae05302-a059-590b-8a2d-a4246703e914"
+    ]
+   },
+   {
+    "id": "fa3cfd93-dc40-5665-bc5a-2d5c3818d105",
+    "name": "PlasticPart",
+    "path": "SortingPPR/Products/PlasticPart",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Product",
+    "roles": [
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": null,
+    "producedBy": [],
+    "consumedBy": [
+     "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+    ]
+   }
+  ],
+  "processes": [
+   {
+    "id": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "name": "Transport",
+    "path": "SortingPPR/Processes/Transport",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Process",
+    "roles": [
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 1.0,
+    "inputs": [
+     "20bf87f1-2b4c-5a34-a43f-dc0acd6501a4",
+     "fa3cfd93-dc40-5665-bc5a-2d5c3818d105"
+    ],
+    "outputs": [],
+    "resources": [
+     "7a55fdde-9e3c-541b-ac4e-5755f21bda11"
+    ],
+    "after": []
+   },
+   {
+    "id": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "name": "SortOut",
+    "path": "SortingPPR/Processes/SortOut",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Process",
+    "roles": [
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 1.0,
+    "inputs": [
+     "20bf87f1-2b4c-5a34-a43f-dc0acd6501a4"
+    ],
+    "outputs": [],
+    "resources": [
+     "b773404c-5210-5885-bd2e-42947b9c330f"
+    ],
+    "after": []
+   }
+  ],
+  "resources": [
+   {
+    "id": "7a55fdde-9e3c-541b-ac4e-5755f21bda11",
+    "name": "Conveyor",
+    "path": "SortingPPR/Resources/Conveyor",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource",
+    "roles": [
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "b773404c-5210-5885-bd2e-42947b9c330f",
+    "name": "Pusher",
+    "path": "SortingPPR/Resources/Pusher",
+    "role": "AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource",
+    "roles": [
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   }
+  ],
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "code": "ppr-duration",
+    "message": "process 'Transport' has no Duration; the simulation uses 1 s",
+    "sourceId": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "severity": "warning",
+    "code": "ppr-duration",
+    "message": "process 'SortOut' has no Duration; the simulation uses 1 s",
+    "sourceId": "7ae05302-a059-590b-8a2d-a4246703e914"
+   }
+  ]
+ },
+ "until": 12,
+ "result": {
+  "outcome": "time-limit",
+  "time": 12,
+  "events": [
+   {
+    "t": 0.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 1.0
+   },
+   {
+    "t": 0.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 1.0
+   },
+   {
+    "t": 1.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 1.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 2.0
+   },
+   {
+    "t": 1.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 1.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 2.0
+   },
+   {
+    "t": 2.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 2.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 3.0
+   },
+   {
+    "t": 2.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 2.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 3.0
+   },
+   {
+    "t": 3.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 3.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 4.0
+   },
+   {
+    "t": 3.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 3.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 4.0
+   },
+   {
+    "t": 4.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 4.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 5.0
+   },
+   {
+    "t": 4.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 4.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 5.0
+   },
+   {
+    "t": 5.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 5.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 6.0
+   },
+   {
+    "t": 5.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 5.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 6.0
+   },
+   {
+    "t": 6.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 6.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 7.0
+   },
+   {
+    "t": 6.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 6.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 7.0
+   },
+   {
+    "t": 7.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 7.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 8.0
+   },
+   {
+    "t": 7.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 7.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 8.0
+   },
+   {
+    "t": 8.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 8.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 9.0
+   },
+   {
+    "t": 8.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 8.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 9.0
+   },
+   {
+    "t": 9.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 9.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 10.0
+   },
+   {
+    "t": 9.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 9.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 10.0
+   },
+   {
+    "t": 10.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 10.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 11.0
+   },
+   {
+    "t": 10.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 10.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 11.0
+   },
+   {
+    "t": 11.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 11.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 12.0
+   },
+   {
+    "t": 11.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 11.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 12.0
+   },
+   {
+    "t": 12.0,
+    "type": "finish",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987"
+   },
+   {
+    "t": 12.0,
+    "type": "start",
+    "process": "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987",
+    "end": 13.0
+   },
+   {
+    "t": 12.0,
+    "type": "finish",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914"
+   },
+   {
+    "t": 12.0,
+    "type": "start",
+    "process": "7ae05302-a059-590b-8a2d-a4246703e914",
+    "end": 13.0
+   }
+  ],
+  "runs": {
+   "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987": 12,
+   "7ae05302-a059-590b-8a2d-a4246703e914": 12
+  },
+  "final": {
+   "20bf87f1-2b4c-5a34-a43f-dc0acd6501a4": null,
+   "fa3cfd93-dc40-5665-bc5a-2d5c3818d105": null
+  },
+  "utilisation": {
+   "7a55fdde-9e3c-541b-ac4e-5755f21bda11": 1.0,
+   "b773404c-5210-5885-bd2e-42947b9c330f": 1.0
+  },
+  "processBusy": {
+   "c4ee2d48-4c51-53b4-980c-f5f3d6bc4987": 1.0,
+   "7ae05302-a059-590b-8a2d-a4246703e914": 1.0
+  },
+  "waiting": {}
+ }
+}

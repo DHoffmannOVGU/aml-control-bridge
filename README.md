@@ -7,10 +7,10 @@ editors for text and diagrams, and **domain packs** on top that bring one engine
 discipline each.
 
 ```
-                    ┌──────────── domain packs ─────────────┐
-                    │ control (AR APC -> 4diac, PLCopen XML, │   later: PPR, electrical, ...
-                    │ truST)                                 │
-                    └───────────────────┬────────────────────┘
+        ┌───────────────────────── domain packs ──────────────────────────┐
+        │ control (AR APC -> 4diac,   │ ppr (OpenPPR library, flow        │   later: electrical, ...
+        │ PLCopen XML, truST)         │ simulation, Behaviour view)       │
+        └───────────────────────────────┬─────────────────────────────────┘
                                         │ commands, libraries, editor features
 ┌───────────────────────────────────────┴───────────────────────────────────────┐
 │ core: AMLT text notation · typed check · standard libraries · CAEX round trip │
@@ -19,8 +19,10 @@ discipline each.
 ```
 
 The core knows nothing about any one discipline. Control with AR APC is the first pack and
-the flagship demo: write the plant, press a button, the controller runs. How a pack plugs
-in is described in [docs/packs.md](docs/packs.md).
+the flagship demo: write the plant, press a button, the controller runs. The PPR pack is the
+second: product / process / resource models typed with the OpenPPR library of AML Atelier,
+and a Behaviour view that simulates the flow they describe. How a pack plugs in is
+described in [docs/packs.md](docs/packs.md).
 
 ## Repository layout
 
@@ -28,17 +30,19 @@ in is described in [docs/packs.md](docs/packs.md).
 |---|---|
 | `src/amlbridge`, `tests`, `docs` | Core Python package `amlbridge` (AMLT, typed check, standard libraries, pack loading, CLI). No dependencies. |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
+| `packs/ppr` | PPR pack `amlbridge-ppr`: OpenPPR library, flow net, flow simulation (`amlbridge flow`), standalone Behaviour view page. See [packs/ppr/README.md](packs/ppr/README.md) |
 | `examples` | Example models shared by core and packs: `sorting-station` (AR APC station), `typed` (typed AMLT features) |
 | `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml`, `.amlt`, outline, AML Canvas, pack API |
 | `editors/aml-control` | AML Control extension: the control pack in the editor (AR APC check, build plan, generators, FORTE test, Structured Text) |
+| `editors/aml-ppr` | AML PPR extension: the PPR pack in the editor (Behaviour view, PPR check) |
 | `editors/aml-canvas` | AML Canvas 0.0.1 as a standalone extension (also built into AML Workbench) |
-| `editors/theia-app` | AML Workbench app: branded Eclipse Theia shell bundling the core extension and the control pack |
+| `editors/theia-app` | AML Workbench app: branded Eclipse Theia shell bundling the core extension and the control and PPR packs |
 
 All names (amlbridge, AML Workbench, AML Control, AMLT, AML Canvas) and artwork are
 placeholders. Using the AutomationML name or logo needs permission from AutomationML e.V.
 
 CI: `.github/workflows/ci.yml` runs the core tests with no pack installed, then the core and
-control pack tests, the FORTE runtime test and the editor extension tests on every push.
+pack tests, the FORTE runtime test and the editor extension tests on every push.
 `.github/workflows/desktop.yml` builds the desktop app for Windows, macOS and Linux.
 
 ## Quick start
@@ -47,17 +51,20 @@ control pack tests, the FORTE runtime test and the editor extension tests on eve
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"                  # the core
 pip install -e packs/control             # the control pack (optional)
+pip install -e packs/ppr                 # the PPR pack (optional)
 
 amlbridge text examples/sorting-station/station.aml -o station.amlt   # readable text
 amlbridge xml station.amlt -o station.aml                              # back to CAEX XML, lossless
 amlbridge check examples/typed/01-typed-elements.amlt                  # strict type check
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
+amlbridge flow run packs/ppr/examples/assembly-cell/assembly-cell.amlt # simulate a PPR model
 pytest
 ```
 
 AMLT is described in [docs/amlt.md](docs/amlt.md). The control pack's commands
-(`validate`, `plan`, `generate`) are in [packs/control/README.md](packs/control/README.md).
+(`validate`, `plan`, `generate`) are in [packs/control/README.md](packs/control/README.md), the PPR
+pack's (`flow check`, `flow net`, `flow run`) in [packs/ppr/README.md](packs/ppr/README.md).
 
 ## Open decisions
 

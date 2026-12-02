@@ -1,0 +1,858 @@
+{
+ "net": {
+  "format": "amlbridge-ppr-flow",
+  "version": "0.1",
+  "model": "assembly-cell.amlt",
+  "places": [
+   {
+    "id": "4d21bde0-4f40-5284-b914-9841964c5795",
+    "name": "Housing",
+    "path": "AssemblyCell/Products/Housing",
+    "role": "OpenPPRProductRoleClassLib/Product/Workpiece",
+    "roles": [
+     "Workpiece",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 6,
+    "producedBy": [],
+    "consumedBy": [
+     "458daf31-da05-5e88-929a-54460b7cfe5c"
+    ]
+   },
+   {
+    "id": "d5d7ea94-d9b4-5143-b8de-eeed0e1c7d65",
+    "name": "Shaft",
+    "path": "AssemblyCell/Products/Shaft",
+    "role": "OpenPPRProductRoleClassLib/Product/Part",
+    "roles": [
+     "Part",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 6,
+    "producedBy": [],
+    "consumedBy": [
+     "22f1f7be-0558-5863-b78a-44a8eb224c98"
+    ]
+   },
+   {
+    "id": "90478d15-2880-5f9a-856d-0e617ee6c8be",
+    "name": "Box",
+    "path": "AssemblyCell/Products/Box",
+    "role": "OpenPPRProductRoleClassLib/Product/PackagingMaterial",
+    "roles": [
+     "PackagingMaterial",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 6,
+    "producedBy": [],
+    "consumedBy": [
+     "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+    ]
+   },
+   {
+    "id": "26792495-7834-5a05-8c5a-3bcc79d93e06",
+    "name": "DrilledHousing",
+    "path": "AssemblyCell/Products/DrilledHousing",
+    "role": "OpenPPRProductRoleClassLib/Product/Workpiece",
+    "roles": [
+     "Workpiece",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "458daf31-da05-5e88-929a-54460b7cfe5c"
+    ],
+    "consumedBy": [
+     "f140cb0b-3140-541d-9511-7187484ec89c"
+    ]
+   },
+   {
+    "id": "a8269516-6b48-5c0f-9c09-eefcb30c91f6",
+    "name": "HousingAtRobot",
+    "path": "AssemblyCell/Products/HousingAtRobot",
+    "role": "OpenPPRProductRoleClassLib/Product/Workpiece",
+    "roles": [
+     "Workpiece",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "f140cb0b-3140-541d-9511-7187484ec89c"
+    ],
+    "consumedBy": [
+     "22f1f7be-0558-5863-b78a-44a8eb224c98"
+    ]
+   },
+   {
+    "id": "86eb6094-4474-588f-aec2-2830d4d84217",
+    "name": "ShaftInHousing",
+    "path": "AssemblyCell/Products/ShaftInHousing",
+    "role": "OpenPPRProductRoleClassLib/Product/Assembly",
+    "roles": [
+     "Assembly",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "22f1f7be-0558-5863-b78a-44a8eb224c98"
+    ],
+    "consumedBy": [
+     "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+    ]
+   },
+   {
+    "id": "306f59c3-bed5-5eae-b0fb-95f02d2f3c81",
+    "name": "GearUnit",
+    "path": "AssemblyCell/Products/GearUnit",
+    "role": "OpenPPRProductRoleClassLib/Product/Assembly",
+    "roles": [
+     "Assembly",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+    ],
+    "consumedBy": [
+     "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+    ]
+   },
+   {
+    "id": "a8704b9f-dc45-514c-be2f-85502fffd9b6",
+    "name": "TestedUnit",
+    "path": "AssemblyCell/Products/TestedUnit",
+    "role": "OpenPPRProductRoleClassLib/Product/FinishedProduct",
+    "roles": [
+     "FinishedProduct",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+    ],
+    "consumedBy": [
+     "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+    ]
+   },
+   {
+    "id": "05bc99dc-01fe-5174-a2fb-b5dba421f27a",
+    "name": "TestReport",
+    "path": "AssemblyCell/Products/TestReport",
+    "role": "OpenPPRProductRoleClassLib/Information/InspectionResult",
+    "roles": [
+     "InspectionResult",
+     "Information",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "information",
+    "initial": 0,
+    "producedBy": [
+     "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+    ],
+    "consumedBy": []
+   },
+   {
+    "id": "39fcac60-8e81-5227-9b23-b4912be20e34",
+    "name": "Shipment",
+    "path": "AssemblyCell/Products/Shipment",
+    "role": "OpenPPRProductRoleClassLib/Product/PackagedUnit",
+    "roles": [
+     "PackagedUnit",
+     "Product",
+     "Product",
+     "AutomationMLBaseRole"
+    ],
+    "family": "product",
+    "initial": 0,
+    "producedBy": [
+     "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+    ],
+    "consumedBy": []
+   }
+  ],
+  "processes": [
+   {
+    "id": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "name": "Pack",
+    "path": "AssemblyCell/Processes/Pack",
+    "role": "OpenPPRProcessRoleClassLib/Process/Packaging/Packing",
+    "roles": [
+     "Packing",
+     "Packaging",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 3.0,
+    "inputs": [
+     "a8704b9f-dc45-514c-be2f-85502fffd9b6",
+     "90478d15-2880-5f9a-856d-0e617ee6c8be"
+    ],
+    "outputs": [
+     "39fcac60-8e81-5227-9b23-b4912be20e34"
+    ],
+    "resources": [
+     "8f8ea7bd-60c5-507e-a027-c4b1157926c5"
+    ],
+    "after": []
+   },
+   {
+    "id": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "name": "Test",
+    "path": "AssemblyCell/Processes/Test",
+    "role": "OpenPPRProcessRoleClassLib/Process/Testing/FunctionTesting",
+    "roles": [
+     "FunctionTesting",
+     "Testing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 2.5,
+    "inputs": [
+     "306f59c3-bed5-5eae-b0fb-95f02d2f3c81"
+    ],
+    "outputs": [
+     "a8704b9f-dc45-514c-be2f-85502fffd9b6",
+     "05bc99dc-01fe-5174-a2fb-b5dba421f27a"
+    ],
+    "resources": [
+     "20f66e6b-612a-5491-9f9e-3b7a31abfb3e"
+    ],
+    "after": []
+   },
+   {
+    "id": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "name": "ScrewCover",
+    "path": "AssemblyCell/Processes/ScrewCover",
+    "role": "OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Screwing",
+    "roles": [
+     "Screwing",
+     "Joining",
+     "Manufacturing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 5.0,
+    "inputs": [
+     "86eb6094-4474-588f-aec2-2830d4d84217"
+    ],
+    "outputs": [
+     "306f59c3-bed5-5eae-b0fb-95f02d2f3c81"
+    ],
+    "resources": [
+     "8f8ea7bd-60c5-507e-a027-c4b1157926c5"
+    ],
+    "after": []
+   },
+   {
+    "id": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "name": "InsertShaft",
+    "path": "AssemblyCell/Processes/InsertShaft",
+    "role": "OpenPPRProcessRoleClassLib/Process/Manufacturing/Joining/Inserting",
+    "roles": [
+     "Inserting",
+     "Joining",
+     "Manufacturing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 3.0,
+    "inputs": [
+     "a8269516-6b48-5c0f-9c09-eefcb30c91f6",
+     "d5d7ea94-d9b4-5143-b8de-eeed0e1c7d65"
+    ],
+    "outputs": [
+     "86eb6094-4474-588f-aec2-2830d4d84217"
+    ],
+    "resources": [
+     "385e938d-9ded-5168-baaf-cc28f8dc73a0"
+    ],
+    "after": []
+   },
+   {
+    "id": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "name": "Transfer",
+    "path": "AssemblyCell/Processes/Transfer",
+    "role": "OpenPPRProcessRoleClassLib/Process/Logistics/Conveying",
+    "roles": [
+     "Conveying",
+     "Logistics",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 2.0,
+    "inputs": [
+     "26792495-7834-5a05-8c5a-3bcc79d93e06"
+    ],
+    "outputs": [
+     "a8269516-6b48-5c0f-9c09-eefcb30c91f6"
+    ],
+    "resources": [
+     "db897b1e-4153-5175-aeef-5ea66807da3e"
+    ],
+    "after": []
+   },
+   {
+    "id": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "name": "Drill",
+    "path": "AssemblyCell/Processes/Drill",
+    "role": "OpenPPRProcessRoleClassLib/Process/Manufacturing/Separating/Drilling",
+    "roles": [
+     "Drilling",
+     "Separating",
+     "Manufacturing",
+     "Process",
+     "Process",
+     "AutomationMLBaseRole"
+    ],
+    "duration": 4.0,
+    "inputs": [
+     "4d21bde0-4f40-5284-b914-9841964c5795"
+    ],
+    "outputs": [
+     "26792495-7834-5a05-8c5a-3bcc79d93e06"
+    ],
+    "resources": [
+     "65827b2b-0f07-5f05-aa97-45638a63d74b"
+    ],
+    "after": []
+   }
+  ],
+  "resources": [
+   {
+    "id": "65827b2b-0f07-5f05-aa97-45638a63d74b",
+    "name": "DrillingMachine",
+    "path": "AssemblyCell/Equipment/DrillingMachine",
+    "role": "AutomationMLDMIRoleClassLib/DiscManufacturingEquipment/Machine",
+    "roles": [
+     "Machine",
+     "DiscManufacturingEquipment",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "db897b1e-4153-5175-aeef-5ea66807da3e",
+    "name": "Belt",
+    "path": "AssemblyCell/Equipment/Belt",
+    "role": "AutomationMLExtendedRoleClassLib/Conveyor/BeltConveyor",
+    "roles": [
+     "BeltConveyor",
+     "Conveyor",
+     "Transport",
+     "DiscManufacturingEquipment",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "385e938d-9ded-5168-baaf-cc28f8dc73a0",
+    "name": "AssemblyRobot",
+    "path": "AssemblyCell/Equipment/AssemblyRobot",
+    "role": "AutomationMLDMIRoleClassLib/DiscManufacturingEquipment/Robot",
+    "roles": [
+     "Robot",
+     "DiscManufacturingEquipment",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "20f66e6b-612a-5491-9f9e-3b7a31abfb3e",
+    "name": "TestStand",
+    "path": "AssemblyCell/Equipment/TestStand",
+    "role": "AutomationMLExtendedRoleClassLib/MeasuringEquipment",
+    "roles": [
+     "MeasuringEquipment",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   },
+   {
+    "id": "8f8ea7bd-60c5-507e-a027-c4b1157926c5",
+    "name": "Operator",
+    "path": "AssemblyCell/Equipment/Operator",
+    "role": "OpenPPRResourceRoleClassLib/Worker",
+    "roles": [
+     "Worker",
+     "Resource",
+     "AutomationMLBaseRole"
+    ],
+    "capacity": 1
+   }
+  ],
+  "diagnostics": []
+ },
+ "until": 3600,
+ "result": {
+  "outcome": "complete",
+  "time": 57.0,
+  "events": [
+   {
+    "t": 0.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 4.0
+   },
+   {
+    "t": 4.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 4.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 6.0
+   },
+   {
+    "t": 4.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 8.0
+   },
+   {
+    "t": 6.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 6.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 9.0
+   },
+   {
+    "t": 8.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 8.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 10.0
+   },
+   {
+    "t": 8.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 12.0
+   },
+   {
+    "t": 9.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 9.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 14.0
+   },
+   {
+    "t": 10.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 10.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 13.0
+   },
+   {
+    "t": 12.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 12.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 14.0
+   },
+   {
+    "t": 12.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 16.0
+   },
+   {
+    "t": 13.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 14.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 14.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 16.5
+   },
+   {
+    "t": 14.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 19.0
+   },
+   {
+    "t": 14.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 14.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 17.0
+   },
+   {
+    "t": 16.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 16.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 18.0
+   },
+   {
+    "t": 16.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 20.0
+   },
+   {
+    "t": 16.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 17.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 18.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 18.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 21.0
+   },
+   {
+    "t": 19.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 19.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 22.0
+   },
+   {
+    "t": 19.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 21.5
+   },
+   {
+    "t": 20.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 20.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 22.0
+   },
+   {
+    "t": 20.0,
+    "type": "start",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c",
+    "end": 24.0
+   },
+   {
+    "t": 21.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 21.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 22.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   },
+   {
+    "t": 22.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 25.0
+   },
+   {
+    "t": 22.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 22.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 25.0
+   },
+   {
+    "t": 24.0,
+    "type": "finish",
+    "process": "458daf31-da05-5e88-929a-54460b7cfe5c"
+   },
+   {
+    "t": 24.0,
+    "type": "start",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c",
+    "end": 26.0
+   },
+   {
+    "t": 25.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   },
+   {
+    "t": 25.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 30.0
+   },
+   {
+    "t": 25.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 26.0,
+    "type": "finish",
+    "process": "f140cb0b-3140-541d-9511-7187484ec89c"
+   },
+   {
+    "t": 26.0,
+    "type": "start",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98",
+    "end": 29.0
+   },
+   {
+    "t": 29.0,
+    "type": "finish",
+    "process": "22f1f7be-0558-5863-b78a-44a8eb224c98"
+   },
+   {
+    "t": 30.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 30.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 32.5
+   },
+   {
+    "t": 30.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 35.0
+   },
+   {
+    "t": 32.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 35.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 35.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 38.0
+   },
+   {
+    "t": 35.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 37.5
+   },
+   {
+    "t": 37.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 38.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   },
+   {
+    "t": 38.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 41.0
+   },
+   {
+    "t": 41.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   },
+   {
+    "t": 41.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 46.0
+   },
+   {
+    "t": 46.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 46.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 48.5
+   },
+   {
+    "t": 46.0,
+    "type": "start",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace",
+    "end": 51.0
+   },
+   {
+    "t": 48.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 51.0,
+    "type": "finish",
+    "process": "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace"
+   },
+   {
+    "t": 51.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 54.0
+   },
+   {
+    "t": 51.0,
+    "type": "start",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768",
+    "end": 53.5
+   },
+   {
+    "t": 53.5,
+    "type": "finish",
+    "process": "dd1241f5-ac54-5c4c-af58-0a53ff4b1768"
+   },
+   {
+    "t": 54.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   },
+   {
+    "t": 54.0,
+    "type": "start",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c",
+    "end": 57.0
+   },
+   {
+    "t": 57.0,
+    "type": "finish",
+    "process": "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c"
+   }
+  ],
+  "runs": {
+   "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c": 6,
+   "dd1241f5-ac54-5c4c-af58-0a53ff4b1768": 6,
+   "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace": 6,
+   "22f1f7be-0558-5863-b78a-44a8eb224c98": 6,
+   "f140cb0b-3140-541d-9511-7187484ec89c": 6,
+   "458daf31-da05-5e88-929a-54460b7cfe5c": 6
+  },
+  "final": {
+   "4d21bde0-4f40-5284-b914-9841964c5795": 0,
+   "d5d7ea94-d9b4-5143-b8de-eeed0e1c7d65": 0,
+   "90478d15-2880-5f9a-856d-0e617ee6c8be": 0,
+   "26792495-7834-5a05-8c5a-3bcc79d93e06": 0,
+   "a8269516-6b48-5c0f-9c09-eefcb30c91f6": 0,
+   "86eb6094-4474-588f-aec2-2830d4d84217": 0,
+   "306f59c3-bed5-5eae-b0fb-95f02d2f3c81": 0,
+   "a8704b9f-dc45-514c-be2f-85502fffd9b6": 0,
+   "05bc99dc-01fe-5174-a2fb-b5dba421f27a": 6,
+   "39fcac60-8e81-5227-9b23-b4912be20e34": 6
+  },
+  "utilisation": {
+   "65827b2b-0f07-5f05-aa97-45638a63d74b": 0.4211,
+   "db897b1e-4153-5175-aeef-5ea66807da3e": 0.2105,
+   "385e938d-9ded-5168-baaf-cc28f8dc73a0": 0.3158,
+   "20f66e6b-612a-5491-9f9e-3b7a31abfb3e": 0.2632,
+   "8f8ea7bd-60c5-507e-a027-c4b1157926c5": 0.8421
+  },
+  "processBusy": {
+   "59922bb7-b96b-52b4-a4e4-d908f8dc7f9c": 0.3158,
+   "dd1241f5-ac54-5c4c-af58-0a53ff4b1768": 0.2632,
+   "71c0e9dc-9535-5f49-b5d1-3a7ebe08dace": 0.5263,
+   "22f1f7be-0558-5863-b78a-44a8eb224c98": 0.3158,
+   "f140cb0b-3140-541d-9511-7187484ec89c": 0.2105,
+   "458daf31-da05-5e88-929a-54460b7cfe5c": 0.4211
+  },
+  "waiting": {}
+ }
+}

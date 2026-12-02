@@ -8,6 +8,7 @@ and **packs** that each bring one discipline. Control with AR APC is the first p
 |---|---|---|
 | Core | `amlbridge` (`src/amlbridge`): AMLT text notation, typed check, standard libraries, CAEX round trip, diagnostics, pack loading, `amlbridge` command | `editors/aml-workbench`: `.aml` and `.amlt` languages, outline, AMLT features, AML Canvas, validation pipeline, pack API |
 | Control pack | `amlbridge-control` (`packs/control`): AR APC reader, build plan, 4diac, PLCopen XML and truST generators, FORTE client | `editors/aml-control`: AR APC check, build plan, generators, FORTE test, Structured Text |
+| PPR pack | `amlbridge-ppr` (`packs/ppr`): OpenPPR library, flow net, flow simulation (`amlbridge flow`) | `editors/aml-ppr`: Behaviour view, PPR check |
 
 Rule: **the core never imports a pack** (a test enforces it on the Python side). Packs import
 the core. The core works with no pack installed; CI runs it that way first.
@@ -48,7 +49,14 @@ format, also what the editor parses), `amlbridge.amlt` (text, XML, libraries, ch
 `amlbridge.packs`.
 
 `amlbridge packs` lists what is installed. Installing is `pip install`: in this repository
-`pip install -e ".[dev]" -e packs/control`.
+`pip install -e ".[dev]" -e packs/control -e packs/ppr`.
+
+The PPR pack was built from this description with no change to the core or the pack API,
+which is the test the split was meant to pass. Its pattern for a pack with a view: the
+Python side turns the model into a small published JSON intermediate (the *flow net*, like
+the control pack's build plan), and the editor side only reads that intermediate through
+`run()` and draws it. Two packs share one command line and one model can use the libraries
+of both.
 
 ## Editor: extension dependency and a small API
 
@@ -69,7 +77,7 @@ core.registerValidator({ name: 'control', args: (file) => ['validate', file] });
 
 Commands, menus, settings, snippets, languages (Structured Text) and walkthroughs are
 contributed in the pack's own `package.json`, so a VS Code user sees exactly the packs they
-installed. The Theia app bundles the core and the control pack
+installed. The Theia app bundles the core and both packs
 (`editors/theia-app/scripts/copy-plugins.cjs`).
 
 ## Not split yet
@@ -80,7 +88,10 @@ installed. The Theia app bundles the core and the control pack
 * **Structured Text inside AMLT.** The AMLT grammar embeds `iec-st` for ST blocks; the ST
   grammar itself comes from the control pack, so without it those blocks are plain text.
 * **`validate` as a core command.** Today `amlbridge validate` is the control pack's AR APC
-  check. Once a second pack exists, `validate` could become a core command that runs the
-  checks of every pack whose libraries a model uses, plus the typed check.
+  check and `amlbridge flow check` the PPR pack's. With two packs now, `validate` could
+  become a core command that runs the checks of every pack whose libraries a model uses,
+  plus the typed check.
+* **A broken pack's commands.** A pack that fails while adding its commands stops the
+  `amlbridge` command line; loading is already guarded, adding commands is not yet.
 * **Example station.** `examples/sorting-station` is an AR APC model but stays at the
   repository root because the core uses it to test the AMLT round trip.

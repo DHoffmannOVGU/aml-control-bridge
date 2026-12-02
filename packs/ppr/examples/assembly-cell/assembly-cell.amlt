@@ -1,0 +1,76 @@
+// Gear unit assembly cell, modelled with the OpenPPR library of AML Atelier.
+//
+// Products are typed with OpenPPR product roles, process steps with OpenPPR process
+// roles and the equipment with standard AutomationML resource roles. Each step links
+// its inputs, outputs and equipment through the interfaces its role class brings
+// (Inputs, Outputs, Resources). Quantity on a product that no step makes is the stock
+// at the start; Duration on a step is the time for one unit.
+//
+// `amlbridge flow run assembly-cell.amlt` simulates the flow; the AML PPR editor
+// extension shows it in the Behaviour view.
+caex 3.0 file "assembly-cell.aml"
+
+from AutomationMLBaseRoleClassLib import ProductStructure, ProcessStructure, ResourceStructure
+from AutomationMLInterfaceClassLib import PPRConnector
+from AutomationMLDMIRoleClassLib import Robot, Machine
+from AutomationMLExtendedRoleClassLib import BeltConveyor, MeasuringEquipment
+from OpenPPRProductRoleClassLib import Workpiece, Part, Assembly, FinishedProduct, PackagingMaterial, PackagedUnit, InspectionResult
+from OpenPPRProcessRoleClassLib import Drilling, Conveying, Inserting, Screwing, FunctionTesting, Packing
+from OpenPPRResourceRoleClassLib import Worker
+
+instances AssemblyCell {
+  ProductStructure Products {
+    Workpiece Housing          { Quantity: double = 6 }
+    Part Shaft                 { Quantity: double = 6 }
+    PackagingMaterial Box      { Quantity: double = 6 }
+    Workpiece DrilledHousing
+    Workpiece HousingAtRobot
+    Assembly ShaftInHousing
+    Assembly GearUnit
+    FinishedProduct TestedUnit
+    InspectionResult TestReport
+    PackagedUnit Shipment
+  }
+
+  ProcessStructure Processes {
+    Drilling Drill             { Duration: double = 4 unit "s"  HoleDiameter: double = 12 unit "mm" }
+    Conveying Transfer         { Duration: double = 2 unit "s"  Distance: double = 1.5 unit "m" }
+    Inserting InsertShaft      { Duration: double = 3 unit "s" }
+    Screwing ScrewCover        { Duration: double = 5 unit "s"  TighteningTorque: double = 8 unit "Nm" }
+    FunctionTesting Test       { Duration: double = 2.5 unit "s" }
+    Packing Pack               { Duration: double = 3 unit "s" }
+  }
+
+  ResourceStructure Equipment {
+    Machine DrillingMachine    { PPRConnector PPRConnector }
+    BeltConveyor Belt          { PPRConnector PPRConnector }
+    Robot AssemblyRobot        { PPRConnector PPRConnector }
+    MeasuringEquipment TestStand { PPRConnector PPRConnector }
+    Worker Operator
+  }
+
+  // What each step takes in and gives out.
+  link Housing.PPRConnector        -> Drill.Inputs "Housing into Drill"
+  link Drill.Outputs               -> DrilledHousing.PPRConnector "Drill gives DrilledHousing"
+  link DrilledHousing.PPRConnector -> Transfer.Inputs "DrilledHousing into Transfer"
+  link Transfer.Outputs            -> HousingAtRobot.PPRConnector "Transfer gives HousingAtRobot"
+  link HousingAtRobot.PPRConnector -> InsertShaft.Inputs "HousingAtRobot into InsertShaft"
+  link Shaft.PPRConnector          -> InsertShaft.Inputs "Shaft into InsertShaft"
+  link InsertShaft.Outputs         -> ShaftInHousing.PPRConnector "InsertShaft gives ShaftInHousing"
+  link ShaftInHousing.PPRConnector -> ScrewCover.Inputs "ShaftInHousing into ScrewCover"
+  link ScrewCover.Outputs          -> GearUnit.PPRConnector "ScrewCover gives GearUnit"
+  link GearUnit.PPRConnector       -> Test.Inputs "GearUnit into Test"
+  link Test.Outputs                -> TestedUnit.PPRConnector "Test gives TestedUnit"
+  link Test.Outputs                -> TestReport.PPRConnector "Test gives TestReport"
+  link TestedUnit.PPRConnector     -> Pack.Inputs "TestedUnit into Pack"
+  link Box.PPRConnector            -> Pack.Inputs "Box into Pack"
+  link Pack.Outputs                -> Shipment.PPRConnector "Pack gives Shipment"
+
+  // Which equipment carries out each step. The operator screws and packs.
+  link Drill.Resources       -> DrillingMachine.PPRConnector "Drill on DrillingMachine"
+  link Transfer.Resources    -> Belt.PPRConnector "Transfer on Belt"
+  link InsertShaft.Resources -> AssemblyRobot.PPRConnector "InsertShaft on AssemblyRobot"
+  link ScrewCover.Resources  -> Operator.PPRConnector "ScrewCover on Operator"
+  link Test.Resources        -> TestStand.PPRConnector "Test on TestStand"
+  link Pack.Resources        -> Operator.PPRConnector "Pack on Operator"
+}

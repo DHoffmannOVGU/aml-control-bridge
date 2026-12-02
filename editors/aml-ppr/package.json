@@ -1,0 +1,68 @@
+{
+  "name": "aml-ppr",
+  "displayName": "AML PPR (prototype)",
+  "description": "Product / process / resource pack for AML Workbench: the OpenPPR library of AML Atelier, PPR checks and a Behaviour view that simulates the flow a model describes.",
+  "version": "0.0.1",
+  "publisher": "amlbridge",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "AutomationML",
+    "PPR",
+    "product process resource",
+    "VDI 3682",
+    "simulation"
+  ],
+  "extensionDependencies": [
+    "amlbridge.aml-workbench"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:aml",
+    "onLanguage:amlt",
+    "workspaceContains:**/*.aml",
+    "workspaceContains:**/*.amlt"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "amlPpr.behaviour",
+        "title": "Open Behaviour view (simulate the PPR flow)",
+        "category": "AML",
+        "icon": "$(play-circle)"
+      },
+      {
+        "command": "amlPpr.simulate",
+        "title": "Simulate PPR flow (summary in the output)",
+        "category": "AML"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "amlPpr.behaviour",
+          "when": "editorLangId == aml || editorLangId == amlt",
+          "group": "navigation@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "amlPpr.behaviour",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@4"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/pack.test.js",
+    "package": "vsce package --no-dependencies"
+  }
+}
