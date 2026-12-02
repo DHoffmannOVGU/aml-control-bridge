@@ -3,10 +3,12 @@ const vscode = require('vscode');
 const path = require('path');
 const cp = require('child_process');
 const caex = require('./caex');
+const amltExt = require('./amlt-ext');
 
 let diagnostics;
 let status;
 let output;
+let amltFeatures;
 
 function cfg() {
   return vscode.workspace.getConfiguration('amlbridge');
@@ -37,8 +39,15 @@ const SEVERITY = {
 };
 
 async function validate(doc, { reveal = false } = {}) {
-  if (!doc || doc.languageId !== 'aml' || doc.uri.scheme !== 'file') return;
+  if (!doc || !['aml', 'amlt'].includes(doc.languageId) || doc.uri.scheme !== 'file') return;
   status.text = '$(sync~spin) AML';
+  if (doc.languageId === 'amlt') {
+    const r = await amltFeatures.validate(doc, { reveal });
+    status.text = r.errs ? `$(error) AML ${r.errs}` : '$(pass) AML';
+    status.tooltip = `amlbridge: ${r.summary}`;
+    if (reveal) vscode.window.showInformationMessage(`amlbridge: ${r.summary}`);
+    return;
+  }
   const file = doc.uri.fsPath;
   const res = await run(['validate', file], path.dirname(file));
   if (notFound(res)) { status.text = '$(warning) AML'; return; }
@@ -75,11 +84,11 @@ async function validate(doc, { reveal = false } = {}) {
 async function targetAml(uri) {
   if (uri && uri.fsPath) return uri;
   const ed = vscode.window.activeTextEditor;
-  if (ed && ed.document.languageId === 'aml') {
+  if (ed && ['aml', 'amlt'].includes(ed.document.languageId)) {
     await ed.document.save();
     return ed.document.uri;
   }
-  const picked = await vscode.window.showOpenDialog({ filters: { AutomationML: ['aml'] }, canSelectMany: false });
+  const picked = await vscode.window.showOpenDialog({ filters: { AutomationML: ['aml', 'amlt'] }, canSelectMany: false });
   return picked && picked[0];
 }
 
@@ -98,7 +107,7 @@ async function showPlan(uri) {
 async function generate(uri, target) {
   uri = await targetAml(uri);
   if (!uri) return;
-  const base = path.basename(uri.fsPath, '.aml');
+  const base = path.basename(uri.fsPath, path.extname(uri.fsPath));
   const outDir = path.join(path.dirname(uri.fsPath), 'out', `${base}-${target}`);
   const args = ['generate', '--target', target, uri.fsPath, '-o', outDir];
   if (target === '4diac') {
@@ -196,6 +205,7 @@ function activate(context) {
   status.text = '$(symbol-structure) AML';
   status.command = 'amlbridge.validate';
   status.show();
+  amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, SEVERITY, caex });
 
   context.subscriptions.push(
     diagnostics, output, status,

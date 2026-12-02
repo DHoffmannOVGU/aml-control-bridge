@@ -1,0 +1,193 @@
+{
+  "scopeName": "source.amlt",
+  "name": "AutomationML Text",
+  "patterns": [
+    {
+      "include": "#statement"
+    }
+  ],
+  "repository": {
+    "statement": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#textblock"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "match": "^\\s*(caex)\\b\\s*([0-9.]+)?\\s*(file)?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.amlt"
+            },
+            "2": {
+              "name": "constant.numeric.amlt"
+            },
+            "3": {
+              "name": "keyword.control.amlt"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(using)\\s+([A-Za-z_]\\w*)\\s+(as)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.amlt"
+            },
+            "2": {
+              "name": "entity.name.namespace.amlt"
+            },
+            "3": {
+              "name": "keyword.control.import.amlt"
+            },
+            "4": {
+              "name": "variable.other.alias.amlt"
+            }
+          }
+        },
+        {
+          "match": "\\b(instances|unitclasslib|roleclasslib|interfaceclasslib|attributetypelib)\\b\\s*([A-Za-z_]\\w*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.library.amlt"
+            },
+            "2": {
+              "name": "entity.name.type.amlt"
+            }
+          }
+        },
+        {
+          "match": "\\b(element|unitclass|roleclass|interfaceclass)\\b\\s*([A-Za-z_]\\w*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.amlt"
+            },
+            "2": {
+              "name": "entity.name.type.amlt"
+            }
+          }
+        },
+        {
+          "match": "\\b(interfaces?)\\b\\s*([A-Za-z_]\\w*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.interface.amlt"
+            },
+            "2": {
+              "name": "entity.name.function.amlt"
+            }
+          }
+        },
+        {
+          "match": "\\b(role|supports)\\b",
+          "name": "keyword.other.role.amlt"
+        },
+        {
+          "match": "\\b(link)\\b",
+          "name": "keyword.control.link.amlt"
+        },
+        {
+          "match": "->",
+          "name": "keyword.operator.link.amlt"
+        },
+        {
+          "match": "\\b(doc|version|automationml|writer|recommendations|ids|id|none|unit|default)\\b",
+          "name": "keyword.other.amlt"
+        },
+        {
+          "match": "(:)\\s*(untyped|string|int|integer|boolean|double|float|decimal|dateTime|date|time|duration|anyURI|long|short|byte|unsignedInt|unsignedShort|unsignedByte|unsignedLong)\\b",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.type.amlt"
+            },
+            "2": {
+              "name": "support.type.primitive.amlt"
+            }
+          }
+        },
+        {
+          "match": "<[A-Za-z_][\\w.:-]*>",
+          "name": "entity.name.tag.generic.amlt"
+        },
+        {
+          "match": "\\b(true|false)\\b",
+          "name": "constant.language.boolean.amlt"
+        },
+        {
+          "match": "(?<![\\w.])-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?\\b",
+          "name": "constant.numeric.amlt"
+        },
+        {
+          "match": "^\\s*(?!(?:interfaces?|element|instances|unitclass(?:lib)?|roleclass(?:lib)?|interfaceclass(?:lib)?|attributetypelib|role|supports|link|doc|version|using|caex|ids|writer|recommendations|automationml)\\b)([A-Za-z_]\\w*)\\s*(?=[:=]|\\{|$)",
+          "captures": {
+            "1": {
+              "name": "variable.other.property.amlt"
+            }
+          }
+        },
+        {
+          "match": "[A-Za-z_]\\w*(?=\\s*/)",
+          "name": "entity.name.namespace.path.amlt"
+        },
+        {
+          "match": "(?<=\\.)[A-Za-z_]\\w*",
+          "name": "entity.name.function.port.amlt"
+        },
+        {
+          "match": "[{}\\[\\]()]",
+          "name": "punctuation.section.amlt"
+        }
+      ]
+    },
+    "comment": {
+      "patterns": [
+        {
+          "begin": "//",
+          "end": "$",
+          "name": "comment.line.double-slash.amlt"
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.amlt"
+        }
+      ]
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.amlt",
+      "patterns": [
+        {
+          "match": "\\\\(u[0-9A-Fa-f]{4}|.)",
+          "name": "constant.character.escape.amlt"
+        }
+      ]
+    },
+    "textblock": {
+      "comment": "Multi-line values. Lines that look like IEC 61131-3 Structured Text are highlighted as ST.",
+      "begin": "\"\"\"\\s*$",
+      "end": "\"\"\"",
+      "contentName": "meta.embedded.block.iec-st",
+      "patterns": [
+        {
+          "include": "source.iec-st"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "string.quoted.triple.begin.amlt"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "string.quoted.triple.end.amlt"
+        }
+      }
+    }
+  }
+}

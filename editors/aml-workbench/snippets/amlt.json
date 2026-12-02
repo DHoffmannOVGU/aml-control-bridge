@@ -1,0 +1,35 @@
+{
+  "New AMLT file": {
+    "prefix": "caex",
+    "body": [
+      "caex 3.0 file \"${1:plant}.aml\" (xmlns = \"http://www.dke.de/CAEX\")",
+      "",
+      "using AutomationProjectConfigurationRoleClassLib      as apcRole",
+      "using AutomationProjectConfigurationInterfaceClassLib as apcIf",
+      "",
+      "instances \"APC Instance Hierarchy\" {",
+      "  element ${2:Station} {",
+      "    $0",
+      "  }",
+      "}",
+      ""
+    ],
+    "description": "A new AutomationML file in text notation"
+  },
+  "Element": { "prefix": "element", "body": ["element ${1:Name} {", "  $0", "}"] },
+  "Tag table": {
+    "prefix": "tags",
+    "body": [
+      "interfaces : apcIf/Tag [DataType, IoType, LogicalAddress, Comment] {",
+      "  ${1:S1_Start}  \"${2:Bool}\"  \"${3:Input}\"  ${4:0.0}  \"${5:Start push button}\"",
+      "}"
+    ],
+    "description": "AR APC tag table (one ExternalInterface per row)"
+  },
+  "Link": { "prefix": "link", "body": "link ${1:Source}.${2:Out} -> ${3:Target}.${4:In} \"${5:Link name}\"" },
+  "ST body": {
+    "prefix": "body",
+    "body": ["Body = \"\"\"", "  $0", "  \"\"\" { Language = \"ST\" }"],
+    "description": "Component body in IEC 61131-3 Structured Text"
+  }
+}
