@@ -25,3 +25,8 @@ The icon and colours are placeholders, deliberately not the AutomationML logo. U
 ## Develop
 
 `node test/outline.test.js` runs the scanner tests. `npx @vscode/vsce package --no-dependencies` builds the `.vsix`.
+
+## AMLT and AML Canvas (0.0.3, 0.0.4)
+
+- **AMLT** (`.amlt`): a readable text notation for CAEX that converts both ways without loss. Needs amlbridge with the `text` and `xml` commands (the amlt branch for now). See `amlt.md` in the project files.
+- **AML Canvas**: "Open in AML Canvas" on any `.aml` file shows signal wiring, hardware channels and sequences as diagrams. Each diagram edit is a small text edit on the open document.

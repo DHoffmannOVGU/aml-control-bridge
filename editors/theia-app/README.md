@@ -31,6 +31,8 @@ docker build -f editors/theia-app/Dockerfile -t aml-workbench .
 docker run -p 3000:3000 -v $PWD/projects:/workspace aml-workbench
 ```
 
+AML Canvas runs in a webview, which Theia serves from a subdomain (`<id>.webview.<host>` by default). The DNS name and TLS certificate must cover `*.webview.<your host>`, or set `THEIA_WEBVIEW_EXTERNAL_ENDPOINT` to another pattern. Locally, open `http://localhost:3000`, not `127.0.0.1`, or the canvas stays blank.
+
 Put it behind a reverse proxy with TLS and a login. A Theia server gives every visitor a terminal and file access on that container, so for a public site run one container per user (for example with Theia Cloud) rather than one shared server.
 
 ## Build the desktop app

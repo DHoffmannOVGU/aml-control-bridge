@@ -4,6 +4,7 @@ const path = require('path');
 const cp = require('child_process');
 const caex = require('./caex');
 const amltExt = require('./amlt-ext');
+const canvasExt = require('./canvas-ext');
 
 let diagnostics;
 let status;
@@ -206,6 +207,7 @@ function activate(context) {
   status.command = 'amlbridge.validate';
   status.show();
   amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, SEVERITY, caex });
+  canvasExt.register(context);
 
   context.subscriptions.push(
     diagnostics, output, status,

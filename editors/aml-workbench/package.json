@@ -1,83 +1,281 @@
 {
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
-  "description": "Edit AutomationML / AR APC baselines as CAEX XML or in the AMLT text notation, see amlbridge diagnostics inline, and generate 4diac and IEC 61131-3 projects.",
-  "version": "0.0.3",
+  "description": "Edit AutomationML / AR APC baselines as XML, as AMLT text or as diagrams, see amlbridge diagnostics inline, and generate 4diac and IEC 61131-3 projects.",
+  "version": "0.0.4",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Programming Languages", "Linters", "Other"],
-  "keywords": ["AutomationML", "CAEX", "IEC 61499", "IEC 61131-3", "4diac", "Structured Text"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other",
+    "Programming Languages",
+    "Visualization"
+  ],
+  "keywords": [
+    "AutomationML",
+    "CAEX",
+    "IEC 61499",
+    "IEC 61131-3",
+    "4diac",
+    "Structured Text"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:aml", "onLanguage:amlt", "workspaceContains:**/*.aml", "workspaceContains:**/*.amlt"],
+  "activationEvents": [
+    "onLanguage:aml",
+    "onLanguage:amlt",
+    "workspaceContains:**/*.aml",
+    "workspaceContains:**/*.amlt"
+  ],
   "contributes": {
     "languages": [
       {
         "id": "aml",
-        "aliases": ["AutomationML", "CAEX"],
-        "extensions": [".aml"],
+        "aliases": [
+          "AutomationML",
+          "CAEX"
+        ],
+        "extensions": [
+          ".aml"
+        ],
         "firstLine": "^<\\?xml.*\\?>\\s*<CAEXFile",
         "configuration": "./xml-language-configuration.json",
-        "icon": { "light": "./media/file-aml.svg", "dark": "./media/file-aml.svg" }
+        "icon": {
+          "light": "./media/file-aml.svg",
+          "dark": "./media/file-aml.svg"
+        }
       },
       {
         "id": "amlt",
-        "aliases": ["AutomationML Text", "AMLT"],
-        "extensions": [".amlt"],
+        "aliases": [
+          "AutomationML Text",
+          "AMLT"
+        ],
+        "extensions": [
+          ".amlt"
+        ],
         "configuration": "./amlt-language-configuration.json",
-        "icon": { "light": "./media/file-aml.svg", "dark": "./media/file-aml.svg" }
+        "icon": {
+          "light": "./media/file-aml.svg",
+          "dark": "./media/file-aml.svg"
+        }
       },
       {
         "id": "iec-st",
-        "aliases": ["Structured Text", "IEC 61131-3 ST"],
-        "extensions": [".st", ".iecst"],
+        "aliases": [
+          "Structured Text",
+          "IEC 61131-3 ST"
+        ],
+        "extensions": [
+          ".st",
+          ".iecst"
+        ],
         "configuration": "./st-language-configuration.json"
       }
     ],
     "grammars": [
-      { "language": "aml", "scopeName": "text.xml.aml", "path": "./syntaxes/aml.tmLanguage.json" },
-      { "language": "amlt", "scopeName": "source.amlt", "path": "./syntaxes/amlt.tmLanguage.json", "embeddedLanguages": { "meta.embedded.block.iec-st": "iec-st" } },
-      { "language": "iec-st", "scopeName": "source.iec-st", "path": "./syntaxes/iec-st.tmLanguage.json" }
+      {
+        "language": "aml",
+        "scopeName": "text.xml.aml",
+        "path": "./syntaxes/aml.tmLanguage.json"
+      },
+      {
+        "language": "amlt",
+        "scopeName": "source.amlt",
+        "path": "./syntaxes/amlt.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.iec-st": "iec-st"
+        }
+      },
+      {
+        "language": "iec-st",
+        "scopeName": "source.iec-st",
+        "path": "./syntaxes/iec-st.tmLanguage.json"
+      }
     ],
-    "snippets": [{ "language": "aml", "path": "./snippets/caex.json" }, { "language": "amlt", "path": "./snippets/amlt.json" }],
+    "snippets": [
+      {
+        "language": "aml",
+        "path": "./snippets/caex.json"
+      },
+      {
+        "language": "amlt",
+        "path": "./snippets/amlt.json"
+      }
+    ],
     "themes": [
-      { "label": "AML Workbench Dark", "uiTheme": "vs-dark", "path": "./themes/aml-dark-color-theme.json" }
+      {
+        "label": "AML Workbench Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/aml-dark-color-theme.json"
+      }
     ],
     "commands": [
-      { "command": "amlbridge.validate", "title": "Validate baseline", "category": "AML", "icon": "$(check-all)" },
-      { "command": "amlbridge.plan", "title": "Show build plan", "category": "AML", "icon": "$(json)" },
-      { "command": "amlbridge.generate4diac", "title": "Generate 4diac project", "category": "AML", "icon": "$(circuit-board)" },
-      { "command": "amlbridge.generatePlcopen", "title": "Generate IEC 61131-3 project (PLCopen XML for truST)", "category": "AML" },
-      { "command": "amlbridge.forteTest", "title": "Run headless FORTE test", "category": "AML", "icon": "$(beaker)" },
-      { "command": "amlbridge.newBaseline", "title": "New AR APC baseline", "category": "AML" },
-      { "command": "amlbridge.toText", "title": "Open as text (AMLT)", "category": "AML", "icon": "$(symbol-text)" },
-      { "command": "amlbridge.toXml", "title": "Write CAEX XML (.aml) from text", "category": "AML", "icon": "$(file-code)" }
+      {
+        "command": "amlbridge.validate",
+        "title": "Validate baseline",
+        "category": "AML",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "amlbridge.plan",
+        "title": "Show build plan",
+        "category": "AML",
+        "icon": "$(json)"
+      },
+      {
+        "command": "amlbridge.generate4diac",
+        "title": "Generate 4diac project",
+        "category": "AML",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "amlbridge.generatePlcopen",
+        "title": "Generate IEC 61131-3 project (PLCopen XML for truST)",
+        "category": "AML"
+      },
+      {
+        "command": "amlbridge.forteTest",
+        "title": "Run headless FORTE test",
+        "category": "AML",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "amlbridge.newBaseline",
+        "title": "New AR APC baseline",
+        "category": "AML"
+      },
+      {
+        "command": "amlbridge.toText",
+        "title": "Open as text (AMLT)",
+        "category": "AML",
+        "icon": "$(symbol-text)"
+      },
+      {
+        "command": "amlbridge.toXml",
+        "title": "Write CAEX XML (.aml) from text",
+        "category": "AML",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "amlCanvas.open",
+        "title": "Open in AML Canvas",
+        "category": "AML",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "amlCanvas.openText",
+        "title": "Open as text",
+        "category": "AML",
+        "icon": "$(code)"
+      }
     ],
     "menus": {
       "editor/title": [
-        { "command": "amlbridge.validate", "when": "editorLangId == aml || editorLangId == amlt", "group": "navigation@1" },
-        { "command": "amlbridge.generate4diac", "when": "editorLangId == aml || editorLangId == amlt", "group": "navigation@2" },
-        { "command": "amlbridge.toText", "when": "editorLangId == aml", "group": "navigation@3" },
-        { "command": "amlbridge.toXml", "when": "editorLangId == amlt", "group": "navigation@3" }
+        {
+          "command": "amlbridge.validate",
+          "when": "editorLangId == aml || editorLangId == amlt",
+          "group": "navigation@1"
+        },
+        {
+          "command": "amlbridge.generate4diac",
+          "when": "editorLangId == aml || editorLangId == amlt",
+          "group": "navigation@2"
+        },
+        {
+          "command": "amlbridge.toText",
+          "when": "editorLangId == aml",
+          "group": "navigation@3"
+        },
+        {
+          "command": "amlbridge.toXml",
+          "when": "editorLangId == amlt",
+          "group": "navigation@3"
+        },
+        {
+          "command": "amlCanvas.open",
+          "when": "resourceExtname == .aml && activeCustomEditorId != amlCanvas.editor",
+          "group": "navigation@0"
+        },
+        {
+          "command": "amlCanvas.openText",
+          "when": "activeCustomEditorId == amlCanvas.editor",
+          "group": "navigation@0"
+        }
       ],
       "explorer/context": [
-        { "command": "amlbridge.validate", "when": "resourceExtname =~ /^\\.amlt?$/", "group": "aml@1" },
-        { "command": "amlbridge.plan", "when": "resourceExtname =~ /^\\.amlt?$/", "group": "aml@2" },
-        { "command": "amlbridge.generate4diac", "when": "resourceExtname =~ /^\\.amlt?$/", "group": "aml@3" },
-        { "command": "amlbridge.toText", "when": "resourceExtname == .aml", "group": "aml@4" },
-        { "command": "amlbridge.toXml", "when": "resourceExtname == .amlt", "group": "aml@4" }
+        {
+          "command": "amlbridge.validate",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@1"
+        },
+        {
+          "command": "amlbridge.plan",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@2"
+        },
+        {
+          "command": "amlbridge.generate4diac",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "aml@3"
+        },
+        {
+          "command": "amlbridge.toText",
+          "when": "resourceExtname == .aml",
+          "group": "aml@4"
+        },
+        {
+          "command": "amlbridge.toXml",
+          "when": "resourceExtname == .amlt",
+          "group": "aml@4"
+        },
+        {
+          "command": "amlCanvas.open",
+          "when": "resourceExtname == .aml",
+          "group": "navigation@9"
+        }
       ]
     },
     "configuration": {
       "title": "AML Workbench",
       "properties": {
-        "amlbridge.path": { "type": "string", "default": "amlbridge", "description": "Path to the amlbridge executable (for example a virtual environment's bin/amlbridge)." },
-        "amlbridge.validateOnSave": { "type": "boolean", "default": true, "description": "Run amlbridge validate when an .aml or .amlt file is opened or saved." },
-        "amlbridge.amlt.syncXmlOnSave": { "type": "boolean", "default": true, "description": "When an .amlt file is saved without errors, also write its CAEX XML twin (same name, .aml). The conversion is lossless." },
-        "amlbridge.showInfo": { "type": "boolean", "default": true, "description": "Show info-level diagnostics (such as unused signals) in the Problems panel." },
-        "amlbridge.defaultProfile": { "type": "string", "default": "forte-sim", "enum": ["forte-sim", "raspberrypi-gpiochip"], "description": "Target profile for Generate 4diac project." },
-        "amlbridge.forteSource": { "type": "string", "default": "", "description": "Path to a 4diac FORTE 3.3 source checkout, used by Run headless FORTE test." }
+        "amlbridge.path": {
+          "type": "string",
+          "default": "amlbridge",
+          "description": "Path to the amlbridge executable (for example a virtual environment's bin/amlbridge)."
+        },
+        "amlbridge.validateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run amlbridge validate when an .aml or .amlt file is opened or saved."
+        },
+        "amlbridge.amlt.syncXmlOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "When an .amlt file is saved without errors, also write its CAEX XML twin (same name, .aml). The conversion is lossless."
+        },
+        "amlbridge.showInfo": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show info-level diagnostics (such as unused signals) in the Problems panel."
+        },
+        "amlbridge.defaultProfile": {
+          "type": "string",
+          "default": "forte-sim",
+          "enum": [
+            "forte-sim",
+            "raspberrypi-gpiochip"
+          ],
+          "description": "Target profile for Generate 4diac project."
+        },
+        "amlbridge.forteSource": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a 4diac FORTE 3.3 source checkout, used by Run headless FORTE test."
+        }
       }
     },
     "walkthroughs": [
@@ -86,15 +284,48 @@
         "title": "Get started with AML Workbench",
         "description": "From an AutomationML baseline to a running control project.",
         "steps": [
-          { "id": "open", "title": "Open a baseline", "description": "Open an AR APC 1.4.0 .aml file. The Outline shows its instance hierarchy and classes.\n[Open file](command:workbench.action.files.openFile)", "media": { "markdown": "walkthrough/open.md" } },
-          { "id": "validate", "title": "Validate", "description": "Diagnostics from amlbridge appear on the element they refer to.\n[Validate baseline](command:amlbridge.validate)", "media": { "markdown": "walkthrough/validate.md" } },
-          { "id": "generate", "title": "Generate and run", "description": "Generate a 4diac project and run it on FORTE.\n[Generate 4diac project](command:amlbridge.generate4diac)", "media": { "markdown": "walkthrough/generate.md" } }
+          {
+            "id": "open",
+            "title": "Open a baseline",
+            "description": "Open an AR APC 1.4.0 .aml file. The Outline shows its instance hierarchy and classes.\n[Open file](command:workbench.action.files.openFile)",
+            "media": {
+              "markdown": "walkthrough/open.md"
+            }
+          },
+          {
+            "id": "validate",
+            "title": "Validate",
+            "description": "Diagnostics from amlbridge appear on the element they refer to.\n[Validate baseline](command:amlbridge.validate)",
+            "media": {
+              "markdown": "walkthrough/validate.md"
+            }
+          },
+          {
+            "id": "generate",
+            "title": "Generate and run",
+            "description": "Generate a 4diac project and run it on FORTE.\n[Generate 4diac project](command:amlbridge.generate4diac)",
+            "media": {
+              "markdown": "walkthrough/generate.md"
+            }
+          }
         ]
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "amlCanvas.editor",
+        "displayName": "AML Canvas",
+        "selector": [
+          {
+            "filenamePattern": "*.aml"
+          }
+        ],
+        "priority": "option"
       }
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlt.test.js",
+    "test": "node test/outline.test.js && node test/amlt.test.js && node test/canvas-model.test.js",
     "package": "vsce package --no-dependencies"
   }
 }

@@ -36,8 +36,8 @@ What the M0 checks found, including where reality differs from the spec, is in
 | Path | What |
 |---|---|
 | `src/amlbridge`, `tests`, `examples`, `docs` | The `amlbridge` Python toolchain (reader, build plan, generators, AMLT, CLI) |
-| `editors/aml-workbench` | AML Workbench: VS Code / Theia extension for `.aml`, `.amlt` and IEC 61131-3 ST |
-| `editors/aml-canvas` | AML Canvas: visual editor extension (signal wiring, hardware, sequence views) |
+| `editors/aml-workbench` | AML Workbench: VS Code / Theia extension for `.aml`, `.amlt` and IEC 61131-3 ST, including the AML Canvas views |
+| `editors/aml-canvas` | AML Canvas 0.0.1 as a standalone extension (now also built into AML Workbench 0.0.4) |
 | `editors/theia-app` | AML Workbench app: branded Eclipse Theia shell, browser and Electron desktop builds |
 | `tools/forte-harness` | CMake harness for the headless FORTE runtime test |
 
