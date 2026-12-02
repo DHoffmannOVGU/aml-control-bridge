@@ -592,28 +592,18 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
     old_key = _key(e)
     if _name(old_key) == new_name:
         return res
-
-    def renamed(k):
-        return (k[0], k[1][:-1] + (new_name,)) if k[1] else (k[0][:-1] + (new_name,), ())
-
-    new_key = renamed(old_key)
-    # a fragment used several times: the name is written once, so every use is renamed
-    ef = getattr(e.node, "file", None)
-    twins = [x for x in p.entries if x.node.tag == e.node.tag and getattr(x.node, "file", None) == ef
-             and getattr(x.node, "name_span", None) == e.node.name_span] if ef is not None else [e]
-    moves = [(_key(x), renamed(_key(x))) for x in twins]
-    for _, nk in moves:
-        if any(_key(x) == nk for x in p.entries):
-            raise ValueError(f"{fmt_key(*nk)} exists already")
+    if e.ifaces:
+        new_key = (old_key[0], old_key[1][:-1] + (new_name,))
+    else:
+        new_key = (old_key[0][:-1] + (new_name,), ())
+    if any(_key(x) == new_key for x in p.entries):
+        raise ValueError(f"{fmt_key(*new_key)} exists already")
 
     def moved(key):
-        for ok, nk in moves:
-            if key == ok:
-                return nk
-            rest = _under(key, ok)
-            if rest is not None:
-                return _join(nk, rest)
-        return key
+        rest = _under(key, old_key)
+        if key == old_key:
+            return new_key
+        return key if rest is None else _join(new_key, rest)
 
     edits = [(getattr(e.node, "file", None), e.node.name_span[0], e.node.name_span[1], _quote_name(new_name, p))]
     after_line = {}
@@ -642,21 +632,11 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
         if pd.target is None:
             continue
         tgt = next(x for x in renamed_entries if x.node is pd.target.node)
-        top = next((x.segs for x in renamed_entries if x.node is pd.scope), None) if pd.scope is not None else None
-
-        def cands(tail):
-            # the parser's rule: unique in the model, else unique inside the fragment's element
-            hits = find_containers(renamed_entries, tail)
-            if top is not None and len(hits) != 1:
-                inside = [h for h in hits if h.segs[:len(top)] == top]
-                hits = inside or hits
-            return hits
-
-        hits = cands(pd.tail)
+        hits = find_containers(renamed_entries, pd.tail)
         if len(hits) == 1 and hits[0].node is tgt.node:
             continue
         for k in range(1, len(tgt.segs) + 1):
-            if len(cands(tgt.segs[-k:])) == 1:
+            if len(find_containers(renamed_entries, tgt.segs[-k:])) == 1:
                 edits.append((pd.file, pd.span[0], pd.span[1], fmt_key(tgt.segs[-k:], (pd.iface,))))
                 break
     if e.ifaces and len(e.ifaces) == 1:
@@ -671,17 +651,10 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB,
                     edits.remove(written[0])
                     tail = tgt.segs[-len(_parse_tail(written[0][3])):]
                 edits.append((pd.file, pd.span[0], pd.span[1], fmt_key(tail, (new_name,))))
-    edits = list(dict.fromkeys(edits))  # a fragment used twice gives the same edit twice
-    spans = {}
-    for f, a, b, t in edits:
-        if spans.setdefault((f, a, b), t) != t:
-            raise ValueError("this rename would need different text at one place of a fragment that is used "
-                             "several times; rename by hand and run 'amlbridge ids sync'")
     n_links = sum(1 for f, a, b, t in edits if any(pd.file == f and pd.span == (a, b) for pd in p.pending))
     res.text, res.files = _split_edits(src, p, edits)
     _verify_same_ids(res.text, libraries, p, all_ids=True, read=_reader(p, res.text, res.files))
     res.notes.append(f"renamed {fmt_key(*old_key)} to {fmt_key(*new_key)}"
-                     + (f" (and in the {len(twins) - 1} other use(s) of its fragment)" if len(twins) > 1 else "")
                      + (f"; {len(table)} ID(s) pinned" if table else "")
                      + (f"; {n_links} link end(s) updated" if n_links else ""))
     return res

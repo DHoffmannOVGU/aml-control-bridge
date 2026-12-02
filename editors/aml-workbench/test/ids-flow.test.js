@@ -155,7 +155,7 @@ const tableId = (text, key) => (new RegExp(`^\\s*${key.replace(/\//g, '\\/')} = 
   const entry = path.join(dir2, 'plant.amlt');
   const partFile = path.join(dir2, 'cell.amlt');
   fs.writeFileSync(entry, 'caex 3.0 file "plant.aml"\ninstances P {\n  element Cell from "cell.amlt"\n  link Robot.A -> Belt.B "l"\n}\n');
-  fs.writeFileSync(partFile, 'fragment\n\nelement Robot { interface A }\nelement Belt { interface B }\n');
+  fs.writeFileSync(partFile, 'part of "plant.amlt"\n\nelement Robot { interface A }\nelement Belt { interface B }\n');
   cp.execFileSync(AMLBRIDGE, ['ids', 'sync', partFile]);
   const robot2 = tableId(fs.readFileSync(entry, 'utf8'), 'P/Cell/Robot');
   assert(robot2, 'IDs pinned in the entry file when syncing from the part file');

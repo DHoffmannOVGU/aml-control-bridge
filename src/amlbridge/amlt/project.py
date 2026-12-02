@@ -11,9 +11,9 @@ file of its own, the way a Rust ``mod`` takes its body from a file::
     }
     unitclasslib SortingStationComponents from "types/components.amlt"
 
-The fragment file starts with ``fragment``, has its own ``using``/``from`` lines, and
-then holds what would otherwise be written between the braces. A fragment can be used by
-several elements; each use is a copy with its own path and so its own IDs. The file with the ``caex`` header is the entry of the project. It is the only
+The part file starts with ``part of "<the file that includes it>"``, has its own
+``using``/``from`` lines, and then holds what would otherwise be written between the
+braces. The file with the ``caex`` header is the entry of the project. It is the only
 file with an ``ids`` table, keyed by the full element path, so moving an element into
 another file never changes its ID: its path stays the same.
 
@@ -51,97 +51,31 @@ class Reader:
         return Path(k).read_bytes().decode("utf-8-sig")
 
 
-def is_fragment(text: str) -> bool:
-    """True for a file that starts with 'fragment': the body of an element, not a whole model."""
+def part_of(text: str) -> str | None:
+    """The 'part of "..."' target of a part file, else None."""
     try:
         toks = [t for t in lex(text) if t.kind not in ("lcomment", "bcomment")]
     except AmltError:
-        return re.match(r"\s*(?://[^\n]*\n\s*)*fragment\b", text) is not None
-    return bool(toks) and toks[0].kind == "ident" and toks[0].val == "fragment"
-
-
-class NotUsed(ValueError):
-    """A fragment that no model in reach uses."""
-
-
-_SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "out"}
-_BODY_REF = re.compile(r'\bfrom\s+"((?:[^"\\]|\\.)*\.amlt)"')
-
-
-def models_using(path, read=None, levels: int = 4, limit: int = 3000) -> list[Path]:
-    """The model files (with 'caex') that use the fragment at path, directly or through other
-    fragments. A fragment does not name its model, so the folders above it are searched, up to
-    the repository root (a folder with .git) or ``levels`` folders up."""
-    read = read or Reader()
-    target = _norm(path)
-    top = target.parent
-    for _ in range(levels):
-        if (top / ".git").exists() or top.parent == top:
-            break
-        top = top.parent
-    found: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(top):
-        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP and not d.startswith("."))
-        found += [_norm(Path(dirpath) / f) for f in sorted(filenames) if f.lower().endswith(".amlt")]
-        if len(found) > limit:
-            break
-    for k in getattr(read, "overrides", {}):
-        if k.lower().endswith(".amlt") and _norm(k) not in found:
-            found.append(_norm(k))
-    refs, models = {}, []
-    for f in found:
-        try:
-            text = read(f)
-        except OSError:
-            continue
-        refs[f] = [_norm(f.parent / json.loads(f'"{m}"')) for m in _BODY_REF.findall(text)]
-        if not is_fragment(text):
-            models.append(f)
-    out = []
-    for m in models:
-        seen, todo = set(), [m]
-        while todo:
-            f = todo.pop()
-            for g in refs.get(f, []):
-                if g not in seen:
-                    seen.add(g)
-                    todo.append(g)
-        if target in seen:
-            out.append(m)
-    return out
+        m = re.match(r'\s*(?://[^\n]*\n\s*)*part\s+of\s+("(?:[^"\\]|\\.)*")', text)
+        return json.loads(m.group(1)) if m else None
+    if len(toks) >= 3 and toks[0].kind == "ident" and toks[0].val == "part" and toks[1].val == "of" \
+            and toks[2].kind == "str":
+        return toks[2].val
+    return None
 
 
 def entry_of(path, read=None) -> Path:
-    """The model file of the project that ``path`` belongs to (``path`` itself for a model file)."""
+    """The entry file of the project that ``path`` belongs to (``path`` itself for an entry)."""
     read = read or Reader()
-    p = _norm(path)
-    if not is_fragment(read(p)):
-        return p
-    users = models_using(p, read)
-    if len(users) == 1:
-        return users[0]
-    if not users:
-        raise NotUsed(f"{path} is a fragment that no model uses yet (no .amlt file with 'caex' in the folders "
-                      f"above includes it)")
-    names = ", ".join(os.path.relpath(str(u)) for u in users)
-    raise ValueError(f"{path} is used by several models ({names}); run the command on one of them")
-
-
-def check_fragment(path, libraries=STDLIB, read=None) -> None:
-    """Syntax and imports of a fragment on its own (links and IDs need the model)."""
-    from .notation import Node
-
-    read = read or Reader()
-    p = _norm(path)
-    root = _Parser("", _libraries(libraries))
-    root.fpath = p
-    sub = _Parser(read(p), _libraries(libraries), True, p, read, root=root)
-    try:
-        sub.part_body(Node("InternalElement", [("Name", "fragment")]), None, p.name)
-    except AmltError as e:
-        if e.file is None:
-            e.file = p
-        raise
+    p, seen = _norm(path), set()
+    while True:
+        target = part_of(read(p))
+        if target is None:
+            return p
+        if str(p) in seen:
+            raise ValueError(f"{path}: the 'part of' lines go in a circle")
+        seen.add(str(p))
+        p = _norm(p.parent / target)
 
 
 def load(path, libraries=STDLIB, read=None, lenient_ids: bool = False) -> _Parser:
@@ -154,17 +88,8 @@ def load(path, libraries=STDLIB, read=None, lenient_ids: bool = False) -> _Parse
 
 
 def files(parser: _Parser) -> list[Path]:
-    """The model file and every fragment it uses, in order, each once."""
-    out = [parser.fpath]
-    for pt in parser.parts:
-        if pt.path not in out:
-            out.append(pt.path)
-    return out
-
-
-def uses(parser: _Parser, path) -> int:
-    """How often the fragment at path is used in the project."""
-    return sum(1 for pt in parser.parts if pt.path == _norm(path))
+    """The entry file and every part file, in order."""
+    return [parser.fpath] + [pt.path for pt in parser.parts]
 
 
 def layout(parser: _Parser) -> dict[str, str]:
@@ -267,8 +192,8 @@ def _import_lines(p: _Parser, used: set | None) -> list[str]:
     return out
 
 
-def _part_text(head: list[str], body: str) -> str:
-    return "\n".join(["fragment"] + ([""] + head if head else []) + [""] + body.split("\n")) + "\n"
+def _part_text(back: str, head: list[str], body: str) -> str:
+    return "\n".join([f"part of {json.dumps(back)}"] + ([""] + head if head else []) + [""] + body.split("\n")) + "\n"
 
 
 def _overrides(read) -> dict:
@@ -328,10 +253,11 @@ def split(path, element: str, target: str | None = None, libraries=STDLIB, read=
     if new_file.exists() or (isinstance(read, Reader) and str(new_file) in read.overrides):
         raise ValueError(f"{literal} exists already")
     hp = _parser_of(p, holder)
+    back = _rel(holder, new_file)
     # parse the body with all imports of its file to learn which it needs
-    trial = _part_text(_import_lines(hp, None), body)
+    trial = _part_text(back, _import_lines(hp, None), body)
     probe = _parser_of(p, new_file, Reader({**_overrides(read), str(new_file): trial}))
-    text = _part_text(_import_lines(hp, probe.used), body)
+    text = _part_text(back, _import_lines(hp, probe.used), body)
     # ' {...}' (with the space before it) becomes ' from "file"'
     start = a
     while start > 0 and src[start - 1] in " \t":
@@ -357,19 +283,16 @@ def join(path, element: str, libraries=STDLIB, read=None) -> Change:
     pt = next((x for x in p.parts if x.node is e.node), None)
     if pt is None:
         raise ValueError(f"{fmt_key(e.segs)} does not live in a file of its own")
-    if uses(p, pt.path) > 1:
-        raise ValueError(f"{pt.literal} is used {uses(p, pt.path)} times; writing it back into one place would "
-                         f"change the others")
     if any(x.includer is not None and _norm(x.includer) == _norm(pt.path) for x in p.parts):
         raise ValueError(f"{pt.literal} includes other part files; join those first")
     holder = _norm(pt.includer)
     src, part_src = read(holder), read(pt.path)
     sub = _parser_of(p, pt.path)
     hp = _parser_of(p, holder)
-    # the body: the fragment after 'fragment' and its imports (comments right after them belong to it)
+    # the body: the part file after 'part of' and its imports (comments right after them belong to it)
     k = sub.body_at
     while k > 0 and sub.t[k - 1].kind in ("lcomment", "bcomment") and sub.t[k - 1].pos > (
-            sub.imports[-1][4][1] if sub.imports else sub.t[0].end):
+            sub.imports[-1][4][1] if sub.imports else sub.t[2].end):
         k -= 1
     body_start = sub.t[k].pos if sub.t[k].kind != "eof" else len(part_src)
     body = part_src[body_start:].strip("\n")

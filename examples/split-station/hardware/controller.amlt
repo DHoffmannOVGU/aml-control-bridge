@@ -1,4 +1,4 @@
-fragment
+part of "../station.amlt"
 
 using AutomationProjectConfigurationInterfaceClassLib as apcIf
 using AutomationProjectConfigurationRoleClassLib      as apcRole

@@ -216,7 +216,7 @@ instance hierarchy, an element, a class or a library) takes its body from a file
 own, the way a Rust `mod` declaration takes its body from a file:
 
 ```
-// station.amlt: the model file (it has the caex header and the ids table)
+// station.amlt: the entry file (it has the caex header and the ids table)
 instances "APC Instance Hierarchy" {
   AutomationProject SortingStation {
     Subnet PN_1 { ... }
@@ -229,8 +229,8 @@ unitclasslib SortingStationComponents from "types/components.amlt"
 ```
 
 ```
-// control/application.amlt: a fragment
-fragment
+// control/application.amlt: a part file
+part of "../station.amlt"
 
 using APCBridgeExtRoleClassLib as extRole
 from extRole import roles ComponentInstance
@@ -248,37 +248,32 @@ any of them gives the original `station.aml` byte for byte.
 
 * `<head> from "file.amlt"` replaces `{ ... }` after any instance hierarchy, element
   (typed or not), class or library head. Interfaces stay with their element. The path is
-  relative to the file that says it. Fragments can use fragments.
-* A fragment starts with the word `fragment`, then its own `using` and `from` lines, then
-  what would otherwise be written between the braces. No `caex` header, no `ids` table.
-  The word says that the file is a piece of structure, not a complete AML file; it does not
-  say where the piece is used.
-* A fragment can be used several times (`element Cell1 from "cell.amlt"`,
-  `element Cell2 from "cell.amlt"`). Each use is a copy with its own path
-  (`Plant/Cell1/Robot`, `Plant/Cell2/Robot`) and so its own IDs. A link end written inside
-  the fragment (`link Robot.Out -> Belt.In`) is looked up inside the element that uses it
-  first, so each copy links its own robot to its own belt.
+  relative to the file that says it. Parts can include parts.
+* A part file starts with `part of "<the file that includes it>"`, then its own `using`
+  and `from` lines, then what would otherwise be written between the braces. No `caex`
+  header, no `ids` table.
+* A part file belongs to one place: a second `from "cell.amlt"` is an error. Splitting is
+  for structure, such as a whole instance hierarchy (`instances Plant from
+  "plant/hierarchy.amlt"`) or the inner structure of a resource (`element Robot from
+  "robot.amlt"`). Anything used more than once is a SystemUnitClass (see below).
 * Imports are per file, as in Python: a file imports what it uses, and nothing leaks into
-  the files it includes. A library that lives in its own fragment can be imported by
+  the files it includes. A library that lives in its own part file can be imported by
   name from every file of the project (`from DeviceLib import Motor`), like an installed
   one.
 * The project is one model: element paths, link ends (`"IO tags".S1_Start`), the
   shortest unique path rule and the strict check work across all its files. Each file
   can hold one body, and a file cannot include itself.
-* Every command accepts any file of the project: `amlbridge xml control/application.amlt`,
-  `check`, `ids sync`, ... Started from a fragment, amlbridge looks in the folders above
-  (up to four levels) for model files (`caex`) that use it. One model: that model is used.
-  None: the fragment is checked on its own (syntax and imports). Several: the command asks
-  to be run on one of them. Errors and findings name the file and line they are in.
+* Every command accepts any file of the project and finds the entry by following the
+  `part of` lines: `amlbridge xml control/application.amlt`, `check`, `ids sync`, ...
+  Errors and findings name the file and line they are in.
 
 ### IDs
 
-The model file holds the only `ids` table, keyed by the full element path, and a new
-element's derived ID comes from the model's `file` name and its path. Neither knows about
+The entry file holds the only `ids` table, keyed by the full element path, and a new
+element's derived ID comes from the entry's `file` name and its path. Neither knows about
 files, so **moving an element into another file never changes its ID** and needs no ids
-entry to change. A name inside a fragment that is used twice is written once, so renaming
-it renames it in every use (and both ids entries follow). Renames and moves inside fragments work as described in [Element IDs
-when the text changes](#element-ids-when-the-text-changes): F2 in a fragment renames
+entry to change. Renames and moves inside part files work as described in [Element IDs
+when the text changes](#element-ids-when-the-text-changes): F2 in a part file renames
 there and updates the link ends and table keys in the other files, and `ids sync` (from
 any file) re-attaches the IDs of elements renamed by hand. Inline IDs (`id "..."`, for
 same-named siblings) stay with their element in its file.
@@ -288,7 +283,7 @@ same-named siblings) stay with their element in its file.
 A multi-file AMLT project is **one CAEX document**: `amlbridge xml` writes one standard
 `.aml` file, the same as for a single-file model, and that is what other tools read. The
 files are an authoring structure, like source files that compile into one artefact.
-`amlbridge text station.aml -o station.amlt`, when `station.amlt` is already the model file of
+`amlbridge text station.aml -o station.amlt`, when `station.amlt` is already the entry of
 a multi-file project, writes the XML back into the same files (same split, fresh content;
 `--flat` gives one file). `amlbridge roundtrip station.amlt` checks that text, XML and text
 again lose nothing.
@@ -309,25 +304,24 @@ amlbridge join  station.amlt SortingStation/ControlApplication
 amlbridge files control/application.amlt          # the files of the project
 ```
 
-`split` moves the body of an element into a new fragment (default name: the element name
+`split` moves the body of an element into a new part file (default name: the element name
 in kebab case) with the `using` and `from` lines that body needs. `join` writes it back,
-merging the imports; it refuses a fragment that is used more than once. Both check that the CAEX XML, IDs included, stays byte for byte the
+merging the imports. Both check that the CAEX XML, IDs included, stays byte for byte the
 same before they write anything. In AML Workbench both are on the light bulb of an element
 line ("Move the body to a file of its own", "Write the body back into this file").
 
-### Fragments and SystemUnitClasses
+### Part files and SystemUnitClasses
 
-A fragment used twice is text reuse. In the XML each use is a plain copy, and nothing
-says that `Cell1` and `Cell2` are the same kind of thing. AutomationML's own reuse is a
-SystemUnitClass with instances of it (`RefBaseSystemUnitPath`). AMLT can write that today
-(`Cell Cell1` with `Cell` imported from a unit class library), but only the reference: the
-class's content is not copied into the instance.
+A part file is not a type. It is one piece of one model, written in its own file, and in
+the XML its content sits exactly where it would sit in a single-file model. Anything meant
+to be used more than once is a SystemUnitClass: write it in a unit class library (which can
+live in its own part file), import it, and write instances of it (`Cell Cell1`, `Cell
+Cell2`). Each instance is its own InternalElement with its own ID and a
+`RefBaseSystemUnitPath` to the class, as AML intends.
 
-The natural next step (proposed, not built) is that an instance written as `Cell Cell1`
-gets the class content copied in when the XML is written, each copy with its own IDs and
-the same scoped link lookup that fragments use. That is reuse with AML's concept and its
-traceability (every copy points to its class), and fragments would stay what they are now:
-a way to spread one model over files.
+Open point: today an instance gets the reference to its class but not the class's content.
+Copying that content into each instance when the XML is written, with its own IDs per
+instance, would be the AML-native form of "use it twice".
 
 ### Choices that could reasonably go the other way
 
@@ -337,14 +331,14 @@ a way to spread one model over files.
    `include "x.amlt"` that splices any statements in place (C style); it would allow two
    libraries in one file or half the links of an element in another, at the price of files
    whose meaning depends on where they are included.
-2. **A fragment does not name its model.** The first version had `part of "<includer>"`
-   (as in Dart); it was dropped because it repeats what the model says and rules out using
-   a fragment twice. The price is a search for the model when a tool starts from a
-   fragment (see the rules).
+2. **`part of` is required.** It repeats what the including file says, but makes every
+   file readable on its own and lets any tool find the project (and its ids table) from
+   any file. Dart's `part` and `part of` make the same trade. Because a part file belongs
+   to one place, `part of` never has more than one answer.
 3. **Imports per file.** A part does not see the imports of the file that includes it.
    SysML v2 lets nested namespaces see the names of enclosing ones; that saves repeated
    import lines but makes a file's types depend on its includer.
-4. **One ids table in the model.** One lock file per project, like `Cargo.lock`, keeps IDs
+4. **One ids table in the entry.** One lock file per project, like `Cargo.lock`, keeps IDs
    independent of the file layout. The cost is that all ID lines (and their merge
    conflicts) live in one file. Per-file tables keyed by file-relative paths would spread
    them out, but then moving an element between files would move its ID lines too.
@@ -353,4 +347,4 @@ a way to spread one model over files.
 
 Known limits: rename and ID sync read the other files of the project from disk, so unsaved
 changes in another open file are not seen; libraries written inline in a file (not in their
-own fragment) are imported with the explicit form `from Lib import units X`, as before.
+own part file) are imported with the explicit form `from Lib import units X`, as before.

@@ -7,7 +7,7 @@ const KINDS = {
   attributetypelib: 'Package', element: 'Object', unitclass: 'Class', roleclass: 'Class',
   interfaceclass: 'Interface', interface: 'Interface', interfaces: 'Array', link: 'Event',
 };
-const NOT_TYPES = new Set(['caex', 'file', 'using', 'from', 'import', 'fragment', 'ids', 'doc', 'version', 'role', 'supports',
+const NOT_TYPES = new Set(['caex', 'file', 'using', 'from', 'import', 'part', 'of', 'ids', 'doc', 'version', 'role', 'supports',
   'writer', 'recommendations', 'automationml', 'default', 'unit', 'true', 'false', 'id', 'none', 'as', 'roles', 'units']);
 const CONTAINERS = new Set(['instances', 'unitclasslib', 'roleclasslib', 'interfaceclasslib', 'attributetypelib',
   'element', 'unitclass', 'roleclass', 'interfaceclass']);
@@ -226,20 +226,21 @@ function parseSyntaxErrors(stderr) {
 }
 
 // ---- multi-file models
-// A fragment: a file that starts with 'fragment' and holds the body of an element.
-function isFragment(text) {
+// The 'part of "..."' target of a part file, else null.
+function partOf(text) {
   const t = tokens(text);
-  return t.length > 0 && t[0].kind === 'ident' && t[0].v === 'fragment';
+  return t.length >= 3 && t[0].v === 'part' && t[1].v === 'of' && t[2].kind === 'str' ? unq(t[2]) : null;
 }
 
-// File references: 'X Name from "x.amlt"' (not the 'from Lib import' lines).
+// File references: 'part of "x"' and 'X Name from "x.amlt"' (not the 'from Lib import' lines).
 function fileRefs(text) {
   const t = tokens(text);
   const out = [];
   for (let i = 0; i + 1 < t.length; i++) {
     if (t[i + 1].kind !== 'str') continue;
     const prev = t[i - 1];
-    if (t[i].kind === 'ident' && t[i].v === 'from' && prev && (prev.kind !== 'punct' || prev.v === ')')) {
+    if (t[i].v === 'of' && prev && prev.v === 'part' && i === 1) out.push({ kind: 'part', file: unq(t[i + 1]), start: t[i + 1].start, end: t[i + 1].end });
+    else if (t[i].kind === 'ident' && t[i].v === 'from' && prev && (prev.kind !== 'punct' || prev.v === ')')) {
       const f = unq(t[i + 1]);
       if (/\.amlt$/i.test(f)) out.push({ kind: 'body', file: f, start: t[i + 1].start, end: t[i + 1].end });
     }
@@ -293,4 +294,4 @@ function typedRenameMessage(oldName, newName) {
     + 'by typing would swap IDs. Use Rename (F2), or the quick fix to keep the IDs with the elements.';
 }
 
-module.exports = { isFragment, fileRefs, isPartHead, isContainerHead, applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
+module.exports = { partOf, fileRefs, isPartHead, isContainerHead, applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
