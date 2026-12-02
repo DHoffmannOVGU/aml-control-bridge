@@ -1,0 +1,175 @@
+part of "../station.amlt"
+
+using APCBridgeExtInterfaceClassLib as extIf
+using APCBridgeExtRoleClassLib      as extRole
+
+from extIf import interfaces ComponentInput, ComponentOutput
+from extRole import roles Step, Transition
+
+doc "Component types of the sorting station (project type library)."
+version "0.1.0"
+
+unitclass StartStop {
+  Comment = "Latching start/stop with NC stop button"
+  Body = """
+    IF Start AND Stop AND NOT Fault THEN
+      Running := TRUE;
+    END_IF;
+    IF NOT Stop OR Fault THEN
+      Running := FALSE;
+    END_IF;
+    Lamp := Running;
+    """ { Language = "ST" }
+
+  ComponentInput [DataType] {
+    Start  "BOOL"
+    Stop   "BOOL"
+    Fault  "BOOL"
+  }
+
+  ComponentOutput Running { DataType = "BOOL" }
+  ComponentOutput Lamp { DataType = "BOOL" }
+  supports extRole/ComponentType
+}
+
+unitclass ConveyorDrive {
+  Comment = "Conveyor motor with fault interlock"
+  Body = """
+    MotorOn := Run AND NOT Fault;
+    """ { Language = "ST" }
+  ComponentInput Run { DataType = "BOOL" }
+  ComponentInput Fault { DataType = "BOOL" }
+  ComponentOutput MotorOn { DataType = "BOOL" }
+  supports extRole/ComponentType
+}
+
+unitclass StackLight {
+  Comment = "Three-colour stack light"
+  Body = """
+    Green := Running AND NOT Fault;
+    Red := Fault;
+    Amber := Warning AND NOT Fault;
+    """ { Language = "ST" }
+
+  ComponentInput [DataType] {
+    Running  "BOOL"
+    Fault    "BOOL"
+    Warning  "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    Green  "BOOL"
+    Red    "BOOL"
+    Amber  "BOOL"
+  }
+
+  supports extRole/ComponentType
+}
+
+unitclass Pusher {
+  Comment = "Single-acting pneumatic pusher with two end positions"
+  Body = """
+    Valve := Extend AND AirOk;
+    Extended := AtFront AND NOT AtBack;
+    Retracted := AtBack AND NOT AtFront;
+    """ { Language = "ST" }
+
+  ComponentInput [DataType] {
+    Extend   "BOOL"
+    AtFront  "BOOL"
+    AtBack   "BOOL"
+    AirOk    "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    Valve      "BOOL"
+    Extended   "BOOL"
+    Retracted  "BOOL"
+  }
+
+  supports extRole/ComponentType
+}
+
+unitclass SortSequence {
+  Comment = "Transport a part to the sorter and push metal parts into the bin"
+  InternalVars: untyped { SortedCount: untyped { DataType = "UDINT" } }
+
+  ComponentInput [DataType] {
+    Enable           "BOOL"
+    PartPresent      "BOOL"
+    PartAtSorter     "BOOL"
+    PartIsMetal      "BOOL"
+    PusherExtended   "BOOL"
+    PusherRetracted  "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    ConveyorRun   "BOOL"
+    PusherExtend  "BOOL"
+    Busy          "BOOL"
+  }
+
+  Step Idle {
+    Initial: boolean = true
+    Action = """
+      ConveyorRun := FALSE;
+      PusherExtend := FALSE;
+      Busy := FALSE;
+      """
+  }
+
+  Step Transport {
+    Initial: boolean = false
+    Action = """
+      ConveyorRun := TRUE;
+      Busy := TRUE;
+      """
+  }
+
+  Step Push {
+    Initial: boolean = false
+    Action = """
+      ConveyorRun := FALSE;
+      PusherExtend := TRUE;
+      """
+  }
+
+  Step Return {
+    Initial: boolean = false
+    Action = """
+      PusherExtend := FALSE;
+      """
+  }
+
+  Transition T1_Idle_Transport {
+    From = "Idle"
+    To = "Transport"
+    Condition = "Enable AND PartPresent"
+  }
+
+  Transition T2_Transport_Push {
+    From = "Transport"
+    To = "Push"
+    Condition = "PartAtSorter AND PartIsMetal"
+  }
+
+  Transition T3_Transport_Idle {
+    From = "Transport"
+    To = "Idle"
+    Condition = "NOT Enable"
+  }
+
+  Transition T4_Push_Return {
+    From = "Push"
+    To = "Return"
+    Condition = "PusherExtended"
+  }
+
+  Transition T5_Return_Idle {
+    From = "Return"
+    To = "Idle"
+    Condition = "PusherRetracted"
+  }
+
+  supports extRole/SequenceType
+}

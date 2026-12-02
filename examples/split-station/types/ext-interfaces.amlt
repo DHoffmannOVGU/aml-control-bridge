@@ -1,0 +1,23 @@
+part of "../station.amlt"
+
+using APCBridgeExtInterfaceClassLib as extIf
+
+doc "APC-Bridge-Ext 0.1.0 interface classes: ports of component interfaces."
+version "0.1.0"
+
+interfaceclass VariablePort : AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/PLCopenXMLInterface/VariableInterface {
+  doc "A typed variable of a component interface. Same base class as the AR APC Tag, so a port can be linked to a Tag with an InternalLink."
+  DataType {
+    doc "IEC 61131-3 elementary type (BOOL, INT, REAL, ...) or the name of a user data type."
+  }
+  InitialValue: string
+  Comment: string
+}
+
+interfaceclass ComponentInput : extIf/VariablePort {
+  doc "Input variable of a component interface."
+}
+
+interfaceclass ComponentOutput : extIf/VariablePort {
+  doc "Output variable of a component interface."
+}

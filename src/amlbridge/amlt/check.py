@@ -36,6 +36,12 @@ class Finding:
     code: str
     message: str
     severity: str = "error"
+    file: str | None = None   # the part file of a multi-file project (None: the file that was read)
+
+
+def _F(node: Node, code: str, message: str, severity: str = "error") -> Finding:
+    f = getattr(node, "file", None)
+    return Finding(node.line, code, message, severity, str(f) if f is not None else None)
 
 
 @dataclass
@@ -162,14 +168,14 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                 names = {short(p): p for p, c in libs.classes.items() if c.kind == kind}
                 near = difflib.get_close_matches(short(ref), list(names), n=1, cutoff=0.7)
                 hint = f" Did you mean {names[near[0]]}?" if near else ""
-                out.append(Finding(node.line, "unknown-class", f"{what} '{ref}' does not exist in {lib}.{hint}"))
+                out.append(_F(node, "unknown-class", f"{what} '{ref}' does not exist in {lib}.{hint}"))
             elif lib not in warned:
                 warned.add(lib)
-                out.append(Finding(node.line, "library-not-loaded",
+                out.append(_F(node, "library-not-loaded",
                                    f"library '{lib}' is not loaded, so {what} '{ref}' cannot be checked", "warning"))
             return None
         if cls.kind != kind:
-            out.append(Finding(node.line, "wrong-kind", f"'{ref}' is a {cls.kind} class, but a {kind} class is needed here"))
+            out.append(_F(node, "wrong-kind", f"'{ref}' is a {cls.kind} class, but a {kind} class is needed here"))
             return None
         return cls
 
@@ -180,22 +186,22 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
             decl = declared.get(a.get("Name"))
             if decl is None:
                 known = ", ".join(sorted(declared)) or "none"
-                out.append(Finding(a.line or owner.line, "undeclared-attribute",
+                out.append(_F(a if a.line else owner, "undeclared-attribute",
                                    f"{what} '{owner.get('Name')}' has attribute '{a.get('Name')}', which {type_names} "
                                    f"does not declare (declared: {known})"))
                 continue
             dt, want = a.get("AttributeDataType"), decl.get("AttributeDataType")
             if want and dt != want:
-                out.append(Finding(a.line or owner.line, "attribute-type",
+                out.append(_F(a if a.line else owner, "attribute-type",
                                    f"attribute '{a.get('Name')}' is {dt or 'untyped'}, but {type_names} declares it as {want}"))
             unit, want_unit = a.get("Unit"), decl.get("Unit")
             if want_unit and unit and unit != want_unit:
-                out.append(Finding(a.line or owner.line, "attribute-unit",
+                out.append(_F(a if a.line else owner, "attribute-unit",
                                    f"attribute '{a.get('Name')}' has unit '{unit}', but {type_names} declares '{want_unit}'"))
             val = next((v.text or "" for v in a.elements if v.tag == "Value"), None)
             pat = VALUE_PATTERNS.get(want or dt or "")
             if val is not None and pat and not re.fullmatch(pat, val.strip()):
-                out.append(Finding(a.line or owner.line, "attribute-value",
+                out.append(_F(a if a.line else owner, "attribute-value",
                                    f"value '{val}' of attribute '{a.get('Name')}' is not a valid {(want or dt)[3:]}"))
 
     iface_class: dict[tuple[str, str], tuple[Node, _Class | None]] = {}
@@ -210,7 +216,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                 refs += [(r.get("RefRoleClassPath"), "role", "role class") for r in c.elements if r.tag == "SupportedRoleClass"]
                 refs = [r for r in refs if r[0]]
                 if not refs and in_instances:
-                    out.append(Finding(c.line, "untyped-element",
+                    out.append(_F(c, "untyped-element",
                                        f"element '{c.get('Name')}' has no type; give it a role class or a system unit class"))
                 for ref, kind, what in refs:
                     cls = lookup(ref, c, what, kind)
@@ -229,7 +235,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                         continue
                     icls = lookup(i.get("RefBaseClassPath"), i, "interface class", "interface")
                     if not i.get("RefBaseClassPath"):
-                        out.append(Finding(i.line or c.line, "untyped-interface", f"interface '{i.get('Name')}' has no interface class"))
+                        out.append(_F(i if i.line else c, "untyped-interface", f"interface '{i.get('Name')}' has no interface class"))
                     if icls is not None:
                         check_attrs(i, libs.declared([icls]), short(icls.path), "interface")
                     iface_class[(c.get("ID"), i.get("Name"))] = (i, icls)
@@ -248,17 +254,17 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                     id_, _, name = ref.partition(":")
                     el = elements.get(id_)
                     if el is None:
-                        out.append(Finding(c.line, "link-end", f"link '{c.get('Name')}': no element with ID '{id_}'"))
+                        out.append(_F(c, "link-end", f"link '{c.get('Name')}': no element with ID '{id_}'"))
                     elif (id_, name) not in iface_class:
                         have = ", ".join(sorted(k[1] for k in iface_class if k[0] == id_)) or "none"
-                        out.append(Finding(c.line, "link-end",
+                        out.append(_F(c, "link-end",
                                            f"link '{c.get('Name')}': '{el.get('Name')}' has no interface '{name}' (it has: {have})"))
                     else:
                         ends.append((el, name, iface_class[(id_, name)][1]))
                 if len(ends) == 2 and ends[0][2] and ends[1][2]:
                     a, b = ends[0][2], ends[1][2]
                     if not (libs.derives(a, b) or libs.derives(b, a)):
-                        out.append(Finding(c.line, "link-incompatible",
+                        out.append(_F(c, "link-incompatible",
                                            f"link '{c.get('Name')}' connects {ends[0][0].get('Name')}.{ends[0][1]} "
                                            f"({short(a.path)}) to {ends[1][0].get('Name')}.{ends[1][1]} ({short(b.path)}); "
                                            f"these interface classes are not compatible"))
@@ -266,4 +272,4 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
 
     visit(doc.root, False)
     links(doc.root)
-    return sorted(set(out), key=lambda f: (f.line, f.code, f.message))
+    return sorted(set(out), key=lambda f: (f.file or "", f.line, f.code, f.message))
