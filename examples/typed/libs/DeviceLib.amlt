@@ -2,15 +2,9 @@
 // classes come from the AutomationML standard libraries; nothing new is invented.
 caex 2.15 file "DeviceLib.aml"
 
-using AutomationMLCSRoleClassLib       as cs
-using AutomationMLExtendedRoleClassLib as ext
-using AutomationMLInterfaceClassLib    as amlIf
-
-from cs/ControlEquipment import roles Actuator, Sensor
-from cs/ControlEquipment/Controller import roles PLC
-from ext import roles IODevice
-from ext/Conveyor import roles BeltConveyor
-from amlIf/AutomationMLBaseInterface/Communication import interfaces SignalInterface
+from AutomationMLCSRoleClassLib import Actuator, Sensor, PLC
+from AutomationMLExtendedRoleClassLib import IODevice, BeltConveyor
+from AutomationMLInterfaceClassLib import SignalInterface
 
 unitclasslib DeviceLib {
   version "0.1.0"

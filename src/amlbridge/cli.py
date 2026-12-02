@@ -9,6 +9,7 @@
     amlbridge xml STATION.amlt [-o STATION.aml]      AMLT text notation -> CAEX XML
     amlbridge roundtrip FILE.aml                      check that XML -> text -> XML loses nothing
     amlbridge check FILE.amlt [--lib DIR_OR_FILE]     strict type check ("typed AML")
+    amlbridge libs [NAME]                             installed libraries / classes of one library
 
 Every command that reads an .aml file also reads .amlt.
 
@@ -96,12 +97,16 @@ def main(argv: list[str] | None = None) -> int:
 
     c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
     c.add_argument("input", type=Path)
-    c.add_argument("--lib", action="append", default=[], type=Path,
-                   help="library file or folder (.aml/.amlt); a 'libs' folder next to the input is used automatically")
+    lb = sub.add_parser("libs", help="list the installed libraries, or the classes of one library")
+    lb.add_argument("name", nargs="?")
+    for cmd in (t, x, r, c, lb):
+        cmd.add_argument("--lib", action="append", default=[], type=Path,
+                         help="extra library file or folder (.aml/.amlt). The standard libraries are built in; "
+                              "a 'libs' folder next to the input is used automatically")
 
     a = ap.parse_args(argv)
 
-    if a.cmd in ("text", "xml", "roundtrip", "check"):
+    if a.cmd in ("text", "xml", "roundtrip", "check", "libs"):
         return _text_cmd(a)
 
     if a.cmd == "validate":
@@ -179,37 +184,51 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _text_cmd(a) -> int:
-    from .amlt import AmltError, XmlError, check, differences, parse_text, parse_xml, to_text, to_xml
-
-    def load(path: Path):
-        if path.suffix.lower() == ".amlt":
-            return parse_text(path.read_text(encoding="utf-8-sig"))
-        return parse_xml(path.read_bytes())
+    from .amlt import AmltError, XmlError, check, differences, installed, parse_text, parse_xml, to_text, to_xml
 
     try:
+        try:
+            libs = installed(getattr(a, "input", None), getattr(a, "lib", []))
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        if a.cmd == "libs":
+            if not a.name:
+                for name in sorted(libs.libs):
+                    n = sum(1 for p in libs.classes if p.startswith(name + "/"))
+                    print(f"{name}  ({n} classes, {libs.libs[name]})")
+                return 0
+            lib = libs.library(a.name)
+            if lib is None:
+                print(f"error: library '{a.name}' is not installed", file=sys.stderr)
+                return 1
+            print(f"{lib}  ({libs.libs[lib]})")
+            for path, c in libs.classes.items():
+                if path.startswith(lib + "/"):
+                    depth = path.count("/")
+                    print(f"{'  ' * depth}{path.rsplit('/', 1)[-1]}  ({c.kind})")
+            return 0
         if a.cmd == "check":
-            sources = list(a.lib)
-            if (a.input.parent / "libs").is_dir():
-                sources.append(a.input.parent / "libs")
-            files = []
-            for s in sources:
-                files += sorted(p for p in s.iterdir() if p.suffix.lower() in (".aml", ".amlt")) if s.is_dir() else [s]
-            findings = check(load(a.input), [load(f) for f in files])
+            if a.input.suffix.lower() == ".amlt":
+                doc = parse_text(a.input.read_text(encoding="utf-8-sig"), libs)
+            else:
+                doc = parse_xml(a.input.read_bytes())
+            findings = check(doc, libs)
             for f in findings:
                 print(f"{a.input}:{f.line}: {f.severity}: {f.code}: {f.message}")
             n_err = sum(1 for f in findings if f.severity == "error")
             print(f"{a.input}: {n_err} error(s), {len(findings) - n_err} warning(s), "
-                  f"{len(files)} library file(s) loaded")
+                  f"{len(libs.libs)} libraries installed")
             return 1 if n_err else 0
         if a.cmd == "text":
-            out = to_text(a.input.read_bytes())
+            out = to_text(a.input.read_bytes(), libs)
             if a.output:
                 a.output.write_text(out, encoding="utf-8", newline="\n")
             else:
                 sys.stdout.write(out)
             return 0
         if a.cmd == "xml":
-            data = to_xml(a.input.read_text(encoding="utf-8-sig"))
+            data = to_xml(a.input.read_text(encoding="utf-8-sig"), libs)
             if a.check:
                 print(f"{a.input}: ok")
             elif a.output:
@@ -218,7 +237,7 @@ def _text_cmd(a) -> int:
                 sys.stdout.buffer.write(data)
             return 0
         xml = a.input.read_bytes()
-        back = to_xml(to_text(xml))
+        back = to_xml(to_text(xml, libs), libs)
         diffs = differences(parse_xml(xml), parse_xml(back))
         for d in diffs:
             print(f"difference: {d}")

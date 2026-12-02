@@ -49,13 +49,31 @@ class _Class:
 class Libraries:
     def __init__(self):
         self.classes: dict[str, _Class] = {}
-        self.libs: set[str] = set()
+        self.libs: dict[str, str] = {}   # library name -> where it comes from
 
-    def add(self, doc: Document) -> None:
+    def copy(self) -> "Libraries":
+        c = Libraries()
+        c.classes, c.libs = dict(self.classes), dict(self.libs)
+        return c
+
+    def add(self, doc: Document, origin: str = "this file") -> None:
         for lib in doc.root.elements:
             if lib.tag in LIB_TAGS and lib.get("Name"):
-                self.libs.add(lib.get("Name"))
+                self.libs[lib.get("Name")] = origin
                 self._walk(lib, lib.get("Name"), None)
+
+    def library(self, name: str) -> str | None:
+        """The installed library called ``name``; a unique ending is enough
+        (``ExtendedRoleClassLib`` finds ``AutomationMLExtendedRoleClassLib``)."""
+        if name in self.libs:
+            return name
+        hits = [x for x in self.libs if x.endswith(name)]
+        return hits[0] if len(hits) == 1 else None
+
+    def find(self, lib: str, name: str) -> list[_Class]:
+        """Classes called ``name`` anywhere in library ``lib``."""
+        return [c for p, c in self.classes.items()
+                if p.startswith(lib + "/") and p.rsplit("/", 1)[-1] == name]
 
     def _walk(self, n: Node, path: str, parent):
         for c in n.elements:
@@ -119,10 +137,12 @@ class Libraries:
         return b.path in {c.path for c in self.chain(a)}
 
 
-def check(doc: Document, library_docs: list[Document] = ()) -> list[Finding]:
-    libs = Libraries()
-    for d in library_docs:
-        libs.add(d)
+def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
+    if libraries is None:
+        from .libs import stdlib
+
+        libraries = stdlib()
+    libs = libraries.copy()
     libs.add(doc)
     out: list[Finding] = []
     warned: set[str] = set()

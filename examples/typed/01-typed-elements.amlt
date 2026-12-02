@@ -3,13 +3,8 @@
 // There is no plain "element" in this file.
 caex 2.15 file "01-typed-elements.aml"
 
-using AutomationMLCSRoleClassLib       as cs
-using AutomationMLExtendedRoleClassLib as ext
-
-from ext import roles Site, Area, ProductionLine, WorkCell
-from ext/Conveyor import roles BeltConveyor
-from cs/ControlEquipment import roles Sensor, Actuator
-from cs/ControlEquipment/Controller import roles PLC
+from AutomationMLExtendedRoleClassLib import Site, Area, ProductionLine, WorkCell, BeltConveyor
+from AutomationMLCSRoleClassLib import Sensor, Actuator, PLC
 
 instances Plant {
   Site Magdeburg {

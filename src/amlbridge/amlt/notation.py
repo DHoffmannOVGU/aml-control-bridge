@@ -57,7 +57,7 @@ ATTR_ORDER = ["Name", "AttributeDataType", "Unit"]
 ROOT_ORDER = ["FileName", "SchemaVersion"]
 
 KEYWORDS = set(KW_TO_TAG) | set(KW_PATHREF) | {
-    "caex", "file", "using", "interfaces", "from", "import", "roles", "units", "none", "as", "link", "doc", "version", "id", "ids", "unit", "default",
+    "caex", "file", "using", "interfaces", "from", "import", "roles", "units", "none", "installed", "as", "link", "doc", "version", "id", "ids", "unit", "default",
     "automationml", "writer", "recommendations", "untyped", "true", "false"}
 
 # Short aliases for well-known libraries (used only when the library is referenced
@@ -79,6 +79,18 @@ KNOWN_ALIASES = {
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 NUMBER = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?\Z")
 TYPENAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+PLURAL = {"role": "roles", "unit": "units", "interface": "interfaces"}
+STDLIB = object()  # default for "libraries": the pre-installed standard libraries
+
+
+def _libraries(libraries):
+    if libraries is STDLIB:
+        from .libs import stdlib
+
+        return stdlib()
+    return libraries
 
 
 class AmltError(ValueError):
@@ -145,8 +157,9 @@ def auto_id(file_name: str, key: str) -> str:
 # ------------------------------------------------------------------- printer
 
 class _Printer:
-    def __init__(self, doc: Document):
+    def __init__(self, doc: Document, libraries=None):
         self.doc = doc
+        self.libraries = libraries
         self.out: list[str] = []
         self.entries = index(doc.root)
         counts: dict[str, int] = {}
@@ -159,9 +172,12 @@ class _Printer:
         for e in self.entries:
             if e.is_container and e.node.get("ID"):
                 self.by_id.setdefault(e.node.get("ID"), []).append(e)
-        self.aliases = self._choose_aliases()
+        self.aliases: dict[str, str] = {}
         self.types = self._choose_types()          # class path -> (kind, name)
         self.type_names = {nm for _, nm in self.types.values()}
+        # Types that an installed library provides are imported by name alone.
+        self.simple = {p: p.split("/")[0] for p, (kind, name) in self.types.items() if self._installed(p, kind, name)}
+        self.aliases = self._choose_aliases()
 
     # -- typed keywords
     def _choose_types(self) -> dict[str, tuple[str, str]]:
@@ -178,7 +194,7 @@ class _Printer:
             elif n.tag == "ExternalInterface" and n.get("RefBaseClassPath"):
                 k = ("interfaces", n.get("RefBaseClassPath"))
                 uses[k] = uses.get(k, 0) + 1
-        taken = set(self.aliases.values()) | KEYWORDS
+        taken = set(KEYWORDS)
         out: dict[str, tuple[str, str]] = {}
         for (kind, path), _n in sorted(uses.items(), key=lambda x: (-x[1], x[0])):
             segs = path.split("/")
@@ -188,6 +204,16 @@ class _Printer:
             taken.add(name)
             out[path] = (kind, name)
         return out
+
+    def _installed(self, path: str, kind: str, name: str) -> bool:
+        if self.libraries is None:
+            return False
+        lib = path.split("/")[0]
+        own = {c.get("Name") for c in self.doc.root.elements}
+        if lib in own or lib not in self.libraries.libs:
+            return False
+        hits = self.libraries.find(lib, name)
+        return len(hits) == 1 and hits[0].path == path and PLURAL[hits[0].kind] == kind
 
     def seg(self, s: str) -> str:
         """A name in statement position; quoted when it would read as a type keyword."""
@@ -207,9 +233,11 @@ class _Printer:
     def _choose_aliases(self) -> dict[str, str]:
         firsts: dict[str, int] = {}
         for p in self._all_paths():
+            if p in self.simple:
+                continue  # written as a bare type name, needs no alias
             f = p.split("/")[0]
             firsts[f] = firsts.get(f, 0) + 1
-        taken = set(firsts) | KEYWORDS
+        taken = set(firsts) | KEYWORDS | self.type_names
         aliases = {}
         for lib, n in sorted(firsts.items()):
             if n < 2 or not IDENT.match(lib) or not (
@@ -297,9 +325,12 @@ class _Printer:
             self.out.append("")
             groups: dict[tuple[str, str], list[str]] = {}
             for path, (kind, name) in self.types.items():
-                groups.setdefault((path.rsplit("/", 1)[0], kind), []).append(name)
-            for (parent, kind), names in sorted(groups.items()):
-                self.emit(0, f"from {self.path(parent, short=False)} import {kind} {', '.join(sorted(names))}")
+                if path in self.simple:
+                    groups.setdefault((self.simple[path], ""), []).append(name)
+                else:
+                    groups.setdefault((path.rsplit("/", 1)[0], kind + " "), []).append(name)
+            for (parent, kind), names in sorted(groups.items(), key=lambda g: (g[0][1] != "", g[0])):
+                self.emit(0, f"from {self.path(parent, short=False)} import {kind}{', '.join(sorted(names))}")
         self.block_items(r.children, 0, generic=False, root=True)
         table = [(self.key_of[id(e.node)], e.node.get("ID")) for e in self.entries
                  if e.node.get("ID") is not None and id(e.node) not in self.inline_ids]
@@ -562,9 +593,9 @@ def _block_ok(t: str) -> bool:
     return True
 
 
-def to_text(xml: bytes | str) -> str:
+def to_text(xml: bytes | str, libraries=STDLIB) -> str:
     from .xmlmodel import parse
-    return _Printer(parse(xml)).run()
+    return _Printer(parse(xml), _libraries(libraries)).run()
 
 
 # ------------------------------------------------------------------- lexer
@@ -707,7 +738,8 @@ class _Pending:
 
 
 class _Parser:
-    def __init__(self, src: str):
+    def __init__(self, src: str, libraries=None):
+        self.libraries = libraries
         self.t = lex(src)
         self.p = 0
         self.aliases: dict[str, str] = {}
@@ -836,16 +868,14 @@ class _Parser:
                 self.nxt()
                 parent = self.path()
                 self.expect("ident", "import")
-                if not self.at_kw("roles", "units", "interfaces"):
-                    raise self.err("say what is imported: 'import roles ...', 'import units ...' or 'import interfaces ...'")
-                kind = self.nxt().val
+                kind = self.nxt().val if self.at_kw("roles", "units", "interfaces") else None
                 while True:
                     tok = self.expect("ident")
                     if tok.val in KEYWORDS:
                         raise self.err(f"'{tok.val}' is a keyword and cannot be imported as a type", tok)
                     if tok.val in self.types or tok.val in self.aliases:
                         raise self.err(f"'{tok.val}' is already imported", tok)
-                    self.types[tok.val] = (kind, f"{parent}/{tok.val}")
+                    self.types[tok.val] = (kind, f"{parent}/{tok.val}") if kind else self.lookup(parent, tok)
                     if not self.at("punct", ","):
                         break
                     self.nxt()
@@ -868,6 +898,32 @@ class _Parser:
         doc = Document(root, prolog, epilog)
         self.resolve(doc)
         return doc
+
+    def lookup(self, parent: str, tok: Tok) -> tuple[str, str]:
+        """Resolves 'from <library> import <Name>' in the installed libraries."""
+        import difflib
+
+        libs = self.libraries
+        first = parent.split("/")[0]
+        lib = libs.library(first) if libs is not None else None
+        if lib is None:
+            have = ", ".join(sorted(libs.libs)) if libs is not None else "none"
+            raise self.err(f"library '{first}' is not installed (installed: {have}). Put its file in a 'libs' "
+                           f"folder next to this file, or spell the import out: "
+                           f"from {parent} import roles {tok.val}", tok)
+        if "/" in parent:
+            want = f"{lib}/{parent.split('/', 1)[1]}/{tok.val}"
+            hits = [c for c in libs.find(lib, tok.val) if c.path == want]
+        else:
+            hits = libs.find(lib, tok.val)
+        if len(hits) > 1:
+            raise self.err(f"'{tok.val}' exists more than once in {lib}: "
+                           f"{', '.join(c.path for c in hits)}. Import it with its full path.", tok)
+        if not hits:
+            names = sorted({p.rsplit("/", 1)[-1] for p in libs.classes if p.startswith(lib + "/")})
+            near = difflib.get_close_matches(tok.val, names, n=1, cutoff=0.6)
+            raise self.err(f"{lib} has no class '{tok.val}'." + (f" Did you mean {near[0]}?" if near else ""), tok)
+        return PLURAL[hits[0].kind], hits[0].path
 
     def comment(self) -> Comment:
         tok = self.nxt()
@@ -1140,10 +1196,10 @@ class _Parser:
             pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
 
 
-def parse_text(src: str) -> Document:
-    return _Parser(src).document()
+def parse_text(src: str, libraries=STDLIB) -> Document:
+    return _Parser(src, _libraries(libraries)).document()
 
 
-def to_xml(src: str) -> bytes:
+def to_xml(src: str, libraries=STDLIB) -> bytes:
     from .xmlmodel import serialize
-    return serialize(parse_text(src))
+    return serialize(parse_text(src, libraries))

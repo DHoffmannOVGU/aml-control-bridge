@@ -3,10 +3,8 @@
 // path; the arrow reads as "is wired to".
 caex 2.15 file "04-signals-and-links.aml"
 
-using AutomationMLExtendedRoleClassLib as ext
-
-from ext import roles WorkCell, ControlCabinet
-from DeviceLib import units Controller, DigitalInputModule, DigitalOutputModule, LightBarrier, Motor
+from AutomationMLExtendedRoleClassLib import WorkCell, ControlCabinet
+from DeviceLib import Controller, DigitalInputModule, DigitalOutputModule, LightBarrier, Motor
 
 instances Plant {
   WorkCell Sorting {

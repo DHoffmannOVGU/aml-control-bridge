@@ -1,18 +1,15 @@
 // Feature 3: strict checking. This file has five mistakes on purpose.
 caex 2.15 file "03-strict-checking.aml"
 
-using AutomationMLCSRoleClassLib as cs
-
-from cs/ControlEquipment import roles Sensor, Aktuator
-from DeviceLib import units Motor, LightBarrier, DigitalInputModule
+from DeviceLib import Motor, LightBarrier, DigitalInputModule
 
 instances Plant {
   element Sorting {
     Motor M1 {
       RatedPower: int = 0.75 unit "kW"
+      RatedSpeed: int = "fast"
       Colour = "blue"
     }
-    Aktuator Y1
     LightBarrier B1
     DigitalInputModule A1
     link B1.Detected -> A1.DI7 "B1 to input 7"

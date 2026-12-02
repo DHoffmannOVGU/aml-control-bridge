@@ -3,10 +3,8 @@
 // (libs/DeviceLib.amlt). An instance may only set what its class declares.
 caex 2.15 file "02-device-library.aml"
 
-using AutomationMLExtendedRoleClassLib as ext
-
-from ext import roles WorkCell
-from DeviceLib import units Conveyor, GearMotor, LightBarrier, Motor
+from AutomationMLExtendedRoleClassLib import WorkCell
+from DeviceLib import Conveyor, GearMotor, LightBarrier, Motor
 
 instances Plant {
   WorkCell Sorting {

@@ -3,12 +3,8 @@
 // with PPRConnector interfaces.
 caex 2.15 file "05-product-process-resource.aml"
 
-using AutomationMLBaseRoleClassLib  as amlRole
-using AutomationMLInterfaceClassLib as amlIf
-
-from amlRole/AutomationMLBaseRole import roles Product, Process, Resource
-from amlRole/AutomationMLBaseRole/Structure import roles ProductStructure, ProcessStructure, ResourceStructure
-from amlIf/AutomationMLBaseInterface import interfaces PPRConnector
+from AutomationMLBaseRoleClassLib import Product, Process, Resource, ProductStructure, ProcessStructure, ResourceStructure
+from AutomationMLInterfaceClassLib import PPRConnector
 
 instances SortingPPR {
   ProductStructure Products {
