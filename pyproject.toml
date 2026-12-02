@@ -37,4 +37,7 @@ packages = ["src/amlbridge"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["forte: builds and runs 4diac FORTE (needs AMLBRIDGE_FORTE_SRC)"]
+markers = [
+  "forte: builds and runs 4diac FORTE (needs AMLBRIDGE_FORTE_SRC)",
+  "trust: imports, builds and runs the project on truST (needs trust-runtime)",
+]
