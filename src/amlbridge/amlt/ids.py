@@ -38,8 +38,8 @@ import re
 from dataclasses import dataclass, field
 
 from .notation import (
-    IDENT, KEYWORDS, NAMED, AmltError, Entry, IdLine, _libraries, _Parser, auto_id, find_containers, fmt_key,
-    index, STDLIB,
+    IDENT, KEYWORDS, NAMED, AmltError, Entry, IdLine, _libraries, _norm, _Parser, auto_id, find_containers, fmt_key,
+    index, scoped, STDLIB,
 )
 
 
@@ -177,6 +177,8 @@ class Result:
     text: str                                       # the new text (unchanged if nothing to do)
     notes: list = field(default_factory=list)       # what was done, for people
     problems: list = field(default_factory=list)    # (line, message): what needs a person
+    files: dict = field(default_factory=dict)       # part file (Path) -> new text, for multi-file projects
+    problem_files: dict = field(default_factory=dict)  # index into problems -> part file it is in
     warnings: list = field(default_factory=list)    # (line, message): worth a look, blocks nothing
     swaps: int = 0                                  # name swaps found (fixable with fix_swaps)
 
@@ -196,10 +198,31 @@ def _apply(src: str, edits: list[tuple[int, int, str]]) -> str:
     return "".join(reversed(out))
 
 
-def _load(src: str, libraries) -> _Parser:
-    p = _Parser(src, _libraries(libraries), lenient_ids=True)
+def _load(src: str, libraries, path=None, read=None) -> _Parser:
+    p = _Parser(src, _libraries(libraries), lenient_ids=True, path=_norm(path) if path is not None else None,
+                read=read)
     p.document()
     return p
+
+
+def _split_edits(src: str, p: _Parser, edits: list) -> tuple[str, dict]:
+    """Applies (file, start, end, text) edits: the entry's text, and {part file: new text}."""
+    by: dict = {}
+    for f, a, b, t in edits:
+        by.setdefault(None if f is None or (p.fpath is not None and _norm(f) == p.fpath) else _norm(f), []).append((a, b, t))
+    new = _apply(src, by.pop(None, []))
+    return new, {f: _apply(p.read(f), es) for f, es in by.items()}
+
+
+def _reader(p: _Parser, new_src: str, files: dict):
+    if p.fpath is None:
+        return p.read
+    from .project import Reader
+
+    over = dict(getattr(p.read, "overrides", {}))
+    over.update({str(k): v for k, v in files.items()})
+    over[str(p.fpath)] = new_src
+    return Reader(over)
 
 
 def _indent(src: str, p: _Parser) -> str:
@@ -248,7 +271,11 @@ def _table_edits(src: str, p: _Parser, add: list[tuple[Entry, str]], after_line)
 
 
 def _inline_edit(e: Entry) -> tuple:
-    return (e.node.id_at, e.node.id_at, f" id {json.dumps(e.node.get('ID'))}")
+    return (getattr(e.node, "file", None), e.node.id_at, e.node.id_at, f" id {json.dumps(e.node.get('ID'))}")
+
+
+def _entry(edits) -> list:
+    return [(None,) + tuple(x) for x in edits]
 
 
 def _pin_edits(src: str, p: _Parser, todo: list[Entry], after_line) -> tuple[list, int]:
@@ -262,7 +289,7 @@ def _pin_edits(src: str, p: _Parser, todo: list[Entry], after_line) -> tuple[lis
                 inline.append(_inline_edit(e))
         else:
             table.append((e, e.node.get("ID")))
-    return _table_edits(src, p, table, after_line) + inline, len(table) + len(inline)
+    return _entry(_table_edits(src, p, table, after_line)) + inline, len(table) + len(inline)
 
 
 def _drop(src: str, ln: IdLine) -> tuple:
@@ -326,24 +353,27 @@ def resolve_merge_conflicts(src: str) -> tuple[str, int]:
     return "\n".join(out), n
 
 
-def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str | None = None,
-         fix_swaps: bool = False) -> Result:
+def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous=None,
+         fix_swaps: bool = False, path=None, read=None) -> Result:
     """Re-attaches orphaned ids entries and pins new elements (see the module docstring).
+
+    src is the entry file of the project (at path); part files are read with read.
 
     previous is an earlier version of the text (the last saved one, or one from git). With
     it, names typed over by hand are caught: two elements that swapped names would otherwise
-    swap IDs, because the table is keyed by name. fix_swaps gives the IDs back to the elements."""
+    swap IDs, because the table is keyed by name. fix_swaps gives the IDs back to the elements.
+    In a multi-file project, previous may also be {file: earlier text} for any of its files."""
     res = Result(src)
     src2, merged = resolve_merge_conflicts(src)
     if merged:
         res.notes.append(f"resolved {merged} merge conflict(s) in the ids table by keeping the lines of both sides")
-    p = _load(src2, libraries)
+    p = _load(src2, libraries, path, read)
     m = match(p)
     edits = []
     allowed: set = set()
     if previous is not None:
         try:
-            pp = _load(resolve_merge_conflicts(previous)[0], libraries)
+            pp = _load_previous(previous, src2, libraries, p)
         except (AmltError, ValueError):
             pp = None
         if pp is not None:
@@ -352,8 +382,8 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str |
             for a, b in pairs:
                 ka, kb = fmt_key(a.segs, a.ifaces), fmt_key(b.segs, b.ifaces)
                 if fix_swaps:
-                    edits.append((a.key_span[0], a.key_span[1], kb))
-                    edits.append((b.key_span[0], b.key_span[1], ka))
+                    edits.append((None, a.key_span[0], a.key_span[1], kb))
+                    edits.append((None, b.key_span[0], b.key_span[1], ka))
                     allowed |= {id(a.node), id(b.node)}
                     res.notes.append(f"kept the IDs with the elements: {ka} and {kb} had swapped names")
                 else:
@@ -369,7 +399,7 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str |
     after_line = {id(ln.node): ln.line_span[1] for ln in p.ids if ln.node is not None}
     heads = [ln for ln in m.mapped if m.how[ln] != "moved along with its parent"]
     for ln, e in m.mapped.items():
-        edits.append((ln.key_span[0], ln.key_span[1], fmt_key(e.segs, e.ifaces)))
+        edits.append((None, ln.key_span[0], ln.key_span[1], fmt_key(e.segs, e.ifaces)))
         after_line[id(e.node)] = ln.line_span[1]
     for ln in heads:
         e, old = m.mapped[ln], (tuple(ln.segs), tuple(ln.ifaces))
@@ -378,12 +408,12 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str |
         res.notes.append(f"kept the ID of {fmt_key(e.segs, e.ifaces)} ({m.how[ln]} from {fmt_key(ln.segs, ln.ifaces)})"
                          + (f" and the IDs of {below} element(s) below it" if below else ""))
     for ln, e in m.stale.items():
-        edits.append(_drop(src2, ln))
+        edits.append((None,) + _drop(src2, ln))
         res.notes.append(f"removed the stale entry {fmt_key(ln.segs, ln.ifaces)}; its ID belongs to "
                          f"{fmt_key(e.segs, e.ifaces)}")
     for ln in m.unmatched:
         if drop_deleted:
-            edits.append(_drop(src2, ln))
+            edits.append((None,) + _drop(src2, ln))
             res.notes.append(f"removed the entry of the deleted element {fmt_key(ln.segs, ln.ifaces)}")
         else:
             res.problems.append((ln.tok.line, f"no element at {fmt_key(ln.segs, ln.ifaces)}: if it was deleted, "
@@ -395,6 +425,8 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str |
                                           f"element took its place ({opts}); edit the key to the right path"))
     for iss in p.id_issues:
         if iss.code != "orphan":
+            if iss.file is not None:
+                res.problem_files[len(res.problems)] = iss.file
             res.problems.append((iss.tok.line, iss.message))
     if not res.problems:
         mapped_nodes = {id(e.node) for e in m.mapped.values()}
@@ -405,9 +437,9 @@ def sync(src: str, libraries=STDLIB, drop_deleted: bool = False, previous: str |
             res.notes.append(f"pinned the IDs of {count} new element(s)")
     elif any(getattr(e.node, "id_src", None) == "derived" for e in p.entries):
         res.notes.append("new elements were not pinned yet, because some IDs above need a decision first")
-    res.text = _apply(src2, edits)
-    if res.text != src and not res.problems:
-        _verify_same_ids(res.text, libraries, p, allowed=allowed)
+    res.text, res.files = _split_edits(src2, p, edits)
+    if (res.text != src or res.files) and not res.problems:
+        _verify_same_ids(res.text, libraries, p, allowed=allowed, read=_reader(p, res.text, res.files))
     return res
 
 
@@ -458,10 +490,22 @@ def compare(prev: _Parser, cur: _Parser):
     return pairs, looks
 
 
-def _verify_same_ids(new_src, libraries, old_parser, all_ids=False, allowed=frozenset()):
+def _load_previous(previous, src, libraries, p: _Parser) -> _Parser:
+    """The project as it was: previous is the entry's earlier text, or {file: earlier text}."""
+    if isinstance(previous, str):
+        return _load(resolve_merge_conflicts(previous)[0], libraries, p.fpath, p.read)
+    from .project import Reader
+
+    over = dict(getattr(p.read, "overrides", {}))
+    over.update({str(_norm(k)): v for k, v in previous.items()})
+    old = over.get(str(p.fpath), src) if p.fpath is not None else src
+    return _load(resolve_merge_conflicts(old)[0], libraries, p.fpath, Reader(over) if p.fpath is not None else None)
+
+
+def _verify_same_ids(new_src, libraries, old_parser, all_ids=False, allowed=frozenset(), read=None):
     """Safety net: an edit made here never changes an ID that was in the text, and a
     rename (all_ids) changes no ID at all. Raises before anything is written."""
-    new = _Parser(new_src, _libraries(libraries))
+    new = _Parser(new_src, _libraries(libraries), path=old_parser.fpath, read=read or old_parser.read)
     new.document()  # strict: raises if anything is left unresolved
     before, after = old_parser.entries, new.entries
     if len(before) != len(after):
@@ -483,10 +527,13 @@ def _quote_name(name: str, p: _Parser) -> str:
     return name if IDENT.match(name) and name not in KEYWORDS and name not in p.types else json.dumps(name, ensure_ascii=False)
 
 
-def entry_at(p: _Parser, offset: int) -> Entry | None:
+def entry_at(p: _Parser, offset: int, file=None) -> Entry | None:
+    """The element whose name is at offset in file (None or the entry's path: the entry file)."""
+    f = None if file is None or (p.fpath is not None and _norm(file) == p.fpath) else _norm(file)
     for e in p.entries:
         a, b = getattr(e.node, "name_span", (-1, -1))
-        if a <= offset <= b:
+        nf = getattr(e.node, "file", None)
+        if a <= offset <= b and (nf is None if f is None else nf is not None and _norm(nf) == f):
             return e
     return None
 
@@ -517,16 +564,18 @@ def find_entry(p: _Parser, path: str) -> Entry:
     return hits[0]
 
 
-def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB) -> Result:
+def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB, path=None, read=None,
+           file=None) -> Result:
     """Renames an element and keeps its ID and the IDs below it; link ends follow.
 
-    target is a path, an offset into src (inside the element's name), or an Entry."""
-    p = _load(src, libraries)
+    target is a path, an offset (inside the element's name) into src or, in a project, into
+    the part file ``file``, or an Entry. src is the entry file of the project (at path)."""
+    p = _load(src, libraries, path, read)
     res = Result(src)
     if p.id_issues:
         raise ValueError("the ids table needs attention first (run 'amlbridge ids sync'): " + p.id_issues[0].message)
     if isinstance(target, int):
-        e = entry_at(p, target)
+        e = entry_at(p, target, file)
         if e is None:
             raise ValueError("no element name at this position")
     elif isinstance(target, str):
@@ -536,6 +585,9 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB)
     if e.node.tag not in RENAMABLE:
         raise ValueError(f"renaming {e.node.tag} is not supported yet: other elements refer to classes and libraries "
                          f"by path, and that refactoring is not built")
+    if getattr(e.node, "origin", None) is not None:
+        raise ValueError(f"{e.node.get('Name')} comes from the class of the element it is in; rename it in the "
+                         f"class, and every instance follows")
     if not hasattr(e.node, "name_span"):
         raise ValueError("this element has no name in the text to rename")
     if not new_name:
@@ -550,19 +602,43 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB)
     if any(_key(x) == new_key for x in p.entries):
         raise ValueError(f"{fmt_key(*new_key)} exists already")
 
-    def moved(key):
-        rest = _under(key, old_key)
-        if key == old_key:
-            return new_key
-        return key if rest is None else _join(new_key, rest)
+    # Copies of a class element in the instances of the class are renamed with it.
+    def copied_from(n):
+        while n is not None:
+            if n is e.node:
+                return True
+            n = getattr(n, "origin", None)
+        return False
 
-    edits = [(e.node.name_span[0], e.node.name_span[1], _quote_name(new_name, p))]
+    twins = [x for x in p.entries if x.node is not e.node and copied_from(getattr(x.node, "origin", None))]
+    pairs = [(old_key, new_key)]
+    for x in twins:
+        tk = _key(x)
+        pairs.append((tk, (tk[0], tk[1][:-1] + (new_name,)) if x.ifaces else (tk[0][:-1] + (new_name,), ())))
+    for _, nk in pairs[1:]:
+        if any(_key(x) == nk for x in p.entries):
+            raise ValueError(f"{fmt_key(*nk)} exists already")
+
+    def moved(key):
+        for ok, nk in pairs:
+            if key == ok:
+                return nk
+            rest = _under(key, ok)
+            if rest is not None:
+                return _join(nk, rest)
+        return key
+
+    edits = [(getattr(e.node, "file", None), e.node.name_span[0], e.node.name_span[1], _quote_name(new_name, p))]
+    for x in twins:
+        if hasattr(x.node, "name_span"):  # the instance writes something for this element
+            edits.append((getattr(x.node, "file", None), x.node.name_span[0], x.node.name_span[1],
+                          _quote_name(new_name, p)))
     after_line = {}
     for ln in p.ids:
         k = (tuple(ln.segs), tuple(ln.ifaces))
         nk = moved(k)
         if nk != k:
-            edits.append((ln.key_span[0], ln.key_span[1], fmt_key(*nk)))
+            edits.append((None, ln.key_span[0], ln.key_span[1], fmt_key(*nk)))
         if ln.node is not None:
             after_line[id(ln.node)] = ln.line_span[1]
     # IDs that come from the path would change: write them into the table under the new path
@@ -576,19 +652,26 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB)
     for x in renamed_entries:
         counts[_key(x)] = counts.get(_key(x), 0) + 1
     table = [(x, x.node.get("ID")) for x in todo if counts[_key(x)] == 1]
-    edits += _table_edits(src, p, table, after_line)
+    edits += _entry(_table_edits(src, p, table, after_line))
     edits += [_inline_edit(x) for x in todo if counts[_key(x)] > 1 and hasattr(x.node, "id_at")]
+    new_seg = {id(x.node): x.segs for x in renamed_entries if x.is_container}
     # link ends: keep what is written if it still names the same element, else write the shortest unique path
     for pd in p.pending:
         if pd.target is None:
             continue
         tgt = next(x for x in renamed_entries if x.node is pd.target.node)
-        hits = find_containers(renamed_entries, pd.tail)
+        sc = new_seg.get(id(pd.scope))
+
+        def finds(tail):
+            hits = find_containers(renamed_entries, tail)
+            return scoped(hits, sc) or hits
+
+        hits = finds(pd.tail)
         if len(hits) == 1 and hits[0].node is tgt.node:
             continue
         for k in range(1, len(tgt.segs) + 1):
-            if len(find_containers(renamed_entries, tgt.segs[-k:])) == 1:
-                edits.append((pd.span[0], pd.span[1], fmt_key(tgt.segs[-k:], (pd.iface,))))
+            if [h.node for h in finds(tgt.segs[-k:])] == [tgt.node]:
+                edits.append((pd.file, pd.span[0], pd.span[1], fmt_key(tgt.segs[-k:], (pd.iface,))))
                 break
     if e.ifaces and len(e.ifaces) == 1:
         # links name an interface as 'Element.Interface': ends at the renamed interface follow
@@ -596,15 +679,15 @@ def rename(src: str, target: Entry | str | int, new_name: str, libraries=STDLIB)
         for pd in p.pending:
             if pd.target is not None and owner is not None and pd.target.node is owner.node and pd.iface == old_key[1][0]:
                 tgt = next(x for x in renamed_entries if x.node is owner.node)
-                written = [ed for ed in edits if ed[:2] == pd.span]
+                written = [ed for ed in edits if ed[0] == pd.file and ed[1:3] == pd.span]
                 tail = pd.tail
                 if written:
                     edits.remove(written[0])
-                    tail = tgt.segs[-len(_parse_tail(written[0][2])):]
-                edits.append((pd.span[0], pd.span[1], fmt_key(tail, (new_name,))))
-    n_links = sum(1 for a, b, t in edits if any(pd.span == (a, b) for pd in p.pending))
-    res.text = _apply(src, edits)
-    _verify_same_ids(res.text, libraries, p, all_ids=True)
+                    tail = tgt.segs[-len(_parse_tail(written[0][3])):]
+                edits.append((pd.file, pd.span[0], pd.span[1], fmt_key(tail, (new_name,))))
+    n_links = sum(1 for f, a, b, t in edits if any(pd.file == f and pd.span == (a, b) for pd in p.pending))
+    res.text, res.files = _split_edits(src, p, edits)
+    _verify_same_ids(res.text, libraries, p, all_ids=True, read=_reader(p, res.text, res.files))
     res.notes.append(f"renamed {fmt_key(*old_key)} to {fmt_key(*new_key)}"
                      + (f"; {len(table)} ID(s) pinned" if table else "")
                      + (f"; {n_links} link end(s) updated" if n_links else ""))
@@ -649,11 +732,12 @@ def typed_names(prev: _Parser, cur: _Parser) -> list[tuple[Entry, str]]:
 
 # -------------------------------------------------------------------- check
 
-def check(src: str, libraries=STDLIB, previous: str | None = None) -> Result:
+def check(src: str, libraries=STDLIB, previous=None, path=None, read=None) -> Result:
     """What sync would do, without changing anything."""
-    res = sync(src, libraries, previous=previous)
-    out = Result(src, list(res.notes), list(res.problems), list(res.warnings), res.swaps)
-    if res.text != src:
+    res = sync(src, libraries, previous=previous, path=path, read=read)
+    out = Result(src, list(res.notes), list(res.problems), problem_files=dict(res.problem_files),
+                 warnings=list(res.warnings), swaps=res.swaps)
+    if res.text != src or res.files:
         out.notes.insert(0, "the ids table is not in sync with the model; 'amlbridge ids sync' fixes it")
     return out
 

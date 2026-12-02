@@ -1,0 +1,59 @@
+part of "../station.amlt"
+
+using AutomationMLBaseRoleClassLib as amlRole
+using APCBridgeExtRoleClassLib     as extRole
+
+doc "APC-Bridge-Ext 0.1.0 role classes for the target-neutral control baseline."
+version "0.1.0"
+
+roleclass ControlApplication : amlRole/AutomationMLBaseRole/Structure {
+  doc "Container for the control software of one controller. Holds component instances and their links."
+  AssignedController {
+    doc "ID of the AR APC DeviceItem (DeviceItemType CPU) that runs this application."
+  }
+}
+
+roleclass ComponentType : amlRole/AutomationMLBaseRole {
+  doc "A component interface: the signature of a function block (ComponentInput and ComponentOutput interfaces) plus an optional body."
+  Body {
+    doc "Optional algorithm body. Carried as opaque text; the sub-attribute Language names the language."
+    Language = "ST"
+  }
+  Comment: string
+  InternalVars: untyped {
+    doc "Internal variables. Each child Attribute is one variable with sub-attributes DataType and optional InitialValue and Comment."
+  }
+}
+
+roleclass SequenceType : extRole/ComponentType {
+  doc "A component whose behaviour is a simple sequence of steps and transitions. Aligned with the State, StateTransition and Activity concepts of the AutomationML intermediate modelling layer (IML)."
+}
+
+roleclass Step : amlRole/AutomationMLBaseRole {
+  doc "A step of a sequence (IML: State with Activity)."
+  Initial: boolean = false
+  Action { doc "ST statements executed in every cycle while the step is active." }
+}
+
+roleclass Transition : amlRole/AutomationMLBaseRole {
+  doc "A transition between two steps (IML: StateTransition). Listed order is priority order."
+  From: string
+  To: string
+  Condition {
+    doc "ST boolean expression over the inputs, outputs and internal variables of the sequence."
+  }
+}
+
+roleclass ComponentInstance : amlRole/AutomationMLBaseRole {
+  doc "Use of a component type in a control application. Attributes named after an input set a constant value."
+}
+
+roleclass DataTypeDefinition : amlRole/AutomationMLBaseRole { doc "A user data type." }
+
+roleclass StructuredType : extRole/DataTypeDefinition {
+  doc "Structure. Each member is a child Attribute with sub-attributes DataType and optional InitialValue and Comment."
+}
+
+roleclass EnumeratedType : extRole/DataTypeDefinition {
+  doc "Enumeration. Each value is a child Attribute; its Value is the optional integer."
+}

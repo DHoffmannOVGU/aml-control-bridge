@@ -1,0 +1,148 @@
+part of "../station.amlt"
+
+using AutomationProjectConfigurationInterfaceClassLib as apcIf
+using AutomationProjectConfigurationRoleClassLib      as apcRole
+using CommunicationInterfaceClassLib                  as commIf
+
+from apcIf import interfaces Channel, Tag
+from apcRole import roles CommunicationInterface, DeviceItem, Node, TagTable
+from commIf import interfaces LogicalEndPoint
+
+TypeIdentifier = "System:Device.ExampleController"
+
+DeviceItem Rack_0 {
+  TypeName = "Rack"
+  PositionNumber: int = 0
+  BuiltIn: boolean = false
+  TypeIdentifier = "OrderNumber:EX-RACK-0001"
+
+  DeviceItem PLC_1 {
+    TypeName = "Example CPU"
+    DeviceItemType = "CPU"
+    PositionNumber: int = 1
+    BuiltIn: boolean = false
+    TypeIdentifier = "OrderNumber:EX-CPU-0001"
+    FirmwareVersion = "V1.0"
+
+    TagTable "IO tags" {
+      Tag [DataType, IoType, LogicalAddress, Comment] {
+        S1_Start            "Bool"  "Input"   0.0  "Start push button (NO)"
+        S2_Stop             "Bool"  "Input"   0.1  "Stop push button (NC, TRUE = not pressed)"
+        B1_PartPresent      "Bool"  "Input"   0.2  "Light barrier: part on conveyor infeed"
+        B2_PartAtSorter     "Bool"  "Input"   0.3  "Light barrier: part in front of pusher"
+        B3_PartIsMetal      "Bool"  "Input"   0.4  "Inductive sensor: part is metal"
+        B4_PusherRetracted  "Bool"  "Input"   0.5  "Pusher end position retracted"
+        B5_PusherExtended   "Bool"  "Input"   0.6  "Pusher end position extended"
+        F1_ConveyorFault    "Bool"  "Input"   0.7  "Motor protection switch tripped"
+        S3_Reset            "Bool"  "Input"   1.0  "Reset push button"
+        B6_BinFull          "Bool"  "Input"   1.1  "Level sensor: metal bin full"
+        S4_ManualMode       "Bool"  "Input"   1.2  "Key switch manual mode"
+        B7_AirPressureOk    "Bool"  "Input"   1.3  "Pressure switch compressed air"
+        K1_Conveyor         "Bool"  "Output"  0.0  "Conveyor motor contactor"
+        Y1_PusherExtend     "Bool"  "Output"  0.1  "Solenoid valve pusher extend"
+        H1_Green            "Bool"  "Output"  0.2  "Stack light green"
+        H2_Red              "Bool"  "Output"  0.3  "Stack light red"
+        H3_Amber            "Bool"  "Output"  0.4  "Stack light amber"
+        H4_StartLamp        "Bool"  "Output"  0.5  "Start button lamp"
+        Y2_Blower           "Bool"  "Output"  0.6  "Blow-off valve (spare)"
+        K2_Horn             "Bool"  "Output"  0.7  "Horn (spare)"
+      }
+    }
+
+    CommunicationInterface "PROFINET interface_1" {
+      Label = "X1"
+      PositionNumber: int = 32768
+      BuiltIn: boolean = true
+      Node E1 {
+        SubnetMask = "255.255.255.0"
+        Type = "Ethernet"
+        NetworkAddress = "192.168.0.10"
+        LogicalEndPoint LogicalEndPoint_Node
+        supports AutomationProjectConfigurationEthernetRoleClassLib/NodeEthernet
+      }
+    }
+  }
+
+  DeviceItem "DI 16x24VDC_1" {
+    TypeName = "DI 16x24VDC"
+    PositionNumber: int = 2
+    BuiltIn: boolean = false
+    TypeIdentifier = "OrderNumber:EX-DI16-0001"
+
+    DeviceItem "DI 16x24VDC_1" {
+      PositionNumber: int = 1
+      BuiltIn: boolean = true
+      Address: string
+      Channel [Type, IoType, Number: int, Length: int] {
+        Channel_DI_0   "Digital"  "Input"  0   1
+        Channel_DI_1   "Digital"  "Input"  1   1
+        Channel_DI_2   "Digital"  "Input"  2   1
+        Channel_DI_3   "Digital"  "Input"  3   1
+        Channel_DI_4   "Digital"  "Input"  4   1
+        Channel_DI_5   "Digital"  "Input"  5   1
+        Channel_DI_6   "Digital"  "Input"  6   1
+        Channel_DI_7   "Digital"  "Input"  7   1
+        Channel_DI_8   "Digital"  "Input"  8   1
+        Channel_DI_9   "Digital"  "Input"  9   1
+        Channel_DI_10  "Digital"  "Input"  10  1
+        Channel_DI_11  "Digital"  "Input"  11  1
+        Channel_DI_12  "Digital"  "Input"  12  1
+        Channel_DI_13  "Digital"  "Input"  13  1
+        Channel_DI_14  "Digital"  "Input"  14  1
+        Channel_DI_15  "Digital"  "Input"  15  1
+      }
+    }
+  }
+
+  DeviceItem "DQ 16x24VDC_1" {
+    TypeName = "DQ 16x24VDC/0.5A"
+    PositionNumber: int = 3
+    BuiltIn: boolean = false
+    TypeIdentifier = "OrderNumber:EX-DQ16-0001"
+
+    DeviceItem "DQ 16x24VDC_1" {
+      PositionNumber: int = 1
+      BuiltIn: boolean = true
+      Address: string
+      Channel [Type, IoType, Number: int, Length: int] {
+        Channel_DO_0   "Digital"  "Output"  0   1
+        Channel_DO_1   "Digital"  "Output"  1   1
+        Channel_DO_2   "Digital"  "Output"  2   1
+        Channel_DO_3   "Digital"  "Output"  3   1
+        Channel_DO_4   "Digital"  "Output"  4   1
+        Channel_DO_5   "Digital"  "Output"  5   1
+        Channel_DO_6   "Digital"  "Output"  6   1
+        Channel_DO_7   "Digital"  "Output"  7   1
+        Channel_DO_8   "Digital"  "Output"  8   1
+        Channel_DO_9   "Digital"  "Output"  9   1
+        Channel_DO_10  "Digital"  "Output"  10  1
+        Channel_DO_11  "Digital"  "Output"  11  1
+        Channel_DO_12  "Digital"  "Output"  12  1
+        Channel_DO_13  "Digital"  "Output"  13  1
+        Channel_DO_14  "Digital"  "Output"  14  1
+        Channel_DO_15  "Digital"  "Output"  15  1
+      }
+    }
+  }
+
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_0 -> "IO tags".S1_Start "Link to S1_Start"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_1 -> "IO tags".S2_Stop "Link to S2_Stop"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_2 -> "IO tags".B1_PartPresent "Link to B1_PartPresent"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_3 -> "IO tags".B2_PartAtSorter "Link to B2_PartAtSorter"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_4 -> "IO tags".B3_PartIsMetal "Link to B3_PartIsMetal"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_5 -> "IO tags".B4_PusherRetracted "Link to B4_PusherRetracted"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_6 -> "IO tags".B5_PusherExtended "Link to B5_PusherExtended"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_7 -> "IO tags".F1_ConveyorFault "Link to F1_ConveyorFault"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_8 -> "IO tags".S3_Reset "Link to S3_Reset"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_9 -> "IO tags".B6_BinFull "Link to B6_BinFull"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_10 -> "IO tags".S4_ManualMode "Link to S4_ManualMode"
+  link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_11 -> "IO tags".B7_AirPressureOk "Link to B7_AirPressureOk"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_0 -> "IO tags".K1_Conveyor "Link to K1_Conveyor"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_1 -> "IO tags".Y1_PusherExtend "Link to Y1_PusherExtend"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_2 -> "IO tags".H1_Green "Link to H1_Green"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_3 -> "IO tags".H2_Red "Link to H2_Red"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_4 -> "IO tags".H3_Amber "Link to H3_Amber"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_5 -> "IO tags".H4_StartLamp "Link to H4_StartLamp"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_6 -> "IO tags".Y2_Blower "Link to Y2_Blower"
+  link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_7 -> "IO tags".K2_Horn "Link to K2_Horn"
+}

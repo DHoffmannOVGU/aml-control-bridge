@@ -25,9 +25,9 @@ const vscode = {
   languages: {
     createDiagnosticCollection: () => ({ set: (u, i) => diagnostics.set(u.fsPath, i), delete: () => {}, dispose() {} }),
     registerDocumentSymbolProvider: () => ({}), registerHoverProvider: () => ({}), registerDefinitionProvider: () => ({}),
-    registerRenameProvider: () => ({}), registerCodeActionsProvider: () => ({}),
+    registerRenameProvider: () => ({}), registerCodeActionsProvider: () => ({}), registerDocumentLinkProvider: () => ({}),
   },
-  CodeActionKind: { QuickFix: 'quickfix' },
+  CodeActionKind: { QuickFix: 'quickfix', RefactorExtract: 'refactor.extract', RefactorInline: 'refactor.inline' },
   window: {
     createOutputChannel: () => ({ append() {}, appendLine() {}, show() {}, dispose() {} }),
     createStatusBarItem: () => ({ show() {}, dispose() {} }),

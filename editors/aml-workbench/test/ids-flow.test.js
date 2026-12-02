@@ -29,14 +29,20 @@ const vscode = {
   DiagnosticSeverity: { Error: 0, Warning: 1 },
   TextEdit: { replace: (range, text) => ({ range, text }) },
   CodeAction: class { constructor(title, kind) { Object.assign(this, { title, kind }); } },
-  CodeActionKind: { QuickFix: 'quickfix', Empty: '' },
-  WorkspaceEdit: class { set(uri, edits) { this.uri = uri; this.edits = edits; } },
-  Uri: { parse: (s) => ({ toString: () => s }) },
+  CodeActionKind: { QuickFix: 'quickfix', Empty: '', RefactorExtract: 'refactor.extract', RefactorInline: 'refactor.inline' },
+  WorkspaceEdit: class {
+    set(uri, edits) {
+      (this.all = this.all || new Map()).set(uri.fsPath || uri.toString(), edits);
+      if (!this.uri) { this.uri = uri; this.edits = edits; }
+    }
+  },
+  Uri: { parse: (s) => ({ toString: () => s }), file: (f) => ({ fsPath: f, toString: () => 'file://' + f }) },
   languages: {
     createDiagnosticCollection: () => ({ set: (u, d) => diags.set(u.toString(), d), get: (u) => diags.get(u.toString()), delete: (u) => diags.delete(u.toString()) }),
     registerDocumentSymbolProvider: () => ({}), registerDefinitionProvider: () => ({}), registerHoverProvider: () => ({}),
     registerRenameProvider: (s, p) => { renameProvider = p; return {}; },
-    registerCodeActionsProvider: (s, p) => { codeActions = p; return {}; },
+    registerCodeActionsProvider: (s, p, m) => { if (m.providedCodeActionKinds.includes('quickfix')) codeActions = p; return {}; },
+    registerDocumentLinkProvider: () => ({}),
   },
   window: {
     setStatusBarMessage: () => {}, showErrorMessage: async (m) => { throw new Error(m); },
@@ -142,5 +148,28 @@ const tableId = (text, key) => (new RegExp(`^\\s*${key.replace(/\//g, '\\/')} = 
   await type(doc.text.replace('element Robot', 'element Belt'));
   await save();
   assert.strictEqual(tableId(doc.text, 'P/Belt'), conveyor);
+
+  // 7. a model in two files: F2 in the part file renames there, and the link end and the ids
+  //    entry in the entry file follow; the element keeps its ID
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'amlt-project-'));
+  const entry = path.join(dir2, 'plant.amlt');
+  const partFile = path.join(dir2, 'cell.amlt');
+  fs.writeFileSync(entry, 'caex 3.0 file "plant.aml"\ninstances P {\n  element Cell from "cell.amlt"\n  link Robot.A -> Belt.B "l"\n}\n');
+  fs.writeFileSync(partFile, 'part of "plant.amlt"\n\nelement Robot { interface A }\nelement Belt { interface B }\n');
+  cp.execFileSync(AMLBRIDGE, ['ids', 'sync', partFile]);
+  const robot2 = tableId(fs.readFileSync(entry, 'utf8'), 'P/Cell/Robot');
+  assert(robot2, 'IDs pinned in the entry file when syncing from the part file');
+  const part = Object.assign(Object.create(doc), { text: fs.readFileSync(partFile, 'utf8'), uri: { fsPath: partFile, toString: () => 'file://' + partFile } });
+  const at2 = part.text.indexOf('Robot') + 1;
+  const pos2 = { line: part.text.slice(0, at2).split('\n').length - 1, character: at2 - part.text.lastIndexOf('\n', at2 - 1) - 1 };
+  const we2 = await renameProvider.provideRenameEdits(part, pos2, 'Arm');
+  part.apply(we2.edits);
+  fs.writeFileSync(partFile, part.text);
+  const entryEdits = we2.all.get(entry);
+  assert(entryEdits, 'the rename also edits the entry file');
+  fs.writeFileSync(entry, amlt.applyLineEdits(fs.readFileSync(entry, 'utf8'), entryEdits.map((e) => ({ start: e.range.start.line, end: e.range.end.line, text: e.text }))));
+  assert.match(fs.readFileSync(entry, 'utf8'), /link Arm\.A -> Belt\.B/);
+  assert.strictEqual(tableId(fs.readFileSync(entry, 'utf8'), 'P/Cell/Arm'), robot2);
+  assert.strictEqual(cp.spawnSync(AMLBRIDGE, ['xml', '--check', partFile]).status, 0);
   console.log('ids flow tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

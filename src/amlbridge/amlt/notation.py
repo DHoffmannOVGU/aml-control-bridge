@@ -31,6 +31,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
+from .expand import View
 from .xmlmodel import Comment, Document, Node
 
 VERSION = "0.1"
@@ -96,9 +97,16 @@ def _libraries(libraries):
 
 
 class AmltError(ValueError):
-    def __init__(self, line: int, col: int, msg: str):
+    def __init__(self, line: int, col: int, msg: str, file=None):
         super().__init__(f"{line}:{col}: {msg}")
         self.line, self.col, self.msg = line, col, msg
+        self.file = file  # the part file the error is in; None: the file that was read
+
+
+def _read_file(path) -> str:
+    from pathlib import Path
+
+    return Path(path).read_bytes().decode("utf-8-sig")
 
 
 # --------------------------------------------------------------- shared index
@@ -152,6 +160,13 @@ def find_containers(entries: list[Entry], tail) -> list[Entry]:
     return [e for e in entries if e.is_container and _ends_with(e.segs, tail)]
 
 
+def scoped(hits: list[Entry], scope) -> list[Entry]:
+    """The hits inside the element a link is written in (a link end is looked up there first)."""
+    if not scope:
+        return []
+    return [h for h in hits if h.segs[:len(scope)] == scope]
+
+
 def auto_id(file_name: str, key: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"amlt:{file_name}:{key}"))
 
@@ -159,8 +174,13 @@ def auto_id(file_name: str, key: str) -> str:
 # ------------------------------------------------------------------- printer
 
 class _Printer:
-    def __init__(self, doc: Document, libraries=None):
+    def __init__(self, doc: Document, libraries=None, layout=None, entry: str = "model.amlt"):
         self.doc = doc
+        self.layout = layout or {}     # container key -> part file, as written in the including file
+        self.cur_file = entry          # the file being printed, relative to the entry's folder
+        self.parts_out: dict[str, tuple[list[str], str]] = {}  # part file -> (body lines, including file)
+        self.used: dict[str, set] = {}  # file -> type keywords and aliases its text uses
+        self.part_owner: dict[str, int] = {}
         self.libraries = libraries
         self.out: list[str] = []
         self.entries = index(doc.root)
@@ -180,6 +200,19 @@ class _Printer:
         # Types that an installed library provides are imported by name alone.
         self.simple = {p: p.split("/")[0] for p, (kind, name) in self.types.items() if self._installed(p, kind, name)}
         self.aliases = self._choose_aliases()
+        from .expand import class_index
+
+        self.classes = class_index(doc.root)
+        self.link_scope: dict[int, tuple] = {}
+        seg_of = {id(e.node): e.segs for e in self.entries if e.is_container}
+
+        def scopes(n: Node, cur):
+            for c in n.elements:
+                if c.tag == "InternalLink":
+                    self.link_scope[id(c)] = cur
+                scopes(c, seg_of.get(id(c), cur) if c.tag != "ExternalInterface" else cur)
+
+        scopes(doc.root, None)
 
     # -- typed keywords
     def _choose_types(self) -> dict[str, tuple[str, str]]:
@@ -253,30 +286,37 @@ class _Printer:
             aliases[lib] = a
         return aliases
 
+    def mark(self, name: str) -> str:
+        self.used.setdefault(self.cur_file, set()).add(name)
+        return name
+
     def path(self, p: str, short: bool = True) -> str:
         if short and p in self.types:
-            return self.types[p][1]
+            return self.mark(self.types[p][1])
         segs = p.split("/")
         if not p or any(s == "" for s in segs) or (len(segs) == 1 and p in self.type_names):
             return json.dumps(p, ensure_ascii=False)
         first = segs[0]
         if first in self.aliases:
-            head = self.aliases[first]
+            head = self.mark(self.aliases[first])
         elif first in self.aliases.values():
             head = json.dumps(first, ensure_ascii=False)
         else:
             head = fmt_seg(first)
         return "/".join([head] + [fmt_seg(s) for s in segs[1:]])
 
-    def ref(self, r: str) -> str:
-        """InternalLink end 'ID:Interface' -> shortest unique path."""
+    def ref(self, r: str, scope=None) -> str:
+        """InternalLink end 'ID:Interface' -> shortest path that finds it (inside the element the
+        link is written in first, then in the whole model)."""
         if ":" in r:
             id_, iface = r.split(":", 1)
             hits = self.by_id.get(id_, [])
             if len(hits) == 1:
                 e = hits[0]
                 for k in range(1, len(e.segs) + 1):
-                    if len(find_containers(self.entries, e.segs[-k:])) == 1:
+                    found = find_containers(self.entries, e.segs[-k:])
+                    inside = scoped(found, scope)
+                    if (inside or found) == [e]:
                         return fmt_key(e.segs[-k:], (iface,))
         return json.dumps(r, ensure_ascii=False)
 
@@ -318,22 +358,11 @@ class _Printer:
         if r.get("FileName") is not None:
             head += f" file {json.dumps(r.get('FileName'), ensure_ascii=False)}"
         self.emit(0, head + self.extras(r, ROOT_ORDER))
-        if self.aliases:
-            self.out.append("")
-            w = max(len(k) for k in self.aliases)
-            for lib, a in sorted(self.aliases.items(), key=lambda x: x[1]):
-                self.emit(0, f"using {lib.ljust(w)} as {a}")
-        if self.types:
-            self.out.append("")
-            groups: dict[tuple[str, str], list[str]] = {}
-            for path, (kind, name) in self.types.items():
-                if path in self.simple:
-                    groups.setdefault((self.simple[path], ""), []).append(name)
-                else:
-                    groups.setdefault((path.rsplit("/", 1)[0], kind + " "), []).append(name)
-            for (parent, kind), names in sorted(groups.items(), key=lambda g: (g[0][1] != "", g[0])):
-                self.emit(0, f"from {self.path(parent, short=False)} import {kind}{', '.join(sorted(names))}")
+        mark = len(self.out)
         self.block_items(r.children, 0, generic=False, root=True)
+        body = self.out[mark:]
+        del self.out[mark:]
+        self.out += self.header(self.cur_file) + body
         table = [(self.key_of[id(e.node)], e.node.get("ID")) for e in self.entries
                  if e.node.get("ID") is not None and id(e.node) not in self.inline_ids]
         if table:
@@ -346,6 +375,46 @@ class _Printer:
         for c in d.epilog:
             self.comment(c, 0)
         return "\n".join(self.out) + "\n"
+
+    def header(self, file: str) -> list[str]:
+        """The using and from lines a file needs. Without part files: all of them, as before;
+        with part files, each file imports what it uses."""
+        aliases, types = self.aliases, self.types
+        used = set(self.used.get(file, ()))
+        if self.layout:
+            types = {p: v for p, v in types.items() if v[1] in used}
+        groups: dict[tuple[str, str], list[str]] = {}
+        for path, (kind, name) in types.items():
+            if path in self.simple:
+                groups.setdefault((self.simple[path], ""), []).append(name)
+            else:
+                groups.setdefault((path.rsplit("/", 1)[0], kind + " "), []).append(name)
+        froms = [f"from {self.path(parent, short=False)} import {kind}{', '.join(sorted(names))}"
+                 for (parent, kind), names in sorted(groups.items(), key=lambda g: (g[0][1] != "", g[0]))]
+        if self.layout:
+            used |= {self.aliases[p.split("/")[0]] for p in types
+                     if p not in self.simple and p.split("/")[0] in self.aliases}
+            aliases = {lib: a for lib, a in aliases.items() if a in used}
+        out = []
+        if aliases:
+            out.append("")
+            w = max(len(k) for k in aliases)
+            out += [f"using {lib.ljust(w)} as {a}" for lib, a in sorted(aliases.items(), key=lambda x: x[1])]
+        if froms:
+            out.append("")
+            out += froms
+        return out
+
+    def part_files(self) -> dict[str, str]:
+        """The text of each part file (after run())."""
+        import posixpath
+
+        out = {}
+        for rel, (body, includer) in self.parts_out.items():
+            back = posixpath.relpath(includer, posixpath.dirname(rel) or ".")
+            lines = [f"part of {json.dumps(back, ensure_ascii=False)}"] + self.header(rel)
+            out[rel] = "\n".join(lines + ([""] if body else []) + body) + "\n"
+        return out
 
     def comment(self, c: Comment, depth: int):
         t = c.text
@@ -391,7 +460,7 @@ class _Printer:
     def table(self, rows, sig, depth):
         ref, cols = sig
         if ref in self.types:
-            head = self.types[ref][1]
+            head = self.mark(self.types[ref][1])
         else:
             head = "interfaces" + (f" : {self.path(ref)}" if ref is not None else "")
         head += " [" + ", ".join(fmt_seg(nm) + _fmt_type(dt) for nm, dt in cols) + "] {"
@@ -442,6 +511,8 @@ class _Printer:
             elif t == "ExternalInterface" and n.get(refattr) in self.types:
                 kw = self.types[n.get(refattr)][1]
                 used.add(refattr)
+            if kw in self.type_names:
+                self.mark(kw)
             head = f"{kw} {fmt_seg(n.get('Name'))}"
             if refattr and refattr not in used and n.get(refattr) is not None:
                 head += f" : {self.path(n.get(refattr))}"
@@ -452,9 +523,21 @@ class _Printer:
                     head += f" id {json.dumps(n.get('ID'))}"
             elif t == "InternalElement":
                 head += " id none"  # keeps an (invalid) ID-less element ID-less
+            cls = self.classes.get(n.get("RefBaseSystemUnitPath") or "") if t == "InternalElement" else None
+            if cls is not None and not isinstance(n, View):
+                from .expand import check_diff, diff
+
+                body = diff(cls.children, n.children)
+                if body is not None and check_diff(cls.children, n.children, body):
+                    children = self._views(body)
+                else:
+                    head += " exact"
             head += self.extras(n, used)
             if n.text:
                 head += f" = {self.value(n.text, depth)}"
+            literal = self.layout.get(self.key_of.get(id(n))) if t != "ExternalInterface" else None
+            if literal is not None:
+                return self.part(n, head, literal, children, depth)
             return self.block(head, children, depth, False)
         if t in PATHREF and n.get(PATHREF[t][1]) is not None and n.text is None:
             kw, refattr = PATHREF[t]
@@ -462,7 +545,8 @@ class _Printer:
             return self.block(head, n.children, depth, False)
         if t == "InternalLink" and n.get("Name") is not None and n.get("RefPartnerSideA") is not None \
                 and n.get("RefPartnerSideB") is not None and not n.children and n.text is None:
-            head = (f"link {self.ref(n.get('RefPartnerSideA'))} -> {self.ref(n.get('RefPartnerSideB'))} "
+            sc = self.link_scope.get(id(n))
+            head = (f"link {self.ref(n.get('RefPartnerSideA'), sc)} -> {self.ref(n.get('RefPartnerSideB'), sc)} "
                     f"{json.dumps(n.get('Name'), ensure_ascii=False)}" + self.extras(n, set(LINK_ORDER)))
             return self.emit(depth, head)
         if t in ("Description", "Version") and not n.attrs and not n.children and n.text is not None:
@@ -493,7 +577,34 @@ class _Printer:
             head += f" = {self.value(n.text, depth)}"
         self.block(head, n.children, depth, True)
 
+    def _views(self, items):
+        for v in items:
+            if isinstance(v, View):
+                k = self.key_of.get(id(v.real))
+                if k is not None:
+                    self.key_of[id(v)] = k
+                if id(v.real) in self.inline_ids:
+                    self.inline_ids.add(id(v))
+                self._views(v.children)
+        return items
+
+    def part(self, n: Node, head: str, literal: str, children, depth: int):
+        import posixpath
+
+        rel = posixpath.normpath(posixpath.join(posixpath.dirname(self.cur_file), literal))
+        owner = self.part_owner.setdefault(rel, id(n))  # block() may print a node twice to try one line
+        if owner != id(n) or rel == self.cur_file:
+            raise ValueError(f"the layout puts two bodies into {rel}")
+        saved = self.out, self.cur_file
+        self.out, self.cur_file = [], rel
+        self.parts_out[rel] = (self.out, saved[1])  # the order of files is the order of their heads
+        self.block_items(children, 0, False)
+        self.out, self.cur_file = saved
+        self.emit(depth, f"{head} from {json.dumps(literal, ensure_ascii=False)}")
+
     def attribute(self, n: Node, depth: int):
+        if getattr(n, "value_only", False):
+            return self.emit(depth, f"{self.seg(n.get('Name'))} = {self.value(n.children[0].text, depth)}")
         used = {"Name"}
         head = self.seg(n.get("Name"))
         bare = n.attrs == [("Name", n.get("Name")), ("AttributeDataType", "xs:string")] and not n.children
@@ -568,6 +679,14 @@ def _table_sig(n, printer):
     if not cols:
         return None
     return (n.get("RefBaseClassPath"), tuple(cols))
+
+
+def _idents(text: str) -> set[str]:
+    """The identifiers in a piece of AMLT (outside strings and comments)."""
+    try:
+        return {t.val for t in lex(text) if t.kind == "ident"}
+    except AmltError:
+        return set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text))
 
 
 def _iter(n: Node):
@@ -748,6 +867,8 @@ class _Pending:
     tok: Tok
     span: tuple = (-1, -1)      # where the end is written ("Sorter.PartPresent")
     target: "Entry | None" = None
+    file: object = None         # the part file it is written in (None: the entry file)
+    scope: object = None        # the element the link is written in: its ends are looked up there first
 
 
 @dataclass(eq=False)
@@ -769,12 +890,32 @@ class IdIssue:
     message: str
     tok: Tok
     line: IdLine | None = None
+    file: object = None        # part file of tok (None: the entry file)
+
+
+@dataclass(eq=False)
+class Part:
+    """A file that holds the body of one container: ``element Hardware from "hardware.amlt"``."""
+    node: Node                 # the container whose body the file holds
+    literal: str               # the path as written, relative to the including file
+    path: object               # resolved path of the part file
+    includer: object           # path of the including file (None: the entry when read from text)
+    tok: Tok                   # the string token in the including file
+    span: tuple = (-1, -1)     # offsets of ' from "..."' in the including file
 
 
 class _Parser:
-    def __init__(self, src: str, libraries=None, lenient_ids: bool = False):
+    def __init__(self, src: str, libraries=None, lenient_ids: bool = False, path=None, read=None, root=None):
         self.libraries = libraries
         self.src = src
+        self.fpath = path           # where this text lives (needed when it includes part files)
+        self.read = read or _read_file
+        self.root = root or self    # the parser of the entry file
+        self.parts: list[Part] = []  # entry parser only: every part file of the project, in order
+        self.imports: list[tuple] = []  # (alias|None, names, kind, parent text, line span): for split/join
+        self.active = {str(path)} if path is not None and root is None else set()
+        self.file = None if root is None else path  # None: the entry file
+        self.used: set[str] = set()  # imported type keywords and aliases the text uses
         self.lenient_ids = lenient_ids  # collect ID problems in id_issues instead of raising
         self.id_issues: list[IdIssue] = []
         self.entries: list[Entry] = []
@@ -812,9 +953,9 @@ class _Parser:
             raise AmltError(c.line, c.col, f"expected {want!r}, found {got!r}")
         return self.nxt()
 
-    def err(self, msg, tok=None):
+    def err(self, msg, tok=None, file=None):
         tok = tok or self.cur
-        return AmltError(tok.line, tok.col, msg)
+        return AmltError(tok.line, tok.col, msg, file)
 
     # -- small grammar pieces
     def name(self) -> str:
@@ -842,8 +983,10 @@ class _Parser:
 
     def path(self) -> str:
         if self.at("ident") and self.cur.val in self.types and self.t[self.p + 1].val != "/":
+            self.used.add(self.cur.val)
             return self.types[self.nxt().val][1]
         if self.at("ident") and self.cur.val in self.aliases:
+            self.used.add(self.cur.val)
             segs = [self.aliases[self.nxt().val]]
         else:
             segs = [self.name()]
@@ -898,29 +1041,10 @@ class _Parser:
             self.nxt()
             root.set("FileName", self.string(), ROOT_ORDER)
         self.extras(root, ROOT_ORDER)
-        while self.at_kw("using", "from") or self.at("lcomment") or self.at("bcomment"):
-            if self.at_kw("using"):
-                self.nxt()
-                lib = self.name()
-                self.expect("ident", "as")
-                self.aliases[self.expect("ident").val] = lib
-            elif self.at_kw("from"):
-                self.nxt()
-                parent = self.path()
-                self.expect("ident", "import")
-                kind = self.nxt().val if self.at_kw("roles", "units", "interfaces") else None
-                while True:
-                    tok = self.expect("ident")
-                    if tok.val in KEYWORDS:
-                        raise self.err(f"'{tok.val}' is a keyword and cannot be imported as a type", tok)
-                    if tok.val in self.types or tok.val in self.aliases:
-                        raise self.err(f"'{tok.val}' is already imported", tok)
-                    self.types[tok.val] = (kind, f"{parent}/{tok.val}") if kind else self.lookup(parent, tok)
-                    if not self.at("punct", ","):
-                        break
-                    self.nxt()
-            else:
-                root.children.append(self.comment())
+        if self is self.root:
+            self.libraries = self._project_libraries()
+        self.header(root)
+        self.used = set()  # usage in the model, not in the import lines
         epilog: list[Comment] = []
         while not self.at("eof"):
             if self.at_kw("ids"):
@@ -937,8 +1061,146 @@ class _Parser:
             root.children.pop()
         doc = Document(root, prolog, epilog)
         self.doc_root = root
+        from .expand import Expander
+
+        self.expander = Expander(root)
+        try:
+            self.expander.run(root)
+        except ValueError as e:
+            raise self.err(str(e), Tok("ident", "", 1, 1)) from None
         self.resolve(doc)
         return doc
+
+    def header(self, holder: Node):
+        """using / from lines at the top of a file; comments between them go to holder."""
+        while self.at_kw("using", "from") or self.at("lcomment") or self.at("bcomment"):
+            start = self.cur
+            if self.at_kw("using"):
+                self.nxt()
+                lib = self.name()
+                self.expect("ident", "as")
+                alias = self.expect("ident").val
+                self.aliases[alias] = lib
+                self.imports.append((alias, (), None, lib, _line_span(self.src, start.pos, self.t[self.p - 1].end)))
+            elif self.at_kw("from"):
+                self.nxt()
+                ptok = self.cur
+                parent = self.path()
+                ptext = self.src[ptok.pos:self.t[self.p - 1].end]
+                self.expect("ident", "import")
+                kind = self.nxt().val if self.at_kw("roles", "units", "interfaces") else None
+                names = []
+                while True:
+                    tok = self.expect("ident")
+                    if tok.val in KEYWORDS:
+                        raise self.err(f"'{tok.val}' is a keyword and cannot be imported as a type", tok)
+                    if tok.val in self.types or tok.val in self.aliases:
+                        raise self.err(f"'{tok.val}' is already imported", tok)
+                    self.types[tok.val] = (kind, f"{parent}/{tok.val}") if kind else self.lookup(parent, tok)
+                    names.append(tok.val)
+                    if not self.at("punct", ","):
+                        break
+                    self.nxt()
+                self.imports.append((None, tuple(names), kind, ptext,
+                                     _line_span(self.src, start.pos, self.t[self.p - 1].end)))
+            else:
+                holder.children.append(self.comment())
+
+    # -- part files
+    def _project_libraries(self):
+        """Libraries that live in their own part file (``unitclasslib Lib from "lib.amlt"``)
+        can be imported by name in every file of the project, like installed ones."""
+        found, depth, t = [], 0, self.t
+        for i, tok in enumerate(t):
+            if tok.kind == "punct" and tok.val in "{}":
+                depth += 1 if tok.val == "{" else -1
+            elif depth == 0 and tok.kind == "ident" and tok.val in LIB_KWS and i + 3 < len(t) \
+                    and t[i + 1].kind in ("ident", "str") and t[i + 2].val == "from" and t[i + 3].kind == "str":
+                found.append((KW_TO_TAG[tok.val], t[i + 1].val, t[i + 3]))
+        if not found or self.fpath is None:
+            return self.libraries
+        from .check import Libraries
+
+        libs = self.libraries.copy() if self.libraries is not None else Libraries()
+        pending, last = found, None
+        while pending:  # project libraries may import from each other
+            rest = []
+            for tag, name, tok in pending:
+                path = _part_path(self.fpath, tok.val)
+                lib = Node(tag, [("Name", name)])
+                try:
+                    sub = _Parser(self.read(path), libs, True, path, self.read)
+                    sub.active = {str(self.fpath), str(path)}
+                    sub.part_body(lib, self.fpath, tok.val)
+                except (AmltError, OSError) as e:
+                    rest.append((tag, name, tok))
+                    last = e
+                    continue
+                libs.add(Document(Node("CAEXFile", children=[lib])), origin="this project")
+            if len(rest) == len(pending):
+                break  # the real parse reports the error at the right place
+            pending = rest
+        return libs
+
+    def part_body(self, holder: Node, includer, literal: str):
+        """Parses this text as a part file: 'part of "<includer>"', imports, then the body of holder."""
+        if not (self.at("ident", "part") and self.t[self.p + 1].kind == "ident" and self.t[self.p + 1].val == "of"):
+            want = _rel(includer, self.fpath) if includer is not None else "<the file that includes it>"
+            raise self.err(f"a part file starts with 'part of \"{want}\"', naming the file that includes it")
+        self.nxt()
+        self.nxt()
+        tok = self.cur
+        named = self.string()
+        if includer is not None and _part_path(self.fpath, named) != _norm(includer):
+            raise self.err(f"this file is included by {_rel(includer, self.fpath)}, but says 'part of \"{named}\"'", tok)
+        self.header(holder)
+        self.used = set()
+        self.body_at = self.p  # first token of the body
+        while not self.at("eof"):
+            if self.at_kw("ids"):
+                raise self.err("the ids table lives in the entry file of the project, not in a part file")
+            if self.at_kw("caex"):
+                raise self.err("'caex' starts an entry file; a part file has no header of its own")
+            self.statement(holder, generic=False)
+
+    def include(self, n: Node, head_end: int):
+        """element X from "file.amlt": the body of n is the content of that file."""
+        root = self.root
+        tok = self.cur
+        literal = self.string()
+        if self.fpath is None:
+            raise self.err(f"this model includes the file {literal!r}; read it from a file (or give its path) "
+                           f"so that the part can be found", tok)
+        if self.at("punct", "{"):
+            raise self.err("a container takes its body from a file or from { ... }, not both")
+        path = _part_path(self.fpath, literal)
+        if str(path) in root.active:
+            raise self.err(f"{literal} includes itself (directly or through other part files)", tok)
+        for other in root.parts:
+            if str(other.path) == str(path):
+                raise self.err(f"{literal} is already the body of '{other.node.get('Name')}' "
+                               f"({_norm(other.includer).name}:{other.tok.line}). A part file belongs to one place; "
+                               f"to use the same structure twice, make it a SystemUnitClass and write instances of it",
+                               tok)
+        try:
+            text = self.read(path)
+        except OSError:
+            raise self.err(f"cannot read the part file {literal} ({path})", tok) from None
+        part = Part(n, literal, path, self.fpath, tok, (head_end, tok.end))
+        root.parts.append(part)
+        sub = _Parser(text, self.libraries, self.lenient_ids, path, self.read, root)
+        root.active.add(str(path))
+        before = len(n.children)
+        try:
+            sub.part_body(n, self.fpath, literal)
+        except AmltError as e:
+            if e.file is None:
+                e.file = path
+            raise
+        finally:
+            root.active.discard(str(path))
+        for c in n.children[before:]:
+            _tag_file(c, path)
 
     def lookup(self, parent: str, tok: Tok) -> tuple[str, str]:
         """Resolves 'from <library> import <Name>' in the installed libraries."""
@@ -1021,6 +1283,7 @@ class _Parser:
                                f"from <library path> import roles {c.val}. "
                                f"(An attribute without a value is written '{c.val}: string'.)")
             typed = self.types[c.val]
+            self.used.add(c.val)
         if typed and nx.val == "[" and typed[0] == "interfaces":
             self.nxt()
             return self.table(parent, typed[1])
@@ -1048,11 +1311,26 @@ class _Parser:
                     idt = self.cur
                     n.set("ID", self.string(), order)
                     n.id_src, n.id_tok = "inline", idt
+            if self.at("ident", "exact") and tag == "InternalElement" and self.cur.line == nt.line:
+                self.nxt()
+                n.exact = True  # the body is the whole content; the class adds nothing
             self.extras(n, order)
             if self.at("punct", "="):
                 self.nxt()
                 n.text = self.value()
-            self.block(n, False)
+            if self.at_kw("from") and self.t[self.p + 1].kind == "str":
+                if tag == "ExternalInterface":
+                    raise self.err("an interface cannot live in a file of its own; split at the element that has it")
+                head_end = self.t[self.p - 1].end
+                self.nxt()
+                self.include(n, head_end)
+            else:
+                if self.at("punct", "{"):
+                    n.block_span = (self.cur.pos, -1)
+                self.block(n, False)
+                if hasattr(n, "block_span"):
+                    n.block_span = (n.block_span[0], self.t[self.p - 1].end)
+            n.file = self.file
             if typed and typed[0] == "roles":
                 rr = Node("RoleRequirements", [("RefBaseRoleClassPath", typed[1])], line=c.line)
                 n.children.insert(_role_slot(n.children), rr)
@@ -1091,7 +1369,8 @@ class _Parser:
                     n.set(side, raw, LINK_ORDER)
                 else:
                     n.set(side, "", LINK_ORDER)
-                    self.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2]))
+                    self.root.pending.append(_Pending(n, side, ref[0], ref[1], tok, ref[2], file=self.file,
+                                                     scope=parent))
             self.extras(n, LINK_ORDER)
         elif c.kind == "ident" and c.val in ("doc", "version"):
             self.nxt()
@@ -1192,6 +1471,7 @@ class _Parser:
                     n.set("AttributeDataType", "xs:" + t, ATTR_ORDER)
         else:
             n.set("AttributeDataType", "xs:string", ATTR_ORDER)
+            n.untyped_head = True
         val = dflt = None
         while True:
             if self.at("punct", "="):
@@ -1207,7 +1487,11 @@ class _Parser:
                 self.extras(n, ATTR_ORDER)
             else:
                 break
+        bare = getattr(n, "untyped_head", False) and dflt is None and len(n.attrs) == 2 and val is not None
+        has_block = self.at("punct", "{")
         self.block(n, False)
+        if bare and not has_block:
+            n.value_only = True  # 'Name = value': in an instance, sets the value its class declares
         i = 0
         while i < len(n.children) and (isinstance(n.children[i], Comment) or n.children[i].tag == "Description"):
             i += 1
@@ -1268,18 +1552,26 @@ class _Parser:
             if e.node.tag == "InternalElement" and e.node.get("ID") is None \
                     and not getattr(e.node, "no_id", False):
                 derive(e)
+        seg_of = {id(e.node): e.segs for e in entries if e.is_container}
         for pd in self.pending:
             hits = find_containers(entries, pd.tail)
+            inside = scoped(hits, seg_of.get(id(pd.scope)))
+            if inside:
+                hits = inside
             if not hits:
-                raise self.err(f"link: no element ends with {fmt_key(pd.tail)}", pd.tok)
+                raise self.err(f"link: no element ends with {fmt_key(pd.tail)}", pd.tok, pd.file)
             if len(hits) > 1:
                 opts = ", ".join(fmt_key(h.segs) for h in hits[:3])
-                raise self.err(f"link: {fmt_key(pd.tail)} is ambiguous ({opts}); write more of the path", pd.tok)
+                raise self.err(f"link: {fmt_key(pd.tail)} is ambiguous ({opts}); write more of the path",
+                               pd.tok, pd.file)
             pd.target = hits[0]
             tgt = hits[0].node
             if tgt.get("ID") is None:
                 derive(hits[0])
             pd.node.set(pd.attr, f"{tgt.get('ID')}:{pd.iface}", LINK_ORDER)
+        from .expand import relink
+
+        relink(getattr(self, "expander", None).links if getattr(self, "expander", None) else [], entries)
         owners: dict[str, list[Entry]] = {}
         for e in entries:
             if e.node.get("ID"):
@@ -1289,13 +1581,46 @@ class _Parser:
                 where = " and ".join(fmt_key(e.segs, e.ifaces) for e in es[:3])
                 tok = getattr(es[1].node, "id_tok", None) or Tok("ident", "", es[1].node.line, 1)
                 issues.append(IdIssue("duplicate", f"ID {id_} is used by {where}; an ID names one element "
-                                                   f"(a copied element needs its own ID or none)", tok))
+                                                   f"(a copied element needs its own ID or none)", tok,
+                                      file=getattr(es[1].node, "file", None)))
         if issues and not self.lenient_ids:
             first = next((i for i in issues if i.code != "orphan"), None) or issues[0]
             msg = first.message
             if first.code == "orphan":
                 msg += _orphan_hint(self, [i for i in issues if i.code == "orphan"])
             raise self.err(msg, first.tok)
+
+
+LIB_KWS = {"unitclasslib", "roleclasslib", "interfaceclasslib", "attributetypelib"}
+
+
+def _norm(path):
+    import os
+    from pathlib import Path
+
+    return Path(os.path.normpath(os.path.abspath(str(path))))
+
+
+def _part_path(includer, literal: str):
+    from pathlib import Path
+
+    return _norm(Path(includer).parent / literal)
+
+
+def _rel(target, start_file) -> str:
+    """target as written in start_file: relative, with forward slashes."""
+    import os
+
+    return os.path.relpath(str(_norm(target)), str(_norm(start_file).parent)).replace(os.sep, "/")
+
+
+def _tag_file(n, path):
+    if not isinstance(n, Node):
+        return
+    if getattr(n, "file", None) is None:
+        n.file = path
+    for c in n.children:
+        _tag_file(c, path)
 
 
 def _line_span(src: str, start: int, end: int) -> tuple[int, int]:
@@ -1324,10 +1649,13 @@ def _orphan_hint(parser, orphans) -> str:
             f"was renamed and moved at once, edit the key to its new path{tail}")
 
 
-def parse_text(src: str, libraries=STDLIB) -> Document:
-    return _Parser(src, _libraries(libraries)).document()
+def parse_text(src: str, libraries=STDLIB, path=None, read=None) -> Document:
+    """Parses AMLT text. ``path`` is where the text lives; it is needed when the model
+    includes part files (``element X from "x.amlt"``), which are read with ``read``
+    (default: from disk)."""
+    return _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read).document()
 
 
-def to_xml(src: str, libraries=STDLIB) -> bytes:
+def to_xml(src: str, libraries=STDLIB, path=None, read=None) -> bytes:
     from .xmlmodel import serialize
-    return serialize(parse_text(src, libraries))
+    return serialize(parse_text(src, libraries, path, read))

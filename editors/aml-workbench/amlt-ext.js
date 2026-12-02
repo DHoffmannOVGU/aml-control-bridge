@@ -17,13 +17,27 @@ function register(context, h) {
     const check = await run(['xml', '--check', file], cwd);
     if (notFound(check)) return { errs: 0, summary: 'amlbridge not found' };
     const syntax = amlt.parseSyntaxErrors(check.stderr);
+    // a model can span several files: errors in the other files of the project go there
+    for (const u of elsewhere.get(key(doc)) || []) diagnostics.delete(u);
+    elsewhere.delete(key(doc));
     if (syntax.length || check.code !== 0) {
-      const items = syntax.map((e) => {
+      const items = [];
+      for (const e of syntax) {
         const pos = new vscode.Position(e.line, e.col);
+        const at = e.file ? path.resolve(cwd, e.file) : file;
+        if (path.resolve(at) !== path.resolve(file)) {
+          const u = vscode.Uri.file(at);
+          const d = new vscode.Diagnostic(new vscode.Range(pos, pos), e.message, vscode.DiagnosticSeverity.Error);
+          d.source = 'amlt';
+          diagnostics.set(u, [d]);
+          elsewhere.set(key(doc), [...(elsewhere.get(key(doc)) || []), u]);
+          items.push(new vscode.Diagnostic(new vscode.Range(0, 0, 0, 0), `${path.relative(cwd, at)}:${e.line + 1}: ${e.message}`, vscode.DiagnosticSeverity.Error));
+          continue;
+        }
         const d = new vscode.Diagnostic(doc.getWordRangeAtPosition(pos, /"(?:[^"\\]|\\.)*"|[\w.]+|\S/) || new vscode.Range(pos, pos), e.message, vscode.DiagnosticSeverity.Error);
         d.source = 'amlt';
-        return d;
-      });
+        items.push(d);
+      }
       if (!items.length) items.push(new vscode.Diagnostic(new vscode.Range(0, 0, 0, 0), check.stderr.trim() || 'cannot read file', vscode.DiagnosticSeverity.Error));
       diagnostics.set(doc.uri, items);
       if (reveal) vscode.commands.executeCommand('workbench.actions.view.problems');
@@ -53,7 +67,8 @@ function register(context, h) {
       if (!quiet) vscode.window.showWarningMessage('Two elements swapped names by typing; give the IDs back first (quick fix), then write the XML.');
       return;
     }
-    const target = sibling(uri, '.aml');
+    // one CAEX file per project: next to the entry file, also when a part file is saved
+    const target = sibling(vscode.Uri.file(await entryOf(uri.fsPath)), '.aml');
     const args = ['xml', uri.fsPath, '-o', target.fsPath];
     if (!cfg().get('amlt.keepIdsOnSave')) args.push('--no-pin');
     const res = await run(args, path.dirname(uri.fsPath));
@@ -84,6 +99,108 @@ function register(context, h) {
     if (res.code !== 0) { output.append(res.stderr); output.show(); return; }
     vscode.window.showTextDocument(target, { viewColumn: vscode.ViewColumn.Beside });
   }
+
+  // ---- multi-file models: 'element X from "x.amlt"' takes the body of X from x.amlt
+  const elsewhere = new Map(); // document -> URIs of other project files that got its diagnostics
+
+  async function entryOf(file) {
+    if (!fs.existsSync(file)) return file;
+    const text = fs.readFileSync(file, 'utf8');
+    if (!amlt.partOf(text)) return file;
+    const res = await run(['files', file, '--json'], path.dirname(file));
+    try { return JSON.parse(res.stdout).entry || file; } catch (e) { return file; }
+  }
+
+  // edits that amlbridge made in other files of the project (line edits against those files)
+  function otherEdits(we, r) {
+    for (const o of r.others || []) {
+      we.set(vscode.Uri.file(o.file), o.edits.map((e) => vscode.TextEdit.replace(new vscode.Range(e.start, 0, e.end, 0), e.text)));
+    }
+    return (r.others || []).length;
+  }
+
+  async function project(doc, args) {
+    const file = doc.uri.fsPath;
+    const res = await run([args[0], file, ...args.slice(1), '--stdin', '--json'], path.dirname(file), doc.getText());
+    if (notFound(res)) return null;
+    try { return JSON.parse(res.stdout); } catch (e) { return { error: res.stderr.trim() || `amlbridge ${args[0]} failed` }; }
+  }
+
+  // Refactorings: move the body of an element into a file of its own, and back.
+  async function moveToFile(uri, offset) {
+    const ed = vscode.window.activeTextEditor;
+    const doc = uri && uri.fsPath ? await vscode.workspace.openTextDocument(uri) : ed && ed.document;
+    if (!isAmlt(doc)) return vscode.window.showWarningMessage('Open an .amlt file first.');
+    if (offset === undefined) offset = doc.offsetAt(ed.selection.active);
+    const to = await vscode.window.showInputBox({
+      prompt: 'New file for the body of this element (relative to this file)',
+      placeHolder: 'empty: the element name in kebab case, next to this file',
+    });
+    if (to === undefined) return;
+    const args = ['split', '--at', String(offset)];
+    if (to.trim()) args.push('--to', to.trim());
+    return applyChange(await project(doc, args));
+  }
+
+  async function inlineFile(uri, offset) {
+    const ed = vscode.window.activeTextEditor;
+    const doc = uri && uri.fsPath ? await vscode.workspace.openTextDocument(uri) : ed && ed.document;
+    if (!isAmlt(doc)) return vscode.window.showWarningMessage('Open an .amlt file first.');
+    if (offset === undefined) offset = doc.offsetAt(ed.selection.active);
+    return applyChange(await project(doc, ['join', '--at', String(offset)]));
+  }
+
+  async function applyChange(r) {
+    if (!r) return;
+    if (r.error) return vscode.window.showErrorMessage(r.error);
+    const we = new vscode.WorkspaceEdit();
+    for (const f of r.files) {
+      const u = vscode.Uri.file(f.file);
+      if (f.new) {
+        we.createFile(u, { ignoreIfExists: false });
+        we.insert(u, new vscode.Position(0, 0), f.text);
+      } else {
+        const d = await vscode.workspace.openTextDocument(u);
+        we.replace(u, new vscode.Range(d.positionAt(0), d.positionAt(d.getText().length)), f.text);
+      }
+    }
+    for (const f of r.deleted || []) we.deleteFile(vscode.Uri.file(f));
+    await vscode.workspace.applyEdit(we);
+    for (const n of r.notes || []) output.appendLine(n);
+    vscode.window.setStatusBarMessage(`AMLT: ${(r.notes || [])[0] || 'done'}`, 8000);
+    const created = r.files.find((f) => f.new);
+    if (created) vscode.window.showTextDocument(vscode.Uri.file(created.file), { viewColumn: vscode.ViewColumn.Beside, preview: false });
+  }
+
+  const refactors = {
+    provideCodeActions(doc, range) {
+      const line = doc.lineAt(range.start.line).text;
+      const out = [];
+      const offset = doc.offsetAt(range.start);
+      if (amlt.isPartHead(line)) {
+        const a = new vscode.CodeAction('Write the body back into this file', vscode.CodeActionKind.RefactorInline);
+        a.command = { command: 'amlbridge.inlineFile', title: a.title, arguments: [doc.uri, offset] };
+        out.push(a);
+      } else if (amlt.isContainerHead(line)) {
+        const a = new vscode.CodeAction('Move the body to a file of its own', vscode.CodeActionKind.RefactorExtract);
+        a.command = { command: 'amlbridge.moveToFile', title: a.title, arguments: [doc.uri, offset] };
+        out.push(a);
+      }
+      return out;
+    },
+  };
+
+  // 'from "x.amlt"' and 'part of "y.amlt"' are links to the files
+  const fileLinks = {
+    provideDocumentLinks(doc) {
+      return amlt.fileRefs(doc.getText()).map((r) => {
+        const target = path.resolve(path.dirname(doc.uri.fsPath), r.file);
+        const l = new vscode.DocumentLink(new vscode.Range(doc.positionAt(r.start), doc.positionAt(r.end)), vscode.Uri.file(target));
+        l.tooltip = r.kind === 'part' ? 'Open the file that includes this one' : 'Open the file with the body';
+        return l;
+      });
+    },
+  };
 
   class Outline {
     provideDocumentSymbols(doc) {
@@ -199,6 +316,9 @@ function register(context, h) {
       } else {
         pendingSwap.delete(key(doc));
       }
+      // a part file keeps no IDs itself: they go into the entry's ids table
+      const we = new vscode.WorkspaceEdit();
+      if (otherEdits(we, r)) setTimeout(() => vscode.workspace.applyEdit(we), 0);
       return textEdits(r);
     }));
   }
@@ -223,6 +343,7 @@ function register(context, h) {
     if (r.changed) {
       const we = new vscode.WorkspaceEdit();
       we.set(doc.uri, textEdits(r));
+      otherEdits(we, r);
       await vscode.workspace.applyEdit(we);
     }
     if ((r.problems || []).length) {
@@ -253,6 +374,7 @@ function register(context, h) {
       if (!pending && base.get(key(doc)) === doc.getText()) base.set(key(doc), amlt.applyLineEdits(doc.getText(), r.edits || []));
       const we = new vscode.WorkspaceEdit();
       we.set(doc.uri, textEdits(r));
+      otherEdits(we, r);  // the ids table and link ends can be in other files of the project
       return we;
     },
   };
@@ -305,11 +427,23 @@ function register(context, h) {
     }),
     vscode.languages.registerDocumentSymbolProvider({ language: 'amlt' }, new Outline()),
     vscode.languages.registerDefinitionProvider({ language: 'amlt' }, {
-      provideDefinition(doc, pos) {
+      async provideDefinition(doc, pos) {
         const hit = resolve(doc, pos);
-        return hit && new vscode.Location(doc.uri, doc.positionAt(hit.node.nameStart));
+        if (hit) return new vscode.Location(doc.uri, doc.positionAt(hit.node.nameStart));
+        // not in this file: the element may live in another file of the project
+        const line = doc.lineAt(pos.line).text;
+        const r = amlt.refAt(line, pos.character);
+        if (!r || !(/^\s*link\b/.test(line) || /=\s*"[0-9A-Za-z-]+"\s*$/.test(line))) return null;
+        const owner = r.text.replace(/\s*\.\s*("(?:[^"\\]|\\.)*"|[A-Za-z_]\w*)\s*$/, '');
+        const loc = await project(doc, ['locate', /^\s*link\b/.test(line) ? owner : r.text]);
+        if (!loc || loc.error || !loc.file) return null;
+        return new vscode.Location(vscode.Uri.file(loc.file), new vscode.Position(loc.line, loc.character));
       },
     }),
+    vscode.languages.registerDocumentLinkProvider({ language: 'amlt' }, fileLinks),
+    vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, refactors, { providedCodeActionKinds: [vscode.CodeActionKind.RefactorExtract, vscode.CodeActionKind.RefactorInline] }),
+    vscode.commands.registerCommand('amlbridge.moveToFile', moveToFile),
+    vscode.commands.registerCommand('amlbridge.inlineFile', inlineFile),
     vscode.languages.registerHoverProvider({ language: 'amlt' }, {
       provideHover(doc, pos) {
         const hit = resolve(doc, pos);

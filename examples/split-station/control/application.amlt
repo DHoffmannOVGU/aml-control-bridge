@@ -1,0 +1,88 @@
+part of "../station.amlt"
+
+using APCBridgeExtInterfaceClassLib as extIf
+using APCBridgeExtRoleClassLib      as extRole
+
+from extIf import interfaces ComponentInput, ComponentOutput
+from extRole import roles ComponentInstance
+from SortingStationComponents import units ConveyorDrive, Pusher, SortSequence, StackLight, StartStop
+
+AssignedController = "42882f98-e7a4-5a7a-9344-0d711461724a"
+
+StartStop Operation exact {
+  ComponentInput [DataType] {
+    Start  "BOOL"
+    Stop   "BOOL"
+    Fault  "BOOL"
+  }
+
+  ComponentOutput Running { DataType = "BOOL" }
+  ComponentOutput Lamp { DataType = "BOOL" }
+  role ComponentInstance
+}
+
+SortSequence Sorter exact {
+  ComponentInput [DataType] {
+    Enable           "BOOL"
+    PartPresent      "BOOL"
+    PartAtSorter     "BOOL"
+    PartIsMetal      "BOOL"
+    PusherExtended   "BOOL"
+    PusherRetracted  "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    ConveyorRun   "BOOL"
+    PusherExtend  "BOOL"
+    Busy          "BOOL"
+  }
+
+  role ComponentInstance
+}
+
+ConveyorDrive Conveyor exact {
+  ComponentInput Run { DataType = "BOOL" }
+  ComponentInput Fault { DataType = "BOOL" }
+  ComponentOutput MotorOn { DataType = "BOOL" }
+  role ComponentInstance
+}
+
+Pusher PusherCyl exact {
+  ComponentInput [DataType] {
+    Extend   "BOOL"
+    AtFront  "BOOL"
+    AtBack   "BOOL"
+    AirOk    "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    Valve      "BOOL"
+    Extended   "BOOL"
+    Retracted  "BOOL"
+  }
+
+  role ComponentInstance
+}
+
+StackLight Lights exact {
+  ComponentInput [DataType] {
+    Running  "BOOL"
+    Fault    "BOOL"
+    Warning  "BOOL"
+  }
+
+  ComponentOutput [DataType] {
+    Green  "BOOL"
+    Red    "BOOL"
+    Amber  "BOOL"
+  }
+
+  role ComponentInstance
+}
+
+link Operation.Running -> Sorter.Enable "Link 05 Operation.Running -> Sorter.Enable"
+link PusherCyl.Extended -> Sorter.PusherExtended "Link 09 PusherCyl.Extended -> Sorter.PusherExtended"
+link PusherCyl.Retracted -> Sorter.PusherRetracted "Link 10 PusherCyl.Retracted -> Sorter.PusherRetracted"
+link Sorter.ConveyorRun -> Conveyor.Run "Link 11 Sorter.ConveyorRun -> Conveyor.Run"
+link Sorter.PusherExtend -> PusherCyl.Extend "Link 14 Sorter.PusherExtend -> PusherCyl.Extend"
+link Operation.Running -> Lights.Running "Link 19 Operation.Running -> Lights.Running"

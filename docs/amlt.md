@@ -152,7 +152,8 @@ inside text blocks), outline, go to definition and hover on link ends,
 snippets, syntax errors and amlbridge diagnostics on the right line, the
 commands "Open as text (AMLT)" and "Write CAEX XML (.aml) from text", and an
 optional XML twin written on every save (`amlbridge.amlt.syncXmlOnSave`).
-AML Workbench 0.0.6 keeps element IDs: rename with F2, `ids sync` on save
+AML Workbench 0.0.7 handles models in several files (see [Models in several
+files](#models-in-several-files-added-2026-12-02)). AML Workbench 0.0.6 keeps element IDs: rename with F2, `ids sync` on save
 (`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors and the command
 "AMLT: Sync element IDs".
 
@@ -207,3 +208,187 @@ files are not written yet; AR APC libraries are not pre-installed yet.
 
 Prior art found later: the modelscript project (AGPL-3.0) contains an
 experimental AutomationML DSL grammar. Not evaluated in depth.
+
+## Models in several files (added 2026-12-02)
+
+A model can be split into files the way code is split into modules. A container (an
+instance hierarchy, an element, a class or a library) takes its body from a file of its
+own, the way a Rust `mod` declaration takes its body from a file:
+
+```
+// station.amlt: the entry file (it has the caex header and the ids table)
+instances "APC Instance Hierarchy" {
+  AutomationProject SortingStation {
+    Subnet PN_1 { ... }
+    Device "Station controller" from "hardware/controller.amlt"
+    ControlApplication ControlApplication from "control/application.amlt"
+    link "IO tags".S1_Start -> Operation.Start "Link 01"        // links reach into any file
+  }
+}
+unitclasslib SortingStationComponents from "types/components.amlt"
+```
+
+```
+// control/application.amlt: a part file
+part of "../station.amlt"
+
+using APCBridgeExtRoleClassLib as extRole
+from extRole import roles ComponentInstance
+from SortingStationComponents import units ConveyorDrive, Pusher, SortSequence, StackLight, StartStop
+
+StartStop Operation { ... }
+SortSequence Sorter { ... }
+```
+
+The whole sorting station split this way is in
+[examples/split-station](../examples/split-station): six files, and `amlbridge xml` on
+any of them gives the original `station.aml` byte for byte.
+
+### The rules
+
+* `<head> from "file.amlt"` replaces `{ ... }` after any instance hierarchy, element
+  (typed or not), class or library head. Interfaces stay with their element. The path is
+  relative to the file that says it. Parts can include parts.
+* A part file starts with `part of "<the file that includes it>"`, then its own `using`
+  and `from` lines, then what would otherwise be written between the braces. No `caex`
+  header, no `ids` table.
+* A part file belongs to one place: a second `from "cell.amlt"` is an error. Splitting is
+  for structure, such as a whole instance hierarchy (`instances Plant from
+  "plant/hierarchy.amlt"`) or the inner structure of a resource (`element Robot from
+  "robot.amlt"`). Anything used more than once is a SystemUnitClass (see below).
+* Imports are per file, as in Python: a file imports what it uses, and nothing leaks into
+  the files it includes. A library that lives in its own part file can be imported by
+  name from every file of the project (`from DeviceLib import Motor`), like an installed
+  one.
+* The project is one model: element paths, link ends (`"IO tags".S1_Start`), the
+  shortest unique path rule and the strict check work across all its files. Each file
+  can hold one body, and a file cannot include itself.
+* Every command accepts any file of the project and finds the entry by following the
+  `part of` lines: `amlbridge xml control/application.amlt`, `check`, `ids sync`, ...
+  Errors and findings name the file and line they are in.
+
+### IDs
+
+The entry file holds the only `ids` table, keyed by the full element path, and a new
+element's derived ID comes from the entry's `file` name and its path. Neither knows about
+files, so **moving an element into another file never changes its ID** and needs no ids
+entry to change. Renames and moves inside part files work as described in [Element IDs
+when the text changes](#element-ids-when-the-text-changes): F2 in a part file renames
+there and updates the link ends and table keys in the other files, and `ids sync` (from
+any file) re-attaches the IDs of elements renamed by hand. Inline IDs (`id "..."`, for
+same-named siblings) stay with their element in its file.
+
+### How it relates to CAEX XML
+
+A multi-file AMLT project is **one CAEX document**: `amlbridge xml` writes one standard
+`.aml` file, the same as for a single-file model, and that is what other tools read. The
+files are an authoring structure, like source files that compile into one artefact.
+`amlbridge text station.aml -o station.amlt`, when `station.amlt` is already the entry of
+a multi-file project, writes the XML back into the same files (same split, fresh content;
+`--flat` gives one file). `amlbridge roundtrip station.amlt` checks that text, XML and text
+again lose nothing.
+
+CAEX has its own multi-file mechanism, `ExternalReference` with an alias, which points
+from one CAEX file into another and is meant for shared libraries. Tool support for it is
+uneven: many tools do not resolve it, and IDs and paths across files are easy to break.
+AMLT does not map its files to CAEX files for that reason. The place where
+`ExternalReference` belongs is libraries shared between projects (the `libs` folder and
+installed libraries), and writing it for those is an open point, separate from splitting
+one model.
+
+### Refactorings
+
+```
+amlbridge split station.amlt SortingStation/ControlApplication --to control/application.amlt
+amlbridge join  station.amlt SortingStation/ControlApplication
+amlbridge files control/application.amlt          # the files of the project
+```
+
+`split` moves the body of an element into a new part file (default name: the element name
+in kebab case) with the `using` and `from` lines that body needs. `join` writes it back,
+merging the imports. Both check that the CAEX XML, IDs included, stays byte for byte the
+same before they write anything. In AML Workbench both are on the light bulb of an element
+line ("Move the body to a file of its own", "Write the body back into this file").
+
+### Part files and SystemUnitClasses
+
+A part file is not a type. It is one piece of one model, written in its own file, and in
+the XML its content sits exactly where it would sit in a single-file model. Anything meant
+to be used more than once is a SystemUnitClass: write it in a unit class library (which can
+live in its own part file), import it, and write instances of it. See
+[Instances of a class](#instances-of-a-class-added-2026-12-02).
+
+### Choices that could reasonably go the other way
+
+1. **Split points are containers, not arbitrary blocks.** A file holds the body of one
+   named container, so every file has an obvious place in the tree and the outline of the
+   including file still shows every element. The alternative is a textual
+   `include "x.amlt"` that splices any statements in place (C style); it would allow two
+   libraries in one file or half the links of an element in another, at the price of files
+   whose meaning depends on where they are included.
+2. **`part of` is required.** It repeats what the including file says, but makes every
+   file readable on its own and lets any tool find the project (and its ids table) from
+   any file. Dart's `part` and `part of` make the same trade. Because a part file belongs
+   to one place, `part of` never has more than one answer.
+3. **Imports per file.** A part does not see the imports of the file that includes it.
+   SysML v2 lets nested namespaces see the names of enclosing ones; that saves repeated
+   import lines but makes a file's types depend on its includer.
+4. **One ids table in the entry.** One lock file per project, like `Cargo.lock`, keeps IDs
+   independent of the file layout. The cost is that all ID lines (and their merge
+   conflicts) live in one file. Per-file tables keyed by file-relative paths would spread
+   them out, but then moving an element between files would move its ID lines too.
+5. **One CAEX file out.** Splitting is not mirrored as CAEX files linked by
+   `ExternalReference` (see above). That could be an export option later if a tool needs it.
+
+Known limits: rename and ID sync read the other files of the project from disk, so unsaved
+changes in another open file are not seen; libraries written inline in a file (not in their
+own part file) are imported with the explicit form `from Lib import units X`, as before.
+
+## Instances of a class (added 2026-12-02)
+
+An element whose class is a SystemUnitClass of the same model gets the class's content when
+the XML is written, the way instantiating a class works in an AML editor. Its body lists only
+what differs. There is no constructor: the class's values are the defaults.
+
+```
+instances Plant {
+  Cell Cell1 { CycleTime = 12 }      // sets a value the class declares
+  Cell Cell2 {
+    CycleTime = 9
+    element Robot { Payload = 5 }    // changes something inside a copied element
+    element Camera                   // adds what the class does not have
+  }
+  link Cell1/Belt.Out -> Cell2/Belt.In "hand over"
+}
+unitclasslib CellLib {
+  unitclass Cell {
+    CycleTime: double unit "s"       // no value: every instance has to set it
+    element Robot { Payload: double = 6 unit "kg"; interface Out }
+    element Belt { interface In; interface Out }
+    link Robot.Out -> Belt.In "feed"
+  }
+}
+```
+
+* `Name = value` sets the value of an attribute the class declares; the type and unit stay the
+  class's. An attribute written with a type, unit, default or block replaces the class's one.
+* `element Robot { ... }` (or the typed keyword) inside an instance changes the copied element
+  of that name; anything with a name the class does not use is added, in CAEX order.
+* Every copy has its own path (`Plant/Cell1/Robot`) and so its own ID in the ids table. Links
+  inside the class are pointed at the copy's elements. A link end is looked up inside the
+  element the link is written in first, so `Robot.Out` in the class means the class's robot.
+* An attribute the class declares without a value must be set by each instance: `amlbridge
+  check` reports `missing-value` on the instance.
+* A change to the class reaches every instance on the next conversion. Renaming an element of
+  the class renames it in every instance (ids entries and written overrides follow); renaming
+  it on an instance is refused.
+* `Cell Cell1 exact { ... }` turns copying off for one instance: the body is its whole content.
+  `amlbridge text` writes `exact` for instances in existing CAEX files that do not follow from
+  their class (an element of the class missing, another order), so those files still come back
+  byte for byte. The sorting station's control components are like that: their instances do
+  not repeat the ST code of their classes.
+
+Only classes of the model itself are copied (also those in a library part file). Classes of
+installed libraries are referenced, as before. Inheritance between classes (a class whose
+RefBaseClassPath names another class) does not copy the parent's content yet.
+

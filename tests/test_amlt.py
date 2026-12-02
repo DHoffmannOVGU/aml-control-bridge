@@ -45,7 +45,7 @@ def test_edge_cases_keep_ids_inline_when_paths_repeat():
     text = to_text(SAMPLES[2].read_bytes())
     assert 'element Twin id "dup-1"' in text
     assert '"element": "string"' in text  # keyword name and non-xs type are quoted
-    assert 'link Plant/"Cell 1/A".Port -> "unknown-id:X" "L1"' in text
+    assert 'link "Cell 1/A".Port -> "unknown-id:X" "L1"' in text  # looked up inside Plant first
 
 
 AUTHORED = '''
