@@ -45,6 +45,7 @@
 .cs-chip.replay { background: #7c5cd6; }
 .cs-chip.preview { background: #b7791f; }
 .cs-src { color: var(--cs-dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-exp { font-size: 11px; color: var(--cs-dim); border: 1px dashed var(--cs-line); border-radius: 10px; padding: 1px 7px; }
 .cs-clock { font-variant-numeric: tabular-nums; color: var(--cs-dim); }
 .cs-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 12px; min-height: 260px; }
 .cs-svg { width: 100%; height: auto; max-height: 100%; user-select: none; }

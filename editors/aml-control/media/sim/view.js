@@ -126,7 +126,7 @@
     const srcChip = h('span', { class: 'cs-chip' });
     const srcText = h('span', { class: 'cs-src' });
     const clock = h('span', { class: 'cs-clock' }, '0.0 s');
-    const header = h('div', { class: 'cs-head' }, srcChip, srcText, clock);
+    const header = h('div', { class: 'cs-head' }, srcChip, srcText, h('span', { class: 'cs-exp', title: 'Experimental: knows one conveyor kind only' }, 'experimental'), clock);
     const buttons = plant.buttons.map((b) => {
       const label = b.normallyClosed ? 'Stop' : 'Start';
       const el = h('button', { class: `cs-push ${b.normallyClosed ? 'stop' : 'start'}`, title: `${b.name}: ${b.normallyClosed ? 'NC' : 'NO'} contact, ${b.signal.tag} ${b.signal.address}` },

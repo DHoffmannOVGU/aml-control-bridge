@@ -79,7 +79,7 @@ def add_commands(sub) -> None:
                    help="also write FORTE C++ for the generated FB types (test harness, see docs)")
     g.set_defaults(func=cmd_generate)
 
-    m = sub.add_parser("simulate", help="run the generated control code on truST against a virtual plant read from the same file (control pack)")
+    m = sub.add_parser("simulate", help="EXPERIMENTAL: run the generated control code on truST against a virtual conveyor read from the same file (control pack)")
     m.add_argument("aml", type=Path, help=".aml or .amlt file with the plant and the control application")
     m.add_argument("--scenario", type=Path, help="JSON with 'duration' and timed 'events' (press/release a button, place the box)")
     m.add_argument("--duration", type=float, help="seconds to run (default: from the scenario, else 20)")

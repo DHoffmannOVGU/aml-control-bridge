@@ -1,5 +1,8 @@
 # Virtual conveyor: test the control code against a simulated plant
 
+> **Experimental.** A demo of the idea, not a stable feature: the plant model and the drawing
+> know one conveyor kind only (see Limits). Commands, file formats and the view may change.
+
 A small training conveyor (like a Fischertechnik model) as a closed-loop demo. One AML file
 describes the plant and the control application; the control code is generated from it and
 runs on a real runtime (truST), and a plant simulator that reads the same file closes the

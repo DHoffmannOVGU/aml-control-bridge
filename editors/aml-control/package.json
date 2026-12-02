@@ -71,7 +71,7 @@
       },
       {
         "command": "amlbridge.simulate",
-        "title": "Simulate (virtual plant, truST)",
+        "title": "Simulate (experimental: virtual conveyor on truST)",
         "category": "AML",
         "icon": "$(play-circle)"
       }
