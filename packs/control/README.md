@@ -14,9 +14,9 @@ What the pack adds to the core:
 
 | | |
 |---|---|
-| Commands | `amlbridge validate`, `amlbridge plan`, `amlbridge generate --target 4diac / plcopen / trust` |
+| Commands | `amlbridge validate`, `amlbridge plan`, `amlbridge generate --target 4diac / plcopen / trust`, `amlbridge simulate` (**experimental**: generated code on truST against a virtual conveyor, see [docs/simulation.md](docs/simulation.md)) |
 | Libraries | `APCBridgeExtRoleClassLib`, `APCBridgeExtInterfaceClassLib` become importable in every AMLT model (`amlbridge libs`) |
-| Editor | the AML Control extension (`editors/aml-control`): AR APC check on save, build plan, generators, FORTE test, Structured Text |
+| Editor | the AML Control extension (`editors/aml-control`): AR APC check on save, build plan, generators, FORTE test, Structured Text, Simulation view (experimental) |
 
 ## Install
 

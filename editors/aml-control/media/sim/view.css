@@ -1,0 +1,117 @@
+/* AML conveyor simulation view. Uses the editor theme when it runs in a webview and its
+   own light/dark tokens when it runs as a standalone page. SPDX-License-Identifier: MIT */
+.cs-root {
+  --cs-bg: var(--vscode-editor-background, #f7f7f5);
+  --cs-fg: var(--vscode-editor-foreground, #1f2328);
+  --cs-dim: var(--vscode-descriptionForeground, #6b7280);
+  --cs-panel: var(--vscode-sideBar-background, #ffffff);
+  --cs-line: var(--vscode-panel-border, #d9dce1);
+  --cs-accent: var(--vscode-focusBorder, #2f6fde);
+  --cs-belt: #3b4048;
+  --cs-belt-chev: #5b616b;
+  --cs-frame: #9aa3ad;
+  --cs-box: #c8935a;
+  --cs-box-edge: #8a5d2c;
+  --cs-ok: #1f9d55;
+  --cs-on: #f2b134;
+  --cs-beam: #e5484d;
+  --cs-motor: #59626e;
+  --cs-motor-on: #2f6fde;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0;
+  height: 100%;
+  min-height: 420px;
+  background: var(--cs-bg);
+  color: var(--cs-fg);
+  font: 13px/1.4 var(--vscode-font-family, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+@media (prefers-color-scheme: dark) {
+  .cs-root:not(.vscode-light) {
+    --cs-bg: var(--vscode-editor-background, #16181c);
+    --cs-fg: var(--vscode-editor-foreground, #e6e8eb);
+    --cs-dim: var(--vscode-descriptionForeground, #9aa1ab);
+    --cs-panel: var(--vscode-sideBar-background, #1d2025);
+    --cs-line: var(--vscode-panel-border, #2e333a);
+    --cs-belt: #2a2e34;
+    --cs-belt-chev: #4a5059;
+    --cs-frame: #5d6670;
+  }
+}
+.cs-main { display: flex; flex-direction: column; min-width: 0; }
+.cs-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--cs-line); }
+.cs-chip { font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 10px; color: #fff; background: var(--cs-dim); }
+.cs-chip.live { background: var(--cs-ok); }
+.cs-chip.replay { background: #7c5cd6; }
+.cs-chip.preview { background: #b7791f; }
+.cs-src { color: var(--cs-dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-exp { font-size: 11px; color: var(--cs-dim); border: 1px dashed var(--cs-line); border-radius: 10px; padding: 1px 7px; }
+.cs-clock { font-variant-numeric: tabular-nums; color: var(--cs-dim); }
+.cs-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 12px; min-height: 260px; }
+.cs-svg { width: 100%; height: auto; max-height: 100%; user-select: none; }
+.cs-belt-fill { fill: var(--cs-belt); }
+.cs-belt-chev { fill: none; stroke: var(--cs-belt-chev); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.cs-belt-outline { fill: var(--cs-belt); }
+.cs-roller { fill: #c9ced4; stroke: #6b737d; stroke-width: 2; }
+.cs-roller-spoke { stroke: #6b737d; stroke-width: 2; }
+.cs-frame { fill: var(--cs-frame); }
+.cs-floor { stroke: var(--cs-line); stroke-width: 2; }
+.cs-shaft { stroke: #6b737d; stroke-width: 5; }
+.cs-ruler line { stroke: var(--cs-dim); stroke-width: 1; }
+.cs-ruler text { fill: var(--cs-dim); font-size: 11px; }
+.cs-motor { fill: var(--cs-motor); stroke: #3b4048; stroke-width: 1.5; transition: fill .15s; }
+.cs-motor.on { fill: var(--cs-motor-on); }
+.cs-motor.fault { fill: var(--cs-beam); }
+.cs-motor-arrow { fill: none; stroke: #fff; stroke-width: 2.5; }
+.cs-arrowhead { fill: #fff; }
+.cs-motor-state { fill: #fff; font-size: 10px; font-weight: 700; letter-spacing: .05em; }
+.cs-label { fill: var(--cs-fg); font-size: 12px; }
+.cs-label.strong { font-weight: 700; }
+.cs-label.dim { fill: var(--cs-dim); font-size: 10.5px; font-family: var(--vscode-editor-font-family, ui-monospace, monospace); }
+.cs-sensor-head { fill: #59626e; }
+.cs-post { stroke: #59626e; stroke-width: 3; }
+.cs-beam { stroke: var(--cs-beam); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .45; }
+.cs-beam.broken { opacity: 1; stroke-width: 3; stroke-dasharray: none; }
+.cs-led { fill: #3b4048; stroke: #59626e; stroke-width: 1.5; transition: fill .1s; }
+.cs-led.on { fill: var(--cs-on); filter: drop-shadow(0 0 4px var(--cs-on)); }
+.cs-box-body { fill: var(--cs-box); stroke: var(--cs-box-edge); stroke-width: 2; }
+.cs-box-tape { stroke: #e9c79e; stroke-width: 5; }
+.cs-box-label { fill: #3d2a14; font-size: 11px; font-weight: 700; }
+.cs-box.draggable { cursor: grab; }
+.cs-box.draggable:active { cursor: grabbing; }
+.cs-badge rect { fill: var(--cs-beam); }
+.cs-badge text { fill: #fff; font-weight: 700; font-size: 13px; }
+.cs-panel { background: var(--cs-panel); border-left: 1px solid var(--cs-line); padding: 12px 14px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.cs-section h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--cs-dim); font-weight: 600; }
+.cs-section.disabled { opacity: .55; }
+.cs-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.cs-hint, .cs-dim { color: var(--cs-dim); font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cs-modes { display: flex; gap: 4px; background: var(--cs-bg); border: 1px solid var(--cs-line); border-radius: 8px; padding: 3px; }
+.cs-mode { flex: 1; border: 0; background: transparent; color: var(--cs-fg); padding: 5px 4px; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.cs-mode.on { background: var(--cs-accent); color: #fff; }
+.cs-push { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-fg); font: inherit; cursor: pointer; touch-action: none; }
+.cs-push-cap { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.cs-push.start .cs-push-cap { background: var(--cs-ok); }
+.cs-push.stop .cs-push-cap { background: var(--cs-beam); }
+.cs-push.pressed { transform: translateY(1px); border-color: var(--cs-accent); }
+.cs-push.pressed .cs-push-cap { box-shadow: inset 0 2px 3px rgba(0,0,0,.35); }
+.cs-push:disabled { cursor: default; }
+.cs-btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-fg); font: inherit; cursor: pointer; }
+.cs-btn:disabled { opacity: .6; cursor: default; }
+.cs-select { padding: 4px; border-radius: 6px; border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-fg); font: inherit; }
+.cs-scrub { flex: 1; min-width: 80px; }
+.cs-steps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.cs-step { padding: 3px 9px; border-radius: 12px; border: 1px solid var(--cs-line); font-size: 12px; }
+.cs-step.on { background: var(--cs-accent); border-color: var(--cs-accent); color: #fff; font-weight: 600; }
+.cs-step-arrow { color: var(--cs-dim); }
+.cs-io { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cs-io th { text-align: left; color: var(--cs-dim); font-weight: 500; padding: 2px 4px; }
+.cs-io td { padding: 3px 4px; border-top: 1px solid var(--cs-line); }
+.cs-io-led { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #59626e; opacity: .5; }
+.cs-io-led.on { background: var(--cs-ok); opacity: 1; box-shadow: 0 0 5px var(--cs-ok); }
+.cs-mono { font-family: var(--vscode-editor-font-family, ui-monospace, monospace); }
+.cs-stats { color: var(--cs-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .cs-root { grid-template-columns: 1fr; }
+  .cs-panel { border-left: 0; border-top: 1px solid var(--cs-line); }
+}

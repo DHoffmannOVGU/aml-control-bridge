@@ -97,6 +97,12 @@ class Libraries:
             c = c.parent
         return None
 
+    def siblings(self, a: _Class, b: _Class) -> bool:
+        """Two classes that specialise a common base below the generic root, such as an output
+        and an input port of the same variable kind, may be linked."""
+        common = {c.path for c in self.chain(a)} & {c.path for c in self.chain(b)}
+        return any(not p.endswith("/AutomationMLBaseInterface") for p in common)
+
     def chain(self, cls: _Class) -> list[_Class]:
         out, seen = [], set()
         while cls is not None and cls.path not in seen:
@@ -257,7 +263,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                         ends.append((el, name, iface_class[(id_, name)][1]))
                 if len(ends) == 2 and ends[0][2] and ends[1][2]:
                     a, b = ends[0][2], ends[1][2]
-                    if not (libs.derives(a, b) or libs.derives(b, a)):
+                    if not (libs.derives(a, b) or libs.derives(b, a) or libs.siblings(a, b)):
                         out.append(Finding(c.line, "link-incompatible",
                                            f"link '{c.get('Name')}' connects {ends[0][0].get('Name')}.{ends[0][1]} "
                                            f"({short(a.path)}) to {ends[1][0].get('Name')}.{ends[1][1]} ({short(b.path)}); "

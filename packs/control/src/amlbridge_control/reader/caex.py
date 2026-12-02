@@ -27,7 +27,7 @@ def load(path: str | Path) -> Loaded:
     path = Path(path)
     text = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".amlt":
-        from ..amlt import installed, to_xml
+        from amlbridge.amlt import installed, to_xml
 
         text = to_xml(text, installed(path)).decode("utf-8")
     with warnings.catch_warnings():

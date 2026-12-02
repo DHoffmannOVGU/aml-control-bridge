@@ -1,0 +1,10 @@
+{
+  "description": "Press Start, let the box shuttle between the light barriers, then press Stop.",
+  "duration": 26,
+  "events": [
+    { "at": 1.0, "press": "S1" },
+    { "at": 1.3, "release": "S1" },
+    { "at": 23.0, "press": "S2" },
+    { "at": 23.3, "release": "S2" }
+  ]
+}

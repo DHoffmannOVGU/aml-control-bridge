@@ -168,3 +168,31 @@ def test_standard_libraries_are_pre_installed():
 def test_import_errors(src, msg):
     with pytest.raises(AmltError, match=msg):
         to_xml("caex 2.15\n" + src + "\ninstances P { }")
+
+
+def test_output_port_may_link_to_input_port_but_not_to_unrelated_interface():
+    """Classes that specialise a common base below AutomationMLBaseInterface (an output and an
+    input port) are compatible; two unrelated standard interfaces are not."""
+    from amlbridge.amlt import check
+    src = """caex 2.15
+from AutomationMLExtendedRoleClassLib import WorkCell
+from AutomationMLInterfaceClassLib import SignalInterface, PPRConnector, PortConnector
+instances P {
+  WorkCell C {
+    WorkCell A { SignalInterface out
+                 PPRConnector ppr }
+    WorkCell B { PortConnector port }
+    WorkCell D { interface o : Ports/Out }
+    WorkCell E { interface i : Ports/In }
+    link A.ppr -> B.port "unrelated"
+    link D.o -> E.i "out to in"
+  }
+}
+interfaceclasslib Ports {
+  interfaceclass Port : AutomationMLInterfaceClassLib/AutomationMLBaseInterface
+  interfaceclass In : Ports/Port
+  interfaceclass Out : Ports/Port
+}
+"""
+    found = check(parse_xml(to_xml(src)), _libs())
+    assert [f.code for f in found] == ["link-incompatible"]

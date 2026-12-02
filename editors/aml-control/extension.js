@@ -112,6 +112,7 @@ async function activate(context) {
   for (const [id, fn] of Object.entries(commands(core))) {
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));
   }
+  require('./simulate').register(context, core);
 }
 
 function deactivate() {}

@@ -21,7 +21,7 @@ def read(path: str | Path) -> tuple[dict, Diagnostics]:
     diags = Diagnostics()
     loaded = load(path)
     doc = loaded.doc
-    known_libs = set(apc14.KNOWN_EXTERNAL_LIBRARIES) | set(ext01.LIBRARIES)
+    known_libs = set(apc14.KNOWN_EXTERNAL_LIBRARIES) | set(ext01.LIBRARIES) | _installed_library_names()
     embedded = {lib.name for lib in (doc.role_class_libs or [])} | {lib.name for lib in (doc.interface_class_libs or [])}
 
     with_sdk_checks(doc, known_libs, embedded, diags)
@@ -62,6 +62,14 @@ def read(path: str | Path) -> tuple[dict, Diagnostics]:
         "diagnostics": [d.to_dict() for d in sorted(set(diags), key=_diag_key)],
     }
     return plan, diags
+
+
+def _installed_library_names() -> set[str]:
+    """The AutomationML standard libraries the core ships (Extended, CS, ...): a model may
+    reference their classes by path without embedding them, like the AR APC libraries."""
+    from amlbridge.amlt import stdlib
+
+    return set(stdlib().libs)
 
 
 def _diag_key(d):

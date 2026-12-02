@@ -1,0 +1,356 @@
+// Virtual conveyor demo: a small training conveyor (like a Fischertechnik
+// model) with a reversible motor, a light barrier at each end and a box.
+//
+// One file holds everything the demo needs:
+//   * the plant (belt, motor, sensors, box) typed with the AutomationML
+//     standard role and interface classes, with geometry as attributes,
+//   * the AR APC controller, its I/O modules and tag table,
+//   * the control application (start/stop, the back-and-forth sequence and
+//     an interlocked reversing drive),
+//   * the wiring: sensor -> input channel -> tag -> component, and back to the
+//     motor through an output channel.
+//
+// The control code is generated from this file and runs on truST; the plant
+// simulator reads the same file for the belt length, speed, sensor positions
+// and box size, and follows the wiring to know which address is which signal.
+caex 2.15 file "conveyor.aml"
+
+from AutomationMLExtendedRoleClassLib import WorkCell, BeltConveyor
+from AutomationMLCSRoleClassLib import Sensor, Actuator
+from AutomationMLBaseRoleClassLib import Product
+from AutomationMLInterfaceClassLib import SignalInterface
+from APCBridgeExtRoleClassLib import ControlApplication, ComponentType, SequenceType, ComponentInstance, Step, Transition
+from APCBridgeExtInterfaceClassLib import ComponentInput, ComponentOutput
+
+// AR APC 1.4.0 classes are referenced by path (the AR APC libraries are not installed).
+using AutomationProjectConfigurationRoleClassLib      as apcRole
+using AutomationProjectConfigurationInterfaceClassLib as apcIf
+from apcRole import roles AutomationProject, Device, DeviceItem, TagTable
+from apcIf import interfaces Channel, Tag
+from TrainingConveyorLib import units ConveyorBelt, ReversibleMotor, LightBarrier, PushButton, Box
+from ConveyorControl import units StartStop, ShuttleSequence, ReversingDrive
+
+automationml 2.0
+
+writer {
+  WriterName = "amlbridge"
+  WriterID = "amlbridge-example"
+  WriterVendor = "AML Control Bridge project"
+  WriterVendorURL = "unspecified"
+  WriterVersion = "0.1.0"
+  WriterRelease = "0.1.0"
+  LastWritingDateTime = "2026-12-02T00:00:00Z"
+  WriterProjectTitle = "Virtual conveyor"
+  WriterProjectID = "virtual-conveyor"
+}
+
+recommendations {
+  "AR APC" = "1.4.0"
+  "APC-Bridge-Ext" = "0.1.0"
+}
+
+instances Demo {
+  WorkCell ConveyorCell {
+
+    // plant
+    ConveyorBelt Belt {
+      Length: double = 600 unit "mm"
+      Width: double = 90 unit "mm"
+      Speed: double = 75 unit "mm/s"
+
+      ReversibleMotor M1 {
+        RatedVoltage: double = 9 unit "V"
+        SignalInterface Forward
+        SignalInterface Reverse
+      }
+      LightBarrier B1 {
+        Position: double = 60 unit "mm"
+        SignalInterface Detected
+      }
+      LightBarrier B2 {
+        Position: double = 540 unit "mm"
+        SignalInterface Detected
+      }
+    }
+
+    PushButton S1 {
+      Contact = "NO"
+      SignalInterface Pressed
+    }
+    PushButton S2 {
+      Contact = "NC"
+      SignalInterface Pressed
+    }
+
+    Box Box1 {
+      Length: double = 50 unit "mm"
+      Width: double = 50 unit "mm"
+      Height: double = 50 unit "mm"
+      Position: double = 220 unit "mm"
+    }
+
+    // controller
+    AutomationProject ConveyorProject {
+      Device Controller {
+        TypeIdentifier = "System:Device.ExampleController"
+        DeviceItem Rack_0 {
+          TypeName = "Rack"
+          PositionNumber: int = 0
+          BuiltIn: boolean = false
+          TypeIdentifier = "OrderNumber:EX-RACK-0001"
+
+          DeviceItem PLC_1 {
+            TypeName = "Example CPU"
+            DeviceItemType = "CPU"
+            PositionNumber: int = 1
+            BuiltIn: boolean = false
+            TypeIdentifier = "OrderNumber:EX-CPU-0001"
+            FirmwareVersion = "V1.0"
+            TagTable "IO tags" {
+              Tag [DataType, IoType, LogicalAddress, Comment] {
+                S1_Start    "Bool"  "Input"   0.0  "Start push button (NO)"
+                S2_Stop     "Bool"  "Input"   0.1  "Stop push button (NC, TRUE = not pressed)"
+                B1_Left     "Bool"  "Input"   0.2  "Light barrier at the left end"
+                B2_Right    "Bool"  "Input"   0.3  "Light barrier at the right end"
+                Q1_Forward  "Bool"  "Output"  0.0  "Motor forward (box moves right)"
+                Q2_Reverse  "Bool"  "Output"  0.1  "Motor reverse (box moves left)"
+                H1_Running  "Bool"  "Output"  0.2  "Lamp: conveyor running"
+              }
+            }
+          }
+
+          DeviceItem DI_8 {
+            TypeName = "DI 8x24VDC"
+            PositionNumber: int = 2
+            BuiltIn: boolean = false
+            TypeIdentifier = "OrderNumber:EX-DI8-0001"
+            Channel [Type, IoType, Number: int, Length: int] {
+              DI_0  "Digital"  "Input"  0  1
+              DI_1  "Digital"  "Input"  1  1
+              DI_2  "Digital"  "Input"  2  1
+              DI_3  "Digital"  "Input"  3  1
+            }
+          }
+
+          DeviceItem DQ_8 {
+            TypeName = "DQ 8x24VDC/0.5A"
+            PositionNumber: int = 3
+            BuiltIn: boolean = false
+            TypeIdentifier = "OrderNumber:EX-DQ8-0001"
+            Channel [Type, IoType, Number: int, Length: int] {
+              DQ_0  "Digital"  "Output"  0  1
+              DQ_1  "Digital"  "Output"  1  1
+              DQ_2  "Digital"  "Output"  2  1
+            }
+          }
+
+          link DI_8.DI_0 -> "IO tags".S1_Start    "DI_0 to S1_Start"
+          link DI_8.DI_1 -> "IO tags".S2_Stop     "DI_1 to S2_Stop"
+          link DI_8.DI_2 -> "IO tags".B1_Left     "DI_2 to B1_Left"
+          link DI_8.DI_3 -> "IO tags".B2_Right    "DI_3 to B2_Right"
+          link DQ_8.DQ_0 -> "IO tags".Q1_Forward  "DQ_0 to Q1_Forward"
+          link DQ_8.DQ_1 -> "IO tags".Q2_Reverse  "DQ_1 to Q2_Reverse"
+          link DQ_8.DQ_2 -> "IO tags".H1_Running  "DQ_2 to H1_Running"
+        }
+      }
+
+      // control application
+      ControlApplication App {
+        AssignedController = "903928db-044f-568b-8b87-13d4fda848c4"
+
+        StartStop Operation {
+          ComponentInput Start { DataType = "BOOL" }
+          ComponentInput Stop { DataType = "BOOL" }
+          ComponentOutput Running { DataType = "BOOL" }
+          role ComponentInstance
+        }
+
+        ShuttleSequence Shuttle {
+          ComponentInput [DataType] {
+            Enable   "BOOL"
+            AtLeft   "BOOL"
+            AtRight  "BOOL"
+          }
+          ComponentOutput [DataType] {
+            Forward  "BOOL"
+            Reverse  "BOOL"
+          }
+          role ComponentInstance
+        }
+
+        ReversingDrive Drive {
+          ComponentInput Fwd { DataType = "BOOL" }
+          ComponentInput Rev { DataType = "BOOL" }
+          ComponentOutput MotorFwd { DataType = "BOOL" }
+          ComponentOutput MotorRev { DataType = "BOOL" }
+          role ComponentInstance
+        }
+
+        link Operation.Running -> Shuttle.Enable  "Running enables the shuttle"
+        link Shuttle.Forward   -> Drive.Fwd       "Shuttle forward"
+        link Shuttle.Reverse   -> Drive.Rev       "Shuttle reverse"
+      }
+
+      link "IO tags".S1_Start -> Operation.Start   "S1_Start to Operation.Start"
+      link "IO tags".S2_Stop  -> Operation.Stop    "S2_Stop to Operation.Stop"
+      link "IO tags".B1_Left  -> Shuttle.AtLeft    "B1_Left to Shuttle.AtLeft"
+      link "IO tags".B2_Right -> Shuttle.AtRight   "B2_Right to Shuttle.AtRight"
+      link Drive.MotorFwd     -> "IO tags".Q1_Forward  "Drive.MotorFwd to Q1_Forward"
+      link Drive.MotorRev     -> "IO tags".Q2_Reverse  "Drive.MotorRev to Q2_Reverse"
+      link Operation.Running  -> "IO tags".H1_Running  "Operation.Running to H1_Running"
+    }
+
+    // field wiring
+    link S1.Pressed   -> DI_8.DI_0   "S1 to DI_0"
+    link S2.Pressed   -> DI_8.DI_1   "S2 to DI_1"
+    link B1.Detected  -> DI_8.DI_2   "B1 to DI_2"
+    link B2.Detected  -> DI_8.DI_3   "B2 to DI_3"
+    link DQ_8.DQ_0    -> M1.Forward  "DQ_0 to M1 forward"
+    link DQ_8.DQ_1    -> M1.Reverse  "DQ_1 to M1 reverse"
+  }
+}
+
+unitclasslib TrainingConveyorLib {
+  doc "Devices of a small training conveyor. Roles and interface classes come from the AutomationML standard libraries."
+  version "0.1.0"
+
+  unitclass ConveyorBelt {
+    doc "Belt conveyor. Positions on the belt are measured from its left end."
+    Length: double unit "mm"
+    Width: double unit "mm"
+    Speed: double unit "mm/s" { doc "Belt speed when the motor runs." }
+    supports BeltConveyor
+  }
+
+  unitclass ReversibleMotor {
+    doc "DC gear motor that runs in both directions; Forward moves the belt to the right."
+    RatedVoltage: double unit "V"
+    SignalInterface Forward
+    SignalInterface Reverse
+    supports Actuator
+  }
+
+  unitclass LightBarrier {
+    doc "Light barrier across the belt; Detected is TRUE while a product breaks the beam."
+    Position: double unit "mm"
+    SignalInterface Detected
+    supports Sensor
+  }
+
+  unitclass PushButton {
+    doc "Operator push button. Contact NO: the signal is TRUE while pressed; NC: TRUE while not pressed."
+    Contact: string default "NO"
+    SignalInterface Pressed
+    supports Sensor
+  }
+
+  unitclass Box {
+    doc "A simple box as the product. Position is where its centre starts on the belt."
+    Length: double unit "mm"
+    Width: double unit "mm"
+    Height: double unit "mm"
+    Position: double unit "mm"
+    supports Product
+  }
+}
+
+unitclasslib ConveyorControl {
+  doc "Component types of the conveyor control (project type library)."
+  version "0.1.0"
+
+  unitclass StartStop {
+    Comment = "Latching start/stop with NC stop button"
+    Body = """
+      IF Start AND Stop THEN
+        Running := TRUE;
+      END_IF;
+      IF NOT Stop THEN
+        Running := FALSE;
+      END_IF;
+      """ { Language = "ST" }
+    ComponentInput Start { DataType = "BOOL" }
+    ComponentInput Stop { DataType = "BOOL" }
+    ComponentOutput Running { DataType = "BOOL" }
+    supports ComponentType
+  }
+
+  unitclass ShuttleSequence {
+    Comment = "Move the box back and forth between the two light barriers"
+    ComponentInput [DataType] {
+      Enable   "BOOL"
+      AtLeft   "BOOL"
+      AtRight  "BOOL"
+    }
+    ComponentOutput [DataType] {
+      Forward  "BOOL"
+      Reverse  "BOOL"
+    }
+
+    Step Idle {
+      Initial: boolean = true
+      Action = """
+        Forward := FALSE;
+        Reverse := FALSE;
+        """
+    }
+    Step ToRight {
+      Initial: boolean = false
+      Action = """
+        Forward := TRUE;
+        Reverse := FALSE;
+        """
+    }
+    Step ToLeft {
+      Initial: boolean = false
+      Action = """
+        Forward := FALSE;
+        Reverse := TRUE;
+        """
+    }
+
+    Transition T1_Start_Right {
+      From = "Idle"
+      To = "ToRight"
+      Condition = "Enable AND NOT AtRight"
+    }
+    Transition T2_Start_Left {
+      From = "Idle"
+      To = "ToLeft"
+      Condition = "Enable AND AtRight"
+    }
+    Transition T3_Reverse_At_Right {
+      From = "ToRight"
+      To = "ToLeft"
+      Condition = "AtRight"
+    }
+    Transition T4_Reverse_At_Left {
+      From = "ToLeft"
+      To = "ToRight"
+      Condition = "AtLeft"
+    }
+    Transition T5_Stop_Right {
+      From = "ToRight"
+      To = "Idle"
+      Condition = "NOT Enable"
+    }
+    Transition T6_Stop_Left {
+      From = "ToLeft"
+      To = "Idle"
+      Condition = "NOT Enable"
+    }
+    supports SequenceType
+  }
+
+  unitclass ReversingDrive {
+    Comment = "Reversing contactor logic: never both directions at once"
+    Body = """
+      MotorFwd := Fwd AND NOT Rev;
+      MotorRev := Rev AND NOT Fwd;
+      """ { Language = "ST" }
+    ComponentInput Fwd { DataType = "BOOL" }
+    ComponentInput Rev { DataType = "BOOL" }
+    ComponentOutput MotorFwd { DataType = "BOOL" }
+    ComponentOutput MotorRev { DataType = "BOOL" }
+    supports ComponentType
+  }
+}
