@@ -95,6 +95,26 @@
           "name": "keyword.operator.link.amlt"
         },
         {
+          "match": "\\b(require)\\b",
+          "name": "keyword.control.require.amlt"
+        },
+        {
+          "match": "\\b(and|or|not|if|else)\\b",
+          "name": "keyword.operator.logical.amlt"
+        },
+        {
+          "match": "\\b(sum|count|min|max|avg|abs|sqrt|round|floor|ceil)(?=\\()",
+          "name": "support.function.amlt"
+        },
+        {
+          "match": "\\b(self|parent|children|descendants)\\b",
+          "name": "variable.language.amlt"
+        },
+        {
+          "match": "\\*\\*|<=|>=|==|!=|[-+*%^<>](?!>)",
+          "name": "keyword.operator.arithmetic.amlt"
+        },
+        {
           "match": "\\b(doc|version|automationml|writer|recommendations|ids|id|none|unit|default|exact)\\b",
           "name": "keyword.other.amlt"
         },
@@ -122,7 +142,7 @@
           "name": "constant.numeric.amlt"
         },
         {
-          "match": "^\\s*(?!(?:interfaces?|element|instances|unitclass(?:lib)?|roleclass(?:lib)?|interfaceclass(?:lib)?|attributetypelib|role|supports|link|doc|version|using|caex|ids|writer|recommendations|automationml)\\b)([A-Za-z_]\\w*)\\s*(?=[:=]|\\{|$)",
+          "match": "^\\s*(?!(?:interfaces?|element|instances|unitclass(?:lib)?|roleclass(?:lib)?|interfaceclass(?:lib)?|attributetypelib|role|supports|link|doc|version|using|caex|ids|writer|recommendations|automationml|require)\\b)([A-Za-z_]\\w*)\\s*(?=[:=]|\\{|$)",
           "captures": {
             "1": {
               "name": "variable.other.property.amlt"

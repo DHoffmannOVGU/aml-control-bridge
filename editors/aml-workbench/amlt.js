@@ -294,4 +294,44 @@ function typedRenameMessage(oldName, newName) {
     + 'by typing would swap IDs. Use Rename (F2), or the quick fix to keep the IDs with the elements.';
 }
 
-module.exports = { partOf, fileRefs, isPartHead, isContainerHead, applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };
+
+// ---- calculations: what `amlbridge calc --json` says, as inlay hints and problems for one file
+function samePath(a, b) {
+  const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  return norm(a) === norm(b);
+}
+
+function calcView(result, file, { maxLabel = 90 } = {}) {
+  const hints = [];
+  const problems = [];
+  const atEol = new Map(); // instance head line -> results of the formulas its class gives it
+  for (const it of (result && result.items) || []) {
+    if (!samePath(it.file, file) || !it.start) continue;
+    const range = { start: it.start, end: it.end || it.start };
+    if (it.error) {
+      problems.push({ range, message: it.error, severity: it.severity === 'warning' ? 'warning' : 'error', code: it.code || 'formula' });
+    }
+    if (it.kind === 'formula' && it.instance) {
+      const key = `${it.eol.line}:${it.eol.character}`;
+      if (!atEol.has(key)) atEol.set(key, { position: it.eol, parts: [] });
+      atEol.get(key).parts.push(`${it.attribute} = ${it.error ? '⚠' : it.value}`);
+      continue;
+    }
+    if (it.kind === 'formula') {
+      if (it.error) continue;
+      hints.push({ position: it.end, label: `= ${it.value}`, tooltip: it.why ? `no value: ${it.why}` : `${it.attribute} = ${it.text} = ${it.value}`, kind: 'value' });
+    } else if (it.kind === 'require' || it.kind === 'constraint') {
+      const label = it.error ? '✗ not met' : it.value === true ? '✓ holds' : '· not checked';
+      hints.push({ position: it.end, label, tooltip: it.error || (it.value === true ? `${it.text}: holds` : `${it.text}: an input has no value`), kind: 'require' });
+    }
+  }
+  for (const { position, parts } of atEol.values()) {
+    let label = parts.join(' · ');
+    if (label.length > maxLabel) label = label.slice(0, maxLabel - 1) + '…';
+    hints.push({ position, label, tooltip: `From its class:\n${parts.join('\n')}`, kind: 'instance' });
+  }
+  hints.sort((a, b) => a.position.line - b.position.line || a.position.character - b.position.character);
+  return { hints, problems };
+}
+
+module.exports = { calcView, partOf, fileRefs, isPartHead, isContainerHead, applyLineEdits, idFixesFor, typedRenameMessage, tokens, outline, parseKey, findByPath, findById, parseSyntaxErrors, refAt };

@@ -1,0 +1,14 @@
+// Feature 2: units are checked and converted.
+// 1200 mm / 0.3 m/s is worked out in SI units and written in the unit of the attribute (s).
+// A number in a formula can carry a unit: 300 "mm".
+caex 3.0 file "02-units.aml"
+
+from ConveyorLib import BeltConveyor
+
+instances Plant {
+  BeltConveyor Belt1 {
+    Length: double = 1200 unit "mm"
+    Speed: double = 0.3 unit "m/s"
+    TransitTime: double = (Length + 300 "mm") / Speed unit "s"
+  }
+}

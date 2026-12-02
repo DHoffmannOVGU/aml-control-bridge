@@ -1,0 +1,12 @@
+// Error 3: formulas that depend on each other in a circle.
+caex 3.0 file "08-error-circular.aml"
+
+from ConveyorLib import Cell
+
+instances Plant {
+  Cell Cell1 {
+    Supply: double = TotalPower + Reserve unit "kW"
+    TotalPower: double = Supply - Reserve unit "kW"
+    Reserve: double = 0.5 unit "kW"
+  }
+}

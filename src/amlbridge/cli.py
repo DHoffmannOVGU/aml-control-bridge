@@ -4,7 +4,8 @@ Core:
     amlbridge text FILE.aml [-o FILE.amlt]          CAEX XML -> AMLT text notation
     amlbridge xml FILE.amlt [-o FILE.aml]           AMLT text notation -> CAEX XML
     amlbridge roundtrip FILE.aml                     check that XML -> text -> XML loses nothing
-    amlbridge check FILE.amlt [--lib DIR_OR_FILE]    strict type check ("typed AML")
+    amlbridge check FILE.amlt [--lib DIR_OR_FILE]    strict type check ("typed AML"), formulas, requirements
+    amlbridge calc FILE.amlt                         every formula with its result, every requirement
     amlbridge libs [NAME]                            installed libraries / classes of one library
     amlbridge ids check|sync FILE.amlt               keep element IDs stable through renames and moves
     amlbridge ids rename FILE.amlt PATH NEW_NAME     rename an element; its ID and the IDs below stay
@@ -45,7 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     x = sub.add_parser("xml", help="convert AMLT text notation (.amlt) to CAEX XML")
     x.add_argument("input", type=Path)
     x.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
-    x.add_argument("--check", action="store_true", help="only check the syntax and references")
+    x.add_argument("--check", action="store_true", help="only check the syntax, references and formulas")
+    x.add_argument("--no-calc", action="store_true", help="with --check: leave formulas out of the check "
+                   "(editors show them with 'calc')")
     x.add_argument("--no-pin", action="store_true",
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless (for an .amlt project: "
@@ -54,6 +57,12 @@ def main(argv: list[str] | None = None) -> int:
 
     c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
     c.add_argument("input", type=Path)
+    ca = sub.add_parser("calc", help="work out the formulas of a model and check its requirements",
+                        description="Shows every formula with its result (per instance for formulas of a class) "
+                                    "and every requirement with whether it holds.")
+    ca.add_argument("input", type=Path)
+    ca.add_argument("--stdin", action="store_true", help="read the text of INPUT from stdin")
+    ca.add_argument("--json", action="store_true", help="print the results as JSON (for editors)")
     lb = sub.add_parser("libs", help="list the installed libraries, or the classes of one library")
     lb.add_argument("name", nargs="?")
     ids = sub.add_parser("ids", help="keep element IDs stable when AMLT text is renamed, moved or merged",
@@ -94,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     for cmd in (sp, jn, fl, loc):
         cmd.add_argument("--stdin", action="store_true", help="read the text of INPUT from stdin")
         cmd.add_argument("--json", action="store_true", help="print the result as JSON instead of writing")
-    for cmd in (t, x, r, c, lb, ids, sp, jn, fl, loc):
+    for cmd in (t, x, r, c, ca, lb, ids, sp, jn, fl, loc):
         cmd.add_argument("--lib", action="append", default=[], type=Path,
                          help="extra library file or folder (.aml/.amlt). The standard libraries and the libraries "
                               "of installed packs are built in; a 'libs' folder next to the input is used automatically")
@@ -164,6 +173,8 @@ def _text_cmd(a) -> int:
             return 0
         if a.cmd in ("split", "join", "files", "locate"):
             return _project_cmd(a, libs, read, entry)
+        if a.cmd == "calc":
+            return _calc_cmd(a, libs, read, entry)
         if a.cmd == "check":
             if read is not None:
                 doc = parse_text(read(entry), libs, path=entry, read=read)
@@ -205,7 +216,7 @@ def _text_cmd(a) -> int:
         if a.cmd == "xml":
             read = read or project.Reader()
             src = read(entry)
-            data = to_xml(src, libs, path=entry, read=read)
+            data = to_xml(src, libs, path=entry, read=read, calc=not (a.check and a.no_calc))
             if a.check:
                 print(f"{a.input}: ok")
                 return 0
@@ -241,10 +252,10 @@ def _text_cmd(a) -> int:
                       or read(entry.parent / rel) != t]
             n = len(texts)
             if layout:
-                print(f"{entry}: lossless round trip over {n} file(s); 'amlbridge text' would lay out "
+                print(f"{_shown(None, entry, a.input)}: lossless round trip over {n} file(s); 'amlbridge text' would lay out "
                       f"{len(layout)} of them differently: {', '.join(layout)}")
             else:
-                print(f"{entry}: lossless round trip, {n} file(s) byte-identical")
+                print(f"{_shown(None, entry, a.input)}: lossless round trip, {n} file(s) byte-identical")
             return 0
         xml = a.input.read_bytes()
         back = to_xml(to_text(xml, libs), libs)
@@ -269,6 +280,8 @@ def _shown(file, entry, given) -> str:
     import os
 
     if file is None:
+        if given is not None and not Path(given).is_absolute():
+            return str(given)  # as the user typed it
         return str(entry if entry is not None else given)
     try:
         return os.path.relpath(str(file))
@@ -444,6 +457,118 @@ def _ids_cmd(a, libs) -> int:
         if a.action == "check" and not res.notes and not res.problems:
             print(f"{a.input}: ids ok", file=sys.stderr)
     return 1 if res.problems or (a.action == "check" and res.notes) else 0
+
+
+def _calc_cmd(a, libs, read, entry) -> int:
+    """amlbridge calc: every formula with its result, every requirement with its outcome."""
+    import json
+
+    from .amlt import calc as calcmod, parse_xml
+    from .amlt.check import calc_code
+    from .amlt.notation import _Parser, _norm, calc_location
+
+    if read is not None:
+        p = _Parser(read(entry), libs, path=_norm(entry), read=read)
+        doc = p.document()
+        res = p.calc
+        srcs = {}
+
+        def src_of(f):
+            key = str(f) if f is not None else None
+            if key not in srcs:
+                srcs[key] = read(entry if f is None else f)
+            return srcs[key]
+    else:
+        doc = parse_xml(a.input.read_bytes())
+        res = calcmod.evaluate(doc.root, write=False)
+        src_of = None
+    parent = {}
+
+    def walk(n):
+        for c in n.children:
+            if hasattr(c, "tag"):
+                parent[id(c)] = n
+                walk(c)
+
+    walk(doc.root)
+
+    def path(n):
+        segs = []
+        while n is not None and n.tag != "CAEXFile":
+            if n.get("Name") is not None:
+                segs.append(n.get("Name"))
+            n = parent.get(id(n))
+        return "/".join(reversed(segs))
+
+    def anchor(n):
+        """The nearest element above n that is written in the text (for copies of a class)."""
+        while n is not None and (getattr(n, "name_span", None) is None or getattr(n, "copied", False)):
+            n = parent.get(id(n))
+        return n
+
+    out = []
+    for it in res.items:
+        if it.kind == "constraint" and not it.error:
+            pass
+        file, line, col = calc_location(it)
+        owner = it.owner
+        rec = {"kind": it.kind, "path": path(owner) if owner is not None else "", "attribute": it.node.get("Name"),
+               "text": it.text, "value": it.shown if it.kind == "formula" else (
+                   None if isinstance(it.value, calcmod.Missing) else bool(it.value)),
+               "error": it.error, "severity": it.severity if it.error else "info",
+               "code": calc_code(it) if it.error else None, "file": str(file) if file is not None else str(entry),
+               "line": line, "instance": bool(getattr(it.node, "copied", False)),
+               "why": it.value.why if isinstance(it.value, calcmod.Missing) and not it.error else None}
+        if src_of is not None:
+            src = None
+            n = it.node
+            span = getattr(n, "formula_span", None)
+            if it.kind == "formula" and span and not getattr(n, "copied", False):
+                src = src_of(getattr(n, "formula_file", None))
+                rec["start"], rec["end"] = _pos(src, span[0]), _pos(src, span[1])
+            elif it.kind == "formula" and getattr(n, "copied", False):
+                el = anchor(owner)
+                if el is not None:
+                    f = getattr(el, "file", None)
+                    src = src_of(f)
+                    rec["file"] = str(f) if f is not None else str(entry)
+                    s0, s1 = el.name_span
+                    eol = src.find("\n", s1)
+                    eol = len(src) if eol < 0 else eol
+                    rec["start"], rec["end"], rec["eol"] = _pos(src, s0), _pos(src, s1), _pos(src, eol)
+                    rec["line"] = rec["start"]["line"] + 1
+            elif it.kind in ("require", "constraint") and it.constraint is not None and it.constraint.line:
+                f = getattr(it.constraint, "file", None)
+                src = src_of(f)
+                ls = 0
+                for _ in range(it.constraint.line - 1):
+                    ls = src.find("\n", ls) + 1
+                le = src.find("\n", ls)
+                le = len(src) if le < 0 else le
+                lead = len(src[ls:le]) - len(src[ls:le].lstrip())
+                rec["start"], rec["end"] = _pos(src, ls + lead), _pos(src, le)
+        out.append(rec)
+    n_err = sum(1 for r in out if r["error"] and r["severity"] == "error")
+    if a.json:
+        print(json.dumps({"items": out, "errors": n_err}))
+        return 1 if n_err else 0
+    for r in out:
+        where = f"{_shown(r['file'] if r['file'] != str(entry) else None, entry, a.input)}:{r['line']}"
+        name = f"{r['path']}.{r['attribute']}" if r["path"] else r["attribute"]
+        if r["kind"] == "formula":
+            tail = f"error: {r['error']}" if r["error"] else r["value"]
+            if r.get("why"):
+                tail += f" ({r['why']})"
+            print(f"{where}: {name} = {r['text']}  ->  {tail}" + ("   (from its class)" if r["instance"] else ""))
+        elif r["kind"] == "stale":
+            print(f"{where}: warning: {r['error']}")
+        else:
+            state = "error: " + r["error"] if r["error"] else ("holds" if r["value"] else "not checked (no value)")
+            print(f"{where}: require {r['text']}  ->  {state}")
+    nf = sum(1 for r in out if r["kind"] == "formula")
+    nr = sum(1 for r in out if r["kind"] in ("require", "constraint"))
+    print(f"{a.input}: {nf} formula(s), {nr} requirement(s), {n_err} error(s)")
+    return 1 if n_err else 0
 
 
 def _pos(src: str, i: int) -> dict:

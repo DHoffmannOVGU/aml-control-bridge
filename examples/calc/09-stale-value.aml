@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A value out of date: Length was changed to 1500 by a tool that does not know formulas. -->
+<!-- TransitTime still says 4 s; its formula gives 5 s. 'amlbridge check' warns, and the text keeps -->
+<!-- the value as it is (with the formula as a nested attribute), so nothing changes by itself. -->
+<CAEXFile FileName="09-stale-value.aml" SchemaVersion="3.0">
+	<InstanceHierarchy Name="Plant">
+		<InternalElement Name="Belt1" ID="92d65209-acaf-5d43-8174-b5a39b91fe25" RefBaseSystemUnitPath="ConveyorLib/BeltConveyor">
+			<Attribute Name="Length" AttributeDataType="xs:double" Unit="mm">
+				<Value>1500</Value>
+			</Attribute>
+			<Attribute Name="Speed" AttributeDataType="xs:double" Unit="m/s">
+				<Value>0.3</Value>
+			</Attribute>
+			<Attribute Name="TransitTime" AttributeDataType="xs:double" Unit="s">
+				<Value>4</Value>
+				<Attribute Name="Formula" AttributeDataType="xs:string">
+					<Value>Length / Speed</Value>
+				</Attribute>
+			</Attribute>
+		</InternalElement>
+	</InstanceHierarchy>
+</CAEXFile>
