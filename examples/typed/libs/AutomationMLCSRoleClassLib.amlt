@@ -1,0 +1,34 @@
+caex 3.0 file "AutomationMLCSRoleClassLib.aml" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance", xmlns = "http://www.dke.de/CAEX", xsi:schemaLocation = "http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd")
+
+automationml 2.0
+
+<SuperiorStandardVersion> = "AutomationML 2.10"
+<SourceDocumentInformation> (OriginName = "IEC SC65E WG 9", OriginID = "IEC SC65E WG 9", OriginVersion = "1.0", LastWritingDateTime = "2013-03-01T00:00:00+01:00", OriginVendor = "IEC", OriginVendorURL = "www.iec.ch", OriginRelease = "1.0.0", OriginProjectTitle = "Automation Markup Language Standard Libraries", OriginProjectID = "Automation Markup Language Standard Libraries")
+<SourceDocumentInformation> (OriginName = "AutomationML Editor", OriginID = "916578CA-FE0D-474E-A4FC-9E1719892369", OriginVersion = "5.2.8.0", LastWritingDateTime = "2021-06-21T13:44:51.8053203+02:00", OriginProjectID = "unspecified", OriginProjectTitle = "unspecified", OriginRelease = "5.2.8.0", OriginVendor = "AutomationML e.V.", OriginVendorURL = "www.AutomationML.org")
+<ExternalReference> (Path = "AutomationMLBaseRoleClassLib.aml", Alias = "AutomationMLBaseRoleClassLib")
+
+roleclasslib AutomationMLCSRoleClassLib {
+  doc "Automation Markup Language Control Industry Role Class Library"
+  version "2.3.1"
+
+  roleclass ControlEquipment : "AutomationMLBaseRoleClassLib@AutomationMLBaseRoleClassLib"/AutomationMLBaseRole/Resource {
+    roleclass Communication : ControlEquipment
+
+    roleclass ControlHardware : ControlEquipment {
+      roleclass PC : ControlHardware
+      roleclass IPC : ControlHardware
+      roleclass EmbeddedDevice : ControlHardware
+      roleclass Handheld : ControlHardware
+    }
+
+    roleclass Sensor : ControlEquipment
+
+    roleclass Actuator : ControlEquipment
+
+    roleclass Controller : ControlEquipment {
+      roleclass PLC : Controller
+      roleclass NC : Controller
+      roleclass RC : Controller
+    }
+  }
+}

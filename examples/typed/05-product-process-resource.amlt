@@ -1,0 +1,34 @@
+// Feature 5: product, process, resource (PPR).
+// The three views are typed with the AutomationML base roles and connected
+// with PPRConnector interfaces.
+caex 2.15 file "05-product-process-resource.aml"
+
+using AutomationMLBaseRoleClassLib  as amlRole
+using AutomationMLInterfaceClassLib as amlIf
+
+from amlRole/AutomationMLBaseRole import roles Product, Process, Resource
+from amlRole/AutomationMLBaseRole/Structure import roles ProductStructure, ProcessStructure, ResourceStructure
+from amlIf/AutomationMLBaseInterface import interfaces PPRConnector
+
+instances SortingPPR {
+  ProductStructure Products {
+    Product MetalPart   { PPRConnector ppr }
+    Product PlasticPart { PPRConnector ppr }
+  }
+
+  ProcessStructure Processes {
+    Process Transport { PPRConnector ppr }
+    Process SortOut   { PPRConnector ppr }
+  }
+
+  ResourceStructure Resources {
+    Resource Conveyor { PPRConnector ppr }
+    Resource Pusher   { PPRConnector ppr }
+  }
+
+  link MetalPart.ppr   -> Transport.ppr "metal part is transported"
+  link PlasticPart.ppr -> Transport.ppr "plastic part is transported"
+  link MetalPart.ppr   -> SortOut.ppr   "metal part is sorted out"
+  link Transport.ppr   -> Conveyor.ppr  "transport runs on the conveyor"
+  link SortOut.ppr     -> Pusher.ppr    "sorting uses the pusher"
+}

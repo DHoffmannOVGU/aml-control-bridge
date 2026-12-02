@@ -1,0 +1,33 @@
+// Feature 1: typed elements.
+// A role class imported from a standard library becomes a keyword.
+// There is no plain "element" in this file.
+caex 2.15 file "01-typed-elements.aml"
+
+using AutomationMLCSRoleClassLib       as cs
+using AutomationMLExtendedRoleClassLib as ext
+
+from ext import roles Site, Area, ProductionLine, WorkCell
+from ext/Conveyor import roles BeltConveyor
+from cs/ControlEquipment import roles Sensor, Actuator
+from cs/ControlEquipment/Controller import roles PLC
+
+instances Plant {
+  Site Magdeburg {
+    Area Assembly {
+      ProductionLine Line1 {
+        WorkCell Sorting {
+          BeltConveyor Infeed {
+            Actuator M1
+            Sensor B1
+            Sensor B2
+          }
+          BeltConveyor Outfeed {
+            Actuator M2
+            Sensor B3
+          }
+          PLC K1
+        }
+      }
+    }
+  }
+}

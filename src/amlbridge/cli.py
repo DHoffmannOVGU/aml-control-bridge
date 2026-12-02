@@ -8,6 +8,7 @@
     amlbridge text STATION.aml [-o STATION.amlt]     CAEX XML -> AMLT text notation
     amlbridge xml STATION.amlt [-o STATION.aml]      AMLT text notation -> CAEX XML
     amlbridge roundtrip FILE.aml                      check that XML -> text -> XML loses nothing
+    amlbridge check FILE.amlt [--lib DIR_OR_FILE]     strict type check ("typed AML")
 
 Every command that reads an .aml file also reads .amlt.
 
@@ -93,9 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless")
     r.add_argument("input", type=Path)
 
+    c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
+    c.add_argument("input", type=Path)
+    c.add_argument("--lib", action="append", default=[], type=Path,
+                   help="library file or folder (.aml/.amlt); a 'libs' folder next to the input is used automatically")
+
     a = ap.parse_args(argv)
 
-    if a.cmd in ("text", "xml", "roundtrip"):
+    if a.cmd in ("text", "xml", "roundtrip", "check"):
         return _text_cmd(a)
 
     if a.cmd == "validate":
@@ -173,9 +179,28 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _text_cmd(a) -> int:
-    from .amlt import AmltError, XmlError, differences, parse_xml, to_text, to_xml
+    from .amlt import AmltError, XmlError, check, differences, parse_text, parse_xml, to_text, to_xml
+
+    def load(path: Path):
+        if path.suffix.lower() == ".amlt":
+            return parse_text(path.read_text(encoding="utf-8-sig"))
+        return parse_xml(path.read_bytes())
 
     try:
+        if a.cmd == "check":
+            sources = list(a.lib)
+            if (a.input.parent / "libs").is_dir():
+                sources.append(a.input.parent / "libs")
+            files = []
+            for s in sources:
+                files += sorted(p for p in s.iterdir() if p.suffix.lower() in (".aml", ".amlt")) if s.is_dir() else [s]
+            findings = check(load(a.input), [load(f) for f in files])
+            for f in findings:
+                print(f"{a.input}:{f.line}: {f.severity}: {f.code}: {f.message}")
+            n_err = sum(1 for f in findings if f.severity == "error")
+            print(f"{a.input}: {n_err} error(s), {len(findings) - n_err} warning(s), "
+                  f"{len(files)} library file(s) loaded")
+            return 1 if n_err else 0
         if a.cmd == "text":
             out = to_text(a.input.read_bytes())
             if a.output:

@@ -1,0 +1,249 @@
+"""Strict type checking for AutomationML models ("typed AML").
+
+The rule set is small on purpose. A model passes when
+
+* every InternalElement has a type (a role class or a system unit class),
+* every class reference resolves in a loaded library,
+* an element or interface only carries attributes its classes declare,
+  with the declared data type and a value of that type,
+* an InternalLink connects two existing interfaces whose classes are compatible
+  (one is the other or derives from it).
+
+Libraries come from the file itself and from library files given by the caller.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from .notation import index
+from .xmlmodel import Document, Node
+
+CLASS_TAGS = {"RoleClass": "role", "SystemUnitClass": "unit", "InterfaceClass": "interface"}
+LIB_TAGS = {"RoleClassLib", "SystemUnitClassLib", "InterfaceClassLib"}
+VALUE_PATTERNS = {
+    "xs:int": r"[+-]?\d+", "xs:integer": r"[+-]?\d+", "xs:long": r"[+-]?\d+", "xs:short": r"[+-]?\d+",
+    "xs:unsignedInt": r"\d+", "xs:double": r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|INF|-INF|NaN",
+    "xs:float": r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|INF|-INF|NaN",
+    "xs:decimal": r"[+-]?(\d+(\.\d*)?|\.\d+)", "xs:boolean": r"true|false|1|0",
+}
+
+
+@dataclass(frozen=True)
+class Finding:
+    line: int
+    code: str
+    message: str
+    severity: str = "error"
+
+
+@dataclass
+class _Class:
+    path: str
+    kind: str
+    node: Node
+    parent: "_Class | None"
+
+
+class Libraries:
+    def __init__(self):
+        self.classes: dict[str, _Class] = {}
+        self.libs: set[str] = set()
+
+    def add(self, doc: Document) -> None:
+        for lib in doc.root.elements:
+            if lib.tag in LIB_TAGS and lib.get("Name"):
+                self.libs.add(lib.get("Name"))
+                self._walk(lib, lib.get("Name"), None)
+
+    def _walk(self, n: Node, path: str, parent):
+        for c in n.elements:
+            if c.tag in CLASS_TAGS and c.get("Name"):
+                cls = _Class(f"{path}/{c.get('Name')}", CLASS_TAGS[c.tag], c, parent)
+                self.classes[cls.path] = cls
+                self._walk(c, cls.path, cls)
+
+    def resolve(self, ref: str, context: "_Class | None" = None) -> "_Class | None":
+        ref = ref.split("@", 1)[-1]  # Alias@Lib/Class (ExternalReference alias)
+        if ref in self.classes:
+            return self.classes[ref]
+        # Relative reference inside a library: a sibling, a child or an ancestor by name.
+        c = context
+        while c is not None:
+            for cand in (f"{c.path}/{ref}", f"{c.path.rsplit('/', 1)[0]}/{ref}"):
+                if cand in self.classes:
+                    return self.classes[cand]
+            if c.path.rsplit("/", 1)[-1] == ref:
+                return c
+            c = c.parent
+        return None
+
+    def chain(self, cls: _Class) -> list[_Class]:
+        out, seen = [], set()
+        while cls is not None and cls.path not in seen:
+            out.append(cls)
+            seen.add(cls.path)
+            base = cls.node.get("RefBaseClassPath")
+            cls = self.resolve(base, cls) if base else None
+        return out
+
+    def declared(self, classes: list[_Class]) -> dict[str, Node]:
+        """Attributes declared by the classes, their base classes and the roles they support."""
+        out: dict[str, Node] = {}
+        todo, seen = list(classes), set()
+        while todo:
+            for c in self.chain(todo.pop(0)):
+                if c.path in seen:
+                    continue
+                seen.add(c.path)
+                for a in c.node.elements:
+                    if a.tag == "Attribute" and a.get("Name"):
+                        out.setdefault(a.get("Name"), a)
+                    elif a.tag == "SupportedRoleClass" and a.get("RefRoleClassPath"):
+                        r = self.resolve(a.get("RefRoleClassPath"))
+                        if r:
+                            todo.append(r)
+        return out
+
+    def interfaces(self, classes: list[_Class]) -> dict[str, Node]:
+        out: dict[str, Node] = {}
+        for cls in classes:
+            for c in self.chain(cls):
+                for a in c.node.elements:
+                    if a.tag == "ExternalInterface" and a.get("Name"):
+                        out.setdefault(a.get("Name"), a)
+        return out
+
+    def derives(self, a: _Class, b: _Class) -> bool:
+        return b.path in {c.path for c in self.chain(a)}
+
+
+def check(doc: Document, library_docs: list[Document] = ()) -> list[Finding]:
+    libs = Libraries()
+    for d in library_docs:
+        libs.add(d)
+    libs.add(doc)
+    out: list[Finding] = []
+    warned: set[str] = set()
+
+    def short(path: str) -> str:
+        return path.rsplit("/", 1)[-1]
+
+    def lookup(ref: str | None, node: Node, what: str, kind: str):
+        if not ref:
+            return None
+        cls = libs.resolve(ref)
+        if cls is None:
+            lib = ref.split("@", 1)[-1].split("/")[0]
+            if lib in libs.libs:
+                import difflib
+
+                names = {short(p): p for p, c in libs.classes.items() if c.kind == kind}
+                near = difflib.get_close_matches(short(ref), list(names), n=1, cutoff=0.7)
+                hint = f" Did you mean {names[near[0]]}?" if near else ""
+                out.append(Finding(node.line, "unknown-class", f"{what} '{ref}' does not exist in {lib}.{hint}"))
+            elif lib not in warned:
+                warned.add(lib)
+                out.append(Finding(node.line, "library-not-loaded",
+                                   f"library '{lib}' is not loaded, so {what} '{ref}' cannot be checked", "warning"))
+            return None
+        if cls.kind != kind:
+            out.append(Finding(node.line, "wrong-kind", f"'{ref}' is a {cls.kind} class, but a {kind} class is needed here"))
+            return None
+        return cls
+
+    def check_attrs(owner: Node, declared: dict[str, Node], type_names: str, what: str):
+        for a in owner.elements:
+            if a.tag != "Attribute" or not a.get("Name"):
+                continue
+            decl = declared.get(a.get("Name"))
+            if decl is None:
+                known = ", ".join(sorted(declared)) or "none"
+                out.append(Finding(a.line or owner.line, "undeclared-attribute",
+                                   f"{what} '{owner.get('Name')}' has attribute '{a.get('Name')}', which {type_names} "
+                                   f"does not declare (declared: {known})"))
+                continue
+            dt, want = a.get("AttributeDataType"), decl.get("AttributeDataType")
+            if want and dt != want:
+                out.append(Finding(a.line or owner.line, "attribute-type",
+                                   f"attribute '{a.get('Name')}' is {dt or 'untyped'}, but {type_names} declares it as {want}"))
+            unit, want_unit = a.get("Unit"), decl.get("Unit")
+            if want_unit and unit and unit != want_unit:
+                out.append(Finding(a.line or owner.line, "attribute-unit",
+                                   f"attribute '{a.get('Name')}' has unit '{unit}', but {type_names} declares '{want_unit}'"))
+            val = next((v.text or "" for v in a.elements if v.tag == "Value"), None)
+            pat = VALUE_PATTERNS.get(want or dt or "")
+            if val is not None and pat and not re.fullmatch(pat, val.strip()):
+                out.append(Finding(a.line or owner.line, "attribute-value",
+                                   f"value '{val}' of attribute '{a.get('Name')}' is not a valid {(want or dt)[3:]}"))
+
+    iface_class: dict[tuple[str, str], tuple[Node, _Class | None]] = {}
+    elements: dict[str, Node] = {}
+
+    def visit(n: Node, in_instances: bool):
+        for c in n.elements:
+            if c.tag == "InternalElement":
+                classes, resolved_all, names = [], True, []
+                refs = [(c.get("RefBaseSystemUnitPath"), "unit", "system unit class")]
+                refs += [(r.get("RefBaseRoleClassPath"), "role", "role class") for r in c.elements if r.tag == "RoleRequirements"]
+                refs += [(r.get("RefRoleClassPath"), "role", "role class") for r in c.elements if r.tag == "SupportedRoleClass"]
+                refs = [r for r in refs if r[0]]
+                if not refs and in_instances:
+                    out.append(Finding(c.line, "untyped-element",
+                                       f"element '{c.get('Name')}' has no type; give it a role class or a system unit class"))
+                for ref, kind, what in refs:
+                    cls = lookup(ref, c, what, kind)
+                    names.append(short(ref))
+                    if cls is None:
+                        resolved_all = False
+                    else:
+                        classes.append(cls)
+                if c.get("ID"):
+                    elements[c.get("ID")] = c
+                if refs and resolved_all:
+                    check_attrs(c, libs.declared(classes), " / ".join(names), "element")
+                inherited = libs.interfaces(classes) if resolved_all else {}
+                for i in c.elements:
+                    if i.tag != "ExternalInterface":
+                        continue
+                    icls = lookup(i.get("RefBaseClassPath"), i, "interface class", "interface")
+                    if not i.get("RefBaseClassPath"):
+                        out.append(Finding(i.line or c.line, "untyped-interface", f"interface '{i.get('Name')}' has no interface class"))
+                    if icls is not None:
+                        check_attrs(i, libs.declared([icls]), short(icls.path), "interface")
+                    iface_class[(c.get("ID"), i.get("Name"))] = (i, icls)
+                for name, i in inherited.items():
+                    if (c.get("ID"), name) not in iface_class:
+                        ref = i.get("RefBaseClassPath")
+                        iface_class[(c.get("ID"), name)] = (i, libs.resolve(ref) if ref else None)
+            visit(c, in_instances or c.tag == "InstanceHierarchy")
+
+    def links(n: Node):
+        for c in n.elements:
+            if c.tag == "InternalLink":
+                ends = []
+                for side in ("RefPartnerSideA", "RefPartnerSideB"):
+                    ref = c.get(side) or ""
+                    id_, _, name = ref.partition(":")
+                    el = elements.get(id_)
+                    if el is None:
+                        out.append(Finding(c.line, "link-end", f"link '{c.get('Name')}': no element with ID '{id_}'"))
+                    elif (id_, name) not in iface_class:
+                        have = ", ".join(sorted(k[1] for k in iface_class if k[0] == id_)) or "none"
+                        out.append(Finding(c.line, "link-end",
+                                           f"link '{c.get('Name')}': '{el.get('Name')}' has no interface '{name}' (it has: {have})"))
+                    else:
+                        ends.append((el, name, iface_class[(id_, name)][1]))
+                if len(ends) == 2 and ends[0][2] and ends[1][2]:
+                    a, b = ends[0][2], ends[1][2]
+                    if not (libs.derives(a, b) or libs.derives(b, a)):
+                        out.append(Finding(c.line, "link-incompatible",
+                                           f"link '{c.get('Name')}' connects {ends[0][0].get('Name')}.{ends[0][1]} "
+                                           f"({short(a.path)}) to {ends[1][0].get('Name')}.{ends[1][1]} ({short(b.path)}); "
+                                           f"these interface classes are not compatible"))
+            links(c)
+
+    visit(doc.root, False)
+    links(doc.root)
+    return sorted(set(out), key=lambda f: (f.line, f.code, f.message))

@@ -1,0 +1,66 @@
+// A small device library: reusable system unit classes. Roles and interface
+// classes come from the AutomationML standard libraries; nothing new is invented.
+caex 2.15 file "DeviceLib.aml"
+
+using AutomationMLCSRoleClassLib       as cs
+using AutomationMLExtendedRoleClassLib as ext
+using AutomationMLInterfaceClassLib    as amlIf
+
+from cs/ControlEquipment import roles Actuator, Sensor
+from cs/ControlEquipment/Controller import roles PLC
+from ext import roles IODevice
+from ext/Conveyor import roles BeltConveyor
+from amlIf/AutomationMLBaseInterface/Communication import interfaces SignalInterface
+
+unitclasslib DeviceLib {
+  version "0.1.0"
+
+  unitclass Motor {
+    doc "Three-phase asynchronous motor"
+    supports Actuator
+    RatedPower: double unit "kW"
+    RatedSpeed: int unit "1/min"
+    Manufacturer: string
+    SignalInterface Run
+    SignalInterface Fault
+  }
+
+  unitclass GearMotor : DeviceLib/Motor {
+    doc "A Motor with a gearbox: inherits RatedPower, RatedSpeed, Run and Fault"
+    GearRatio: double
+  }
+
+  unitclass LightBarrier {
+    supports Sensor
+    Range: double unit "mm"
+    SwitchingMode: string default "light-on"
+    SignalInterface Detected
+  }
+
+  unitclass Conveyor {
+    supports BeltConveyor
+    Length: double unit "mm"
+    Speed: double unit "m/s"
+  }
+
+  unitclass DigitalInputModule {
+    supports IODevice
+    SignalInterface DI0
+    SignalInterface DI1
+    SignalInterface DI2
+    SignalInterface DI3
+  }
+
+  unitclass DigitalOutputModule {
+    supports IODevice
+    SignalInterface DO0
+    SignalInterface DO1
+    SignalInterface DO2
+    SignalInterface DO3
+  }
+
+  unitclass Controller {
+    supports PLC
+    FirmwareVersion: string
+  }
+}

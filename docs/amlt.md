@@ -128,3 +128,30 @@ optional XML twin written on every save (`amlbridge.amlt.syncXmlOnSave`).
   libraries would let the editor say which attributes a role expects.
 * **Diagrams from the same model**: a visual editor and the text are two views
   of one CAEX file.
+
+## Typed AML (added 2026-12-02)
+
+A class imported from a library becomes a keyword, so a model says `Sensor B1`
+or `Motor M1` instead of `element`:
+
+```
+from cs/ControlEquipment import roles Sensor, Actuator     // role classes  -> RoleRequirements
+from DeviceLib import units Motor, LightBarrier            // unit classes  -> RefBaseSystemUnitPath
+from amlIf/AutomationMLBaseInterface import interfaces PPRConnector   // -> ExternalInterface class
+
+Motor M1 { RatedPower: double = 0.75 unit "kW" }
+```
+
+`amlbridge check FILE` is the strict check: every element has a type, every
+class exists in a loaded library, elements only carry attributes their classes
+declare (with the declared data type), and links connect existing, compatible
+interfaces. Libraries are read from a `libs` folder next to the file or from
+`--lib`. Examples: [examples/typed](../examples/typed).
+
+Open points: instance attributes still repeat type and unit; interfaces that
+come from the class are not yet copied onto the instance when writing XML (the
+standard expects that); library files are found by folder, not yet through CAEX
+`ExternalReference`.
+
+Prior art found later: the modelscript project (AGPL-3.0) contains an
+experimental AutomationML DSL grammar. Not evaluated in depth.

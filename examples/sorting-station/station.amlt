@@ -7,6 +7,13 @@ using CommunicationInterfaceClassLib                  as commIf
 using APCBridgeExtInterfaceClassLib                   as extIf
 using APCBridgeExtRoleClassLib                        as extRole
 
+from extIf import interfaces ComponentInput, ComponentOutput
+from extRole import roles ComponentInstance, ControlApplication, Step, Transition
+from apcIf import interfaces Channel, Tag
+from apcRole import roles AutomationProject, CommunicationInterface, Device, DeviceItem, Node, Subnet, TagTable
+from commIf import interfaces LogicalEndPoint
+from SortingStationComponents import units ConveyorDrive, Pusher, SortSequence, StackLight, StartStop
+
 automationml 2.0
 
 writer {
@@ -27,29 +34,28 @@ recommendations {
 }
 
 instances "APC Instance Hierarchy" {
-  element SortingStation {
-    element PN_1 {
+  AutomationProject SortingStation {
+    Subnet PN_1 {
       Type = "Ethernet"
-      interface LogicalEndPoint_Subnet : commIf/LogicalEndPoint
-      role apcRole/Subnet
+      LogicalEndPoint LogicalEndPoint_Subnet
     }
 
-    element "Station controller" {
+    Device "Station controller" {
       TypeIdentifier = "System:Device.ExampleController"
-      element Rack_0 {
+      DeviceItem Rack_0 {
         TypeName = "Rack"
         PositionNumber: int = 0
         BuiltIn: boolean = false
         TypeIdentifier = "OrderNumber:EX-RACK-0001"
-        element PLC_1 {
+        DeviceItem PLC_1 {
           TypeName = "Example CPU"
           DeviceItemType = "CPU"
           PositionNumber: int = 1
           BuiltIn: boolean = false
           TypeIdentifier = "OrderNumber:EX-CPU-0001"
           FirmwareVersion = "V1.0"
-          element "IO tags" {
-            interfaces : apcIf/Tag [DataType, IoType, LogicalAddress, Comment] {
+          TagTable "IO tags" {
+            Tag [DataType, IoType, LogicalAddress, Comment] {
               S1_Start            "Bool"  "Input"   0.0  "Start push button (NO)"
               S2_Stop             "Bool"  "Input"   0.1  "Stop push button (NC, TRUE = not pressed)"
               B1_PartPresent      "Bool"  "Input"   0.2  "Light barrier: part on conveyor infeed"
@@ -71,34 +77,30 @@ instances "APC Instance Hierarchy" {
               Y2_Blower           "Bool"  "Output"  0.6  "Blow-off valve (spare)"
               K2_Horn             "Bool"  "Output"  0.7  "Horn (spare)"
             }
-            role apcRole/TagTable
           }
-          element "PROFINET interface_1" {
+          CommunicationInterface "PROFINET interface_1" {
             Label = "X1"
             PositionNumber: int = 32768
             BuiltIn: boolean = true
-            element E1 {
+            Node E1 {
               SubnetMask = "255.255.255.0"
               Type = "Ethernet"
               NetworkAddress = "192.168.0.10"
-              interface LogicalEndPoint_Node : commIf/LogicalEndPoint
+              LogicalEndPoint LogicalEndPoint_Node
               supports AutomationProjectConfigurationEthernetRoleClassLib/NodeEthernet
-              role apcRole/Node
             }
-            role apcRole/CommunicationInterface
           }
-          role apcRole/DeviceItem
         }
-        element "DI 16x24VDC_1" {
+        DeviceItem "DI 16x24VDC_1" {
           TypeName = "DI 16x24VDC"
           PositionNumber: int = 2
           BuiltIn: boolean = false
           TypeIdentifier = "OrderNumber:EX-DI16-0001"
-          element "DI 16x24VDC_1" {
+          DeviceItem "DI 16x24VDC_1" {
             PositionNumber: int = 1
             BuiltIn: boolean = true
-            Address
-            interfaces : apcIf/Channel [Type, IoType, Number: int, Length: int] {
+            Address: string
+            Channel [Type, IoType, Number: int, Length: int] {
               Channel_DI_0   "Digital"  "Input"  0   1
               Channel_DI_1   "Digital"  "Input"  1   1
               Channel_DI_2   "Digital"  "Input"  2   1
@@ -116,20 +118,18 @@ instances "APC Instance Hierarchy" {
               Channel_DI_14  "Digital"  "Input"  14  1
               Channel_DI_15  "Digital"  "Input"  15  1
             }
-            role apcRole/DeviceItem
           }
-          role apcRole/DeviceItem
         }
-        element "DQ 16x24VDC_1" {
+        DeviceItem "DQ 16x24VDC_1" {
           TypeName = "DQ 16x24VDC/0.5A"
           PositionNumber: int = 3
           BuiltIn: boolean = false
           TypeIdentifier = "OrderNumber:EX-DQ16-0001"
-          element "DQ 16x24VDC_1" {
+          DeviceItem "DQ 16x24VDC_1" {
             PositionNumber: int = 1
             BuiltIn: boolean = true
-            Address
-            interfaces : apcIf/Channel [Type, IoType, Number: int, Length: int] {
+            Address: string
+            Channel [Type, IoType, Number: int, Length: int] {
               Channel_DO_0   "Digital"  "Output"  0   1
               Channel_DO_1   "Digital"  "Output"  1   1
               Channel_DO_2   "Digital"  "Output"  2   1
@@ -147,9 +147,7 @@ instances "APC Instance Hierarchy" {
               Channel_DO_14  "Digital"  "Output"  14  1
               Channel_DO_15  "Digital"  "Output"  15  1
             }
-            role apcRole/DeviceItem
           }
-          role apcRole/DeviceItem
         }
         link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_0 -> "IO tags".S1_Start "Link to S1_Start"
         link "DI 16x24VDC_1"/"DI 16x24VDC_1".Channel_DI_1 -> "IO tags".S2_Stop "Link to S2_Stop"
@@ -171,25 +169,23 @@ instances "APC Instance Hierarchy" {
         link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_5 -> "IO tags".H4_StartLamp "Link to H4_StartLamp"
         link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_6 -> "IO tags".Y2_Blower "Link to Y2_Blower"
         link "DQ 16x24VDC_1"/"DQ 16x24VDC_1".Channel_DO_7 -> "IO tags".K2_Horn "Link to K2_Horn"
-        role apcRole/DeviceItem
       }
-      role apcRole/Device
     }
 
-    element ControlApplication {
+    ControlApplication ControlApplication {
       AssignedController = "42882f98-e7a4-5a7a-9344-0d711461724a"
-      element Operation : SortingStationComponents/StartStop {
-        interfaces : extIf/ComponentInput [DataType] {
+      StartStop Operation {
+        ComponentInput [DataType] {
           Start  "BOOL"
           Stop   "BOOL"
           Fault  "BOOL"
         }
-        interface Running : extIf/ComponentOutput { DataType = "BOOL" }
-        interface Lamp : extIf/ComponentOutput { DataType = "BOOL" }
-        role extRole/ComponentInstance
+        ComponentOutput Running { DataType = "BOOL" }
+        ComponentOutput Lamp { DataType = "BOOL" }
+        role ComponentInstance
       }
-      element Sorter : SortingStationComponents/SortSequence {
-        interfaces : extIf/ComponentInput [DataType] {
+      SortSequence Sorter {
+        ComponentInput [DataType] {
           Enable           "BOOL"
           PartPresent      "BOOL"
           PartAtSorter     "BOOL"
@@ -197,45 +193,45 @@ instances "APC Instance Hierarchy" {
           PusherExtended   "BOOL"
           PusherRetracted  "BOOL"
         }
-        interfaces : extIf/ComponentOutput [DataType] {
+        ComponentOutput [DataType] {
           ConveyorRun   "BOOL"
           PusherExtend  "BOOL"
           Busy          "BOOL"
         }
-        role extRole/ComponentInstance
+        role ComponentInstance
       }
-      element Conveyor : SortingStationComponents/ConveyorDrive {
-        interface Run : extIf/ComponentInput { DataType = "BOOL" }
-        interface Fault : extIf/ComponentInput { DataType = "BOOL" }
-        interface MotorOn : extIf/ComponentOutput { DataType = "BOOL" }
-        role extRole/ComponentInstance
+      ConveyorDrive Conveyor {
+        ComponentInput Run { DataType = "BOOL" }
+        ComponentInput Fault { DataType = "BOOL" }
+        ComponentOutput MotorOn { DataType = "BOOL" }
+        role ComponentInstance
       }
-      element PusherCyl : SortingStationComponents/Pusher {
-        interfaces : extIf/ComponentInput [DataType] {
+      Pusher PusherCyl {
+        ComponentInput [DataType] {
           Extend   "BOOL"
           AtFront  "BOOL"
           AtBack   "BOOL"
           AirOk    "BOOL"
         }
-        interfaces : extIf/ComponentOutput [DataType] {
+        ComponentOutput [DataType] {
           Valve      "BOOL"
           Extended   "BOOL"
           Retracted  "BOOL"
         }
-        role extRole/ComponentInstance
+        role ComponentInstance
       }
-      element Lights : SortingStationComponents/StackLight {
-        interfaces : extIf/ComponentInput [DataType] {
+      StackLight Lights {
+        ComponentInput [DataType] {
           Running  "BOOL"
           Fault    "BOOL"
           Warning  "BOOL"
         }
-        interfaces : extIf/ComponentOutput [DataType] {
+        ComponentOutput [DataType] {
           Green  "BOOL"
           Red    "BOOL"
           Amber  "BOOL"
         }
-        role extRole/ComponentInstance
+        role ComponentInstance
       }
       link Operation.Running -> Sorter.Enable "Link 05 Operation.Running -> Sorter.Enable"
       link PusherCyl.Extended -> Sorter.PusherExtended "Link 09 PusherCyl.Extended -> Sorter.PusherExtended"
@@ -243,7 +239,6 @@ instances "APC Instance Hierarchy" {
       link Sorter.ConveyorRun -> Conveyor.Run "Link 11 Sorter.ConveyorRun -> Conveyor.Run"
       link Sorter.PusherExtend -> PusherCyl.Extend "Link 14 Sorter.PusherExtend -> PusherCyl.Extend"
       link Operation.Running -> Lights.Running "Link 19 Operation.Running -> Lights.Running"
-      role extRole/ControlApplication
     }
 
     link E1.LogicalEndPoint_Node -> PN_1.LogicalEndPoint_Subnet "Link to PN_1"
@@ -265,7 +260,6 @@ instances "APC Instance Hierarchy" {
     link Lights.Green -> "IO tags".H1_Green "Link 22 Lights.Green -> Tag:H1_Green"
     link Lights.Red -> "IO tags".H2_Red "Link 23 Lights.Red -> Tag:H2_Red"
     link Lights.Amber -> "IO tags".H3_Amber "Link 24 Lights.Amber -> Tag:H3_Amber"
-    role apcRole/AutomationProject
   }
 }
 
@@ -278,8 +272,8 @@ interfaceclasslib APCBridgeExtInterfaceClassLib {
     DataType {
       doc "IEC 61131-3 elementary type (BOOL, INT, REAL, ...) or the name of a user data type."
     }
-    InitialValue
-    Comment
+    InitialValue: string
+    Comment: string
   }
 
   interfaceclass ComponentInput : extIf/VariablePort {
@@ -308,7 +302,7 @@ roleclasslib APCBridgeExtRoleClassLib {
       doc "Optional algorithm body. Carried as opaque text; the sub-attribute Language names the language."
       Language = "ST"
     }
-    Comment
+    Comment: string
     InternalVars: untyped {
       doc "Internal variables. Each child Attribute is one variable with sub-attributes DataType and optional InitialValue and Comment."
     }
@@ -326,8 +320,8 @@ roleclasslib APCBridgeExtRoleClassLib {
 
   roleclass Transition : amlRole/AutomationMLBaseRole {
     doc "A transition between two steps (IML: StateTransition). Listed order is priority order."
-    From
-    To
+    From: string
+    To: string
     Condition {
       doc "ST boolean expression over the inputs, outputs and internal variables of the sequence."
     }
@@ -364,14 +358,14 @@ unitclasslib SortingStationComponents {
       Lamp := Running;
       """ { Language = "ST" }
 
-    interfaces : extIf/ComponentInput [DataType] {
+    ComponentInput [DataType] {
       Start  "BOOL"
       Stop   "BOOL"
       Fault  "BOOL"
     }
 
-    interface Running : extIf/ComponentOutput { DataType = "BOOL" }
-    interface Lamp : extIf/ComponentOutput { DataType = "BOOL" }
+    ComponentOutput Running { DataType = "BOOL" }
+    ComponentOutput Lamp { DataType = "BOOL" }
     supports extRole/ComponentType
   }
 
@@ -380,9 +374,9 @@ unitclasslib SortingStationComponents {
     Body = """
       MotorOn := Run AND NOT Fault;
       """ { Language = "ST" }
-    interface Run : extIf/ComponentInput { DataType = "BOOL" }
-    interface Fault : extIf/ComponentInput { DataType = "BOOL" }
-    interface MotorOn : extIf/ComponentOutput { DataType = "BOOL" }
+    ComponentInput Run { DataType = "BOOL" }
+    ComponentInput Fault { DataType = "BOOL" }
+    ComponentOutput MotorOn { DataType = "BOOL" }
     supports extRole/ComponentType
   }
 
@@ -394,13 +388,13 @@ unitclasslib SortingStationComponents {
       Amber := Warning AND NOT Fault;
       """ { Language = "ST" }
 
-    interfaces : extIf/ComponentInput [DataType] {
+    ComponentInput [DataType] {
       Running  "BOOL"
       Fault    "BOOL"
       Warning  "BOOL"
     }
 
-    interfaces : extIf/ComponentOutput [DataType] {
+    ComponentOutput [DataType] {
       Green  "BOOL"
       Red    "BOOL"
       Amber  "BOOL"
@@ -417,14 +411,14 @@ unitclasslib SortingStationComponents {
       Retracted := AtBack AND NOT AtFront;
       """ { Language = "ST" }
 
-    interfaces : extIf/ComponentInput [DataType] {
+    ComponentInput [DataType] {
       Extend   "BOOL"
       AtFront  "BOOL"
       AtBack   "BOOL"
       AirOk    "BOOL"
     }
 
-    interfaces : extIf/ComponentOutput [DataType] {
+    ComponentOutput [DataType] {
       Valve      "BOOL"
       Extended   "BOOL"
       Retracted  "BOOL"
@@ -437,7 +431,7 @@ unitclasslib SortingStationComponents {
     Comment = "Transport a part to the sorter and push metal parts into the bin"
     InternalVars: untyped { SortedCount: untyped { DataType = "UDINT" } }
 
-    interfaces : extIf/ComponentInput [DataType] {
+    ComponentInput [DataType] {
       Enable           "BOOL"
       PartPresent      "BOOL"
       PartAtSorter     "BOOL"
@@ -446,81 +440,72 @@ unitclasslib SortingStationComponents {
       PusherRetracted  "BOOL"
     }
 
-    interfaces : extIf/ComponentOutput [DataType] {
+    ComponentOutput [DataType] {
       ConveyorRun   "BOOL"
       PusherExtend  "BOOL"
       Busy          "BOOL"
     }
 
-    element Idle {
+    Step Idle {
       Initial: boolean = true
       Action = """
         ConveyorRun := FALSE;
         PusherExtend := FALSE;
         Busy := FALSE;
         """
-      role extRole/Step
     }
 
-    element Transport {
+    Step Transport {
       Initial: boolean = false
       Action = """
         ConveyorRun := TRUE;
         Busy := TRUE;
         """
-      role extRole/Step
     }
 
-    element Push {
+    Step Push {
       Initial: boolean = false
       Action = """
         ConveyorRun := FALSE;
         PusherExtend := TRUE;
         """
-      role extRole/Step
     }
 
-    element Return {
+    Step Return {
       Initial: boolean = false
       Action = """
         PusherExtend := FALSE;
         """
-      role extRole/Step
     }
 
-    element T1_Idle_Transport {
+    Transition T1_Idle_Transport {
       From = "Idle"
       To = "Transport"
       Condition = "Enable AND PartPresent"
-      role extRole/Transition
     }
 
-    element T2_Transport_Push {
+    Transition T2_Transport_Push {
       From = "Transport"
       To = "Push"
       Condition = "PartAtSorter AND PartIsMetal"
-      role extRole/Transition
     }
 
-    element T3_Transport_Idle {
+    Transition T3_Transport_Idle {
       From = "Transport"
       To = "Idle"
       Condition = "NOT Enable"
-      role extRole/Transition
     }
 
-    element T4_Push_Return {
+    Transition T4_Push_Return {
       From = "Push"
       To = "Return"
       Condition = "PusherExtended"
-      role extRole/Transition
     }
 
-    element T5_Return_Idle {
+    Transition T5_Return_Idle {
       From = "Return"
       To = "Idle"
       Condition = "PusherRetracted"
-      role extRole/Transition
     }
 
     supports extRole/SequenceType

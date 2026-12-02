@@ -1,0 +1,31 @@
+// Feature 2: your own device types.
+// "Motor" and "LightBarrier" are system unit classes from a device library
+// (libs/DeviceLib.amlt). An instance may only set what its class declares.
+caex 2.15 file "02-device-library.aml"
+
+using AutomationMLExtendedRoleClassLib as ext
+
+from ext import roles WorkCell
+from DeviceLib import units Conveyor, GearMotor, LightBarrier, Motor
+
+instances Plant {
+  WorkCell Sorting {
+    Conveyor Infeed {
+      Length: double = 2400 unit "mm"
+      Speed: double = 0.5 unit "m/s"
+
+      GearMotor M1 {
+        RatedPower: double = 0.75 unit "kW"
+        RatedSpeed: int = 1400 unit "1/min"
+        GearRatio: double = 12.5
+        Manufacturer = "ACME Drives"
+      }
+      LightBarrier B1 {
+        Range: double = 800 unit "mm"
+        SwitchingMode = "dark-on"
+      }
+      LightBarrier B2 { Range: double = 800 unit "mm" }
+    }
+    Motor Fan { RatedPower: double = 0.12 unit "kW" }
+  }
+}
