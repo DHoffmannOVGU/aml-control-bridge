@@ -1,0 +1,80 @@
+{
+  "name": "aml-canvas",
+  "displayName": "AML Canvas (prototype)",
+  "description": "Visual editing for AutomationML: signal wiring, hardware channels and sequences as diagrams that write back to the .aml file.",
+  "version": "0.0.1",
+  "publisher": "amlbridge",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "AutomationML",
+    "CAEX",
+    "AR APC",
+    "diagram",
+    "IEC 61131-3"
+  ],
+  "main": "./extension.js",
+  "browser": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "amlCanvas.editor",
+        "displayName": "AML Canvas",
+        "selector": [
+          {
+            "filenamePattern": "*.aml"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "amlCanvas.open",
+        "title": "Open in AML Canvas",
+        "category": "AML",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "amlCanvas.openText",
+        "title": "Open as text",
+        "category": "AML",
+        "icon": "$(code)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "amlCanvas.open",
+          "when": "resourceExtname == .aml && activeCustomEditorId != amlCanvas.editor",
+          "group": "navigation@0"
+        },
+        {
+          "command": "amlCanvas.openText",
+          "when": "activeCustomEditorId == amlCanvas.editor",
+          "group": "navigation@0"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "amlCanvas.open",
+          "when": "resourceExtname == .aml",
+          "group": "navigation@9"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/model.test.js",
+    "preview": "node preview/build.js",
+    "package": "vsce package --no-dependencies"
+  }
+}

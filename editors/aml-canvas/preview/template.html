@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AML Canvas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>/*VIEW_CSS*/</style>
+<style>
+:root { color-scheme: dark; --pv-bg: #15181c; --pv-fg: #d8dde3; --pv-muted: #8c96a1; --pv-border: #2c3138; --pv-panel: #1b1e23; --pv-add: #1f3a2c; --pv-del: #43262a; --pv-hl: #2a3d52; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { color-scheme: light;
+    --acd-bg: #f7f8fa; --acd-panel: #eef0f3; --acd-fg: #1f2328; --acd-muted: #636c76; --acd-border: #d0d7de;
+    --acd-accent: #0969da; --acd-in: #1a7f5a; --acd-out: #bc4c00; --acd-block: #ffffff; --acd-head: #e8ebef;
+    --acd-wire: #8a96a3; --acd-err: #cf222e; --acd-grid: #e3e6ea; --acd-seq: #8250df;
+    --pv-bg: #ffffff; --pv-fg: #1f2328; --pv-muted: #636c76; --pv-border: #d0d7de; --pv-panel: #f6f8fa; --pv-add: #dafbe1; --pv-del: #ffebe9; --pv-hl: #ddf4ff; }
+}
+:root[data-theme="light"] { color-scheme: light;
+    --acd-bg: #f7f8fa; --acd-panel: #eef0f3; --acd-fg: #1f2328; --acd-muted: #636c76; --acd-border: #d0d7de;
+    --acd-accent: #0969da; --acd-in: #1a7f5a; --acd-out: #bc4c00; --acd-block: #ffffff; --acd-head: #e8ebef;
+    --acd-wire: #8a96a3; --acd-err: #cf222e; --acd-grid: #e3e6ea; --acd-seq: #8250df;
+    --pv-bg: #ffffff; --pv-fg: #1f2328; --pv-muted: #636c76; --pv-border: #d0d7de; --pv-panel: #f6f8fa; --pv-add: #dafbe1; --pv-del: #ffebe9; --pv-hl: #ddf4ff; }
+html, body { margin: 0; height: 100%; background: var(--pv-bg); color: var(--pv-fg); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.pv { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+* { box-sizing: border-box; }
+.pv-top { display: flex; align-items: center; gap: 14px; padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--pv-border); flex-wrap: wrap; }
+.pv-top b { font-size: 14px; }
+.pv-top .pv-file { color: var(--pv-muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+.pv-top .sp { flex: 1; }
+.pv-note { color: var(--pv-muted); font-size: 12px; }
+@media (max-width: 1100px) { .pv-note { display: none; } }
+.pv-top button, .pv-top label.btn { font: inherit; font-size: 12px; color: var(--pv-fg); background: var(--pv-panel); border: 1px solid var(--pv-border); border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+.pv-top button:disabled { opacity: .45; cursor: default; }
+.pv-main { display: grid; grid-template-columns: 1fr 380px; min-height: 0; }
+#canvas { min-height: 0; min-width: 0; }
+.pv-src { display: grid; grid-template-rows: auto auto 1fr; border-left: 1px solid var(--pv-border); min-height: 0; background: var(--pv-panel); }
+.pv-src h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--pv-muted); margin: 10px 12px 6px; font-weight: 600; }
+.pv-log { max-height: 150px; overflow: auto; margin: 0 12px; padding: 0; list-style: none; font-size: 12px; }
+.pv-log li { padding: 3px 0; border-bottom: 1px dashed var(--pv-border); }
+.pv-log li.empty { color: var(--pv-muted); border: 0; }
+.pv-log .n { color: var(--pv-muted); font-family: ui-monospace, Menlo, Consolas, monospace; margin-right: 6px; }
+.pv-code { overflow: auto; margin: 0; font: 11.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; tab-size: 2; border-top: 1px solid var(--pv-border); background: var(--pv-bg); }
+.pv-code .ln { display: block; padding: 0 10px 0 0; }
+.pv-code .ln::before { content: attr(data-n); display: inline-block; width: 44px; padding-right: 10px; text-align: right; color: var(--pv-muted); opacity: .7; }
+.pv-code .add { background: var(--pv-add); }
+.pv-code .del { background: var(--pv-del); text-decoration: line-through; opacity: .8; }
+.pv-code .hl { background: var(--pv-hl); }
+.pv-code .gap { color: var(--pv-muted); padding-left: 54px; display: block; }
+@media (max-width: 900px) { .pv-main { grid-template-columns: 1fr; grid-template-rows: 1fr 38vh; } .pv-src { border-left: 0; border-top: 1px solid var(--pv-border); } .ac-inspector { display: none; } }
+</style>
+</head>
+<body>
+<div class="pv">
+  <div class="pv-top">
+    <b>AML Canvas</b><span class="pv-file" id="fname">station.aml</span>
+    <span class="sp"></span>
+    <span class="pv-note">Example: amlbridge sorting station. Edits stay in this page.</span>
+    <button id="undo" disabled title="Undo the last diagram edit">Undo</button>
+    <label class="btn" title="Open your own .aml file (stays in this browser)">Open .aml…<input id="open" type="file" accept=".aml,.xml" hidden></label>
+    <button id="copy" title="Copy the edited AutomationML to the clipboard">Copy .aml</button>
+    <!--DL--><button id="dl">Download .aml</button><!--/DL-->
+  </div>
+  <div class="pv-main">
+    <div id="canvas"></div>
+    <div class="pv-src">
+      <h2>Edits written to the file</h2>
+      <ul class="pv-log" id="log"><li class="empty">Nothing yet. Every diagram edit lands here as a change to the AutomationML text.</li></ul>
+      <pre class="pv-code" id="code"></pre>
+    </div>
+  </div>
+</div>
+<script type="text/plain" id="aml">/*STATION_AML*/</script>
+<script>/*MODEL_JS*/</script>
+<script>/*VIEW_JS*/</script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let text = $('aml').textContent.replace(/^\n/, '');
+  let name = 'station.aml';
+  const history = [];
+  let n = 0;
+  let mem = {};
+  try { mem = JSON.parse(localStorage.getItem('aml-canvas-state') || '{}'); } catch (e) {}
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  function showSource(before, after, focusOffset) {
+    const code = $('code');
+    const A = before ? before.split('\n') : null, B = after.split('\n');
+    if (!A) {
+      const line = focusOffset !== undefined ? AmlModel.lineOf(after, focusOffset) : 1;
+      const from = Math.max(0, line - 4), to = Math.min(B.length, line + 30);
+      code.innerHTML = B.slice(from, to).map((l, i) => `<span class="ln${from + i + 1 === line && focusOffset !== undefined ? ' hl' : ''}" data-n="${from + i + 1}">${esc(l) || ' '}</span>`).join('');
+      return;
+    }
+    // line diff: trim common prefix/suffix, LCS on the middle, show hunks with context
+    let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    let eA = A.length, eB = B.length; while (eA > p && eB > p && A[eA - 1] === B[eB - 1]) { eA--; eB--; }
+    const a = A.slice(p, eA), b = B.slice(p, eB);
+    const ops = [];
+    if (a.length * b.length > 4e6) { a.forEach((l) => ops.push(['-', l])); b.forEach((l) => ops.push(['+', l])); }
+    else {
+      const W = b.length + 1, dp = new Uint32Array((a.length + 1) * W);
+      for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+        dp[i * W + j] = a[i] === b[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+      let i = 0, j = 0;
+      while (i < a.length || j < b.length) {
+        if (i < a.length && j < b.length && a[i] === b[j]) { ops.push(['=', a[i]]); i++; j++; }
+        else if (i < a.length && (j >= b.length || dp[(i + 1) * W + j] >= dp[i * W + j + 1])) { ops.push(['-', a[i]]); i++; }
+        else { ops.push(['+', b[j]]); j++; }
+      }
+    }
+    const all = [];
+    for (let k = 0; k < p; k++) all.push(['=', B[k]]);
+    all.push(...ops);
+    for (let k = eB; k < B.length; k++) all.push(['=', B[k]]);
+    const keep = new Uint8Array(all.length), ctx = 3;
+    all.forEach((o, k) => { if (o[0] !== '=') for (let d = -ctx; d <= ctx; d++) if (all[k + d]) keep[k + d] = 1; });
+    const out = [];
+    let nB = 0, skipped = 0;
+    all.forEach((o, k) => {
+      if (o[0] !== '-') nB++;
+      if (!keep[k]) { skipped++; return; }
+      if (skipped) { out.push(`<span class="gap">⋯ ${skipped} unchanged lines</span>`); skipped = 0; }
+      const cls = o[0] === '+' ? ' add' : o[0] === '-' ? ' del' : '';
+      out.push(`<span class="ln${cls}" data-n="${o[0] === '-' ? '−' : nB}">${esc(o[1]) || ' '}</span>`);
+    });
+    if (skipped) out.push(`<span class="gap">⋯ ${skipped} unchanged lines</span>`);
+    code.innerHTML = out.join('');
+  }
+
+  const canvas = AmlCanvas.mount($('canvas'), {
+    getState: () => mem[name],
+    setState: (s) => { mem[name] = s; try { localStorage.setItem('aml-canvas-state', JSON.stringify(mem)); } catch (e) {} },
+    edit(edits, summary) {
+      const before = text;
+      text = AmlModel.applyEdits(text, edits);
+      history.push(before);
+      $('undo').disabled = false;
+      const line = AmlModel.lineOf(text, Math.min(...edits.map((e) => e.start)));
+      const log = $('log');
+      if (log.querySelector('.empty')) log.innerHTML = '';
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="n">#${++n} · line ${line}</span>`;
+      li.append(summary);
+      log.prepend(li);
+      showSource(before, text);
+      canvas.setText(text, summary);
+    },
+    reveal(offset) { showSource(null, text, offset); },
+  });
+  canvas.setText(text);
+  showSource(null, text, text.indexOf('<InstanceHierarchy'));
+
+  $('undo').onclick = () => {
+    const prev = history.pop();
+    if (prev === undefined) return;
+    const cur = text;
+    text = prev;
+    $('undo').disabled = !history.length;
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="n">undo</span>`;
+    li.append('Reverted the last edit');
+    $('log').prepend(li);
+    showSource(cur, text);
+    canvas.setText(text, 'Undone');
+  };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+    catch (e) { $('copy').textContent = 'Copy failed'; }
+    setTimeout(() => ($('copy').textContent = 'Copy .aml'), 1500);
+  };
+  if ($('dl')) $('dl').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/xml' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('open').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    text = await f.text();
+    name = f.name;
+    $('fname').textContent = name;
+    history.length = 0;
+    $('undo').disabled = true;
+    $('log').innerHTML = '<li class="empty">Opened ' + esc(name) + '.</li>';
+    showSource(null, text, Math.max(0, text.indexOf('<InstanceHierarchy')));
+    canvas.setText(text, 'Opened ' + name);
+  };
+  window.__canvas = canvas;
+})();
+</script>
+</body>
+</html>

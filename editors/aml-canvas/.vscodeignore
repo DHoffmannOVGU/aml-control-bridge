@@ -1,0 +1,4 @@
+test/**
+preview/**
+.vscode/**
+*.vsix
