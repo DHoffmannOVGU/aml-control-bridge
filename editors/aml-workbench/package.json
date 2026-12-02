@@ -1,8 +1,8 @@
 {
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
-  "description": "Edit AutomationML / AR APC baselines as XML, as AMLT text or as diagrams, see amlbridge diagnostics inline, and generate 4diac and IEC 61131-3 projects.",
-  "version": "0.0.4",
+  "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams, with inline checks. Domain packs such as AML Control add generators.",
+  "version": "0.0.5",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -18,10 +18,8 @@
   "keywords": [
     "AutomationML",
     "CAEX",
-    "IEC 61499",
-    "IEC 61131-3",
-    "4diac",
-    "Structured Text"
+    "AMLT",
+    "engineering"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -62,18 +60,6 @@
           "light": "./media/file-aml.svg",
           "dark": "./media/file-aml.svg"
         }
-      },
-      {
-        "id": "iec-st",
-        "aliases": [
-          "Structured Text",
-          "IEC 61131-3 ST"
-        ],
-        "extensions": [
-          ".st",
-          ".iecst"
-        ],
-        "configuration": "./st-language-configuration.json"
       }
     ],
     "grammars": [
@@ -89,11 +75,6 @@
         "embeddedLanguages": {
           "meta.embedded.block.iec-st": "iec-st"
         }
-      },
-      {
-        "language": "iec-st",
-        "scopeName": "source.iec-st",
-        "path": "./syntaxes/iec-st.tmLanguage.json"
       }
     ],
     "snippets": [
@@ -116,37 +97,9 @@
     "commands": [
       {
         "command": "amlbridge.validate",
-        "title": "Validate baseline",
+        "title": "Validate",
         "category": "AML",
         "icon": "$(check-all)"
-      },
-      {
-        "command": "amlbridge.plan",
-        "title": "Show build plan",
-        "category": "AML",
-        "icon": "$(json)"
-      },
-      {
-        "command": "amlbridge.generate4diac",
-        "title": "Generate 4diac project",
-        "category": "AML",
-        "icon": "$(circuit-board)"
-      },
-      {
-        "command": "amlbridge.generatePlcopen",
-        "title": "Generate IEC 61131-3 project (PLCopen XML for truST)",
-        "category": "AML"
-      },
-      {
-        "command": "amlbridge.forteTest",
-        "title": "Run headless FORTE test",
-        "category": "AML",
-        "icon": "$(beaker)"
-      },
-      {
-        "command": "amlbridge.newBaseline",
-        "title": "New AR APC baseline",
-        "category": "AML"
       },
       {
         "command": "amlbridge.toText",
@@ -181,11 +134,6 @@
           "group": "navigation@1"
         },
         {
-          "command": "amlbridge.generate4diac",
-          "when": "editorLangId == aml || editorLangId == amlt",
-          "group": "navigation@2"
-        },
-        {
           "command": "amlbridge.toText",
           "when": "editorLangId == aml",
           "group": "navigation@3"
@@ -211,16 +159,6 @@
           "command": "amlbridge.validate",
           "when": "resourceExtname =~ /^\\.amlt?$/",
           "group": "aml@1"
-        },
-        {
-          "command": "amlbridge.plan",
-          "when": "resourceExtname =~ /^\\.amlt?$/",
-          "group": "aml@2"
-        },
-        {
-          "command": "amlbridge.generate4diac",
-          "when": "resourceExtname =~ /^\\.amlt?$/",
-          "group": "aml@3"
         },
         {
           "command": "amlbridge.toText",
@@ -250,7 +188,7 @@
         "amlbridge.validateOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Run amlbridge validate when an .aml or .amlt file is opened or saved."
+          "description": "Run the checks of the installed domain packs when an .aml or .amlt file is opened or saved."
         },
         "amlbridge.amlt.syncXmlOnSave": {
           "type": "boolean",
@@ -261,56 +199,9 @@
           "type": "boolean",
           "default": true,
           "description": "Show info-level diagnostics (such as unused signals) in the Problems panel."
-        },
-        "amlbridge.defaultProfile": {
-          "type": "string",
-          "default": "forte-sim",
-          "enum": [
-            "forte-sim",
-            "raspberrypi-gpiochip"
-          ],
-          "description": "Target profile for Generate 4diac project."
-        },
-        "amlbridge.forteSource": {
-          "type": "string",
-          "default": "",
-          "description": "Path to a 4diac FORTE 3.3 source checkout, used by Run headless FORTE test."
         }
       }
     },
-    "walkthroughs": [
-      {
-        "id": "aml-getting-started",
-        "title": "Get started with AML Workbench",
-        "description": "From an AutomationML baseline to a running control project.",
-        "steps": [
-          {
-            "id": "open",
-            "title": "Open a baseline",
-            "description": "Open an AR APC 1.4.0 .aml file. The Outline shows its instance hierarchy and classes.\n[Open file](command:workbench.action.files.openFile)",
-            "media": {
-              "markdown": "walkthrough/open.md"
-            }
-          },
-          {
-            "id": "validate",
-            "title": "Validate",
-            "description": "Diagnostics from amlbridge appear on the element they refer to.\n[Validate baseline](command:amlbridge.validate)",
-            "media": {
-              "markdown": "walkthrough/validate.md"
-            }
-          },
-          {
-            "id": "generate",
-            "title": "Generate and run",
-            "description": "Generate a 4diac project and run it on FORTE.\n[Generate 4diac project](command:amlbridge.generate4diac)",
-            "media": {
-              "markdown": "walkthrough/generate.md"
-            }
-          }
-        ]
-      }
-    ],
     "customEditors": [
       {
         "viewType": "amlCanvas.editor",

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import __version__
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from ..gen4diac import NameScope, _topo_order, ident
 
 NS = "http://www.plcopen.org/xml/tc6_0201"

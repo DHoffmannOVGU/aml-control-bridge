@@ -18,7 +18,7 @@ import time
 
 import pytest
 
-from amlbridge.gentrust import generate
+from amlbridge_control.gentrust import generate
 from conftest import ROOT, target
 
 pytestmark = pytest.mark.trust

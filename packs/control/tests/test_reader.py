@@ -2,7 +2,7 @@
 
 import re
 
-from amlbridge.reader import read
+from amlbridge_control.reader import read
 
 
 def codes(plan, severity=None):

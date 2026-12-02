@@ -1,89 +1,34 @@
-"""amlbridge command line.
+"""amlbridge command line: the domain-neutral core plus the commands of installed packs.
 
-    amlbridge validate STATION.aml
-    amlbridge plan STATION.aml [-o plan.json]
-    amlbridge generate --target 4diac [--profile forte-sim | --profile-file my.json] INPUT -o OUT [--forte-cpp]
-    amlbridge generate --target plcopen INPUT -o OUT.xml
-    amlbridge generate --target trust [--profile trust-sim] INPUT -o OUT
-    amlbridge text STATION.aml [-o STATION.amlt]     CAEX XML -> AMLT text notation
-    amlbridge xml STATION.amlt [-o STATION.aml]      AMLT text notation -> CAEX XML
-    amlbridge roundtrip FILE.aml                      check that XML -> text -> XML loses nothing
-    amlbridge check FILE.amlt [--lib DIR_OR_FILE]     strict type check ("typed AML")
-    amlbridge libs [NAME]                             installed libraries / classes of one library
+Core:
+    amlbridge text FILE.aml [-o FILE.amlt]          CAEX XML -> AMLT text notation
+    amlbridge xml FILE.amlt [-o FILE.aml]           AMLT text notation -> CAEX XML
+    amlbridge roundtrip FILE.aml                     check that XML -> text -> XML loses nothing
+    amlbridge check FILE.amlt [--lib DIR_OR_FILE]    strict type check ("typed AML")
+    amlbridge libs [NAME]                            installed libraries / classes of one library
+    amlbridge packs                                  installed domain packs
+
+Packs add their own commands; the control pack (amlbridge-control) adds
+``validate``, ``plan`` and ``generate``. See ``amlbridge.packs``.
 
 Every command that reads an .aml file also reads .amlt.
-
-INPUT for ``generate`` is an .aml file or a build plan .json.
 Exit codes: 0 ok, 1 errors in the input, 2 usage error.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-from importlib import resources
 from pathlib import Path
 
 from . import __version__
-from . import plan as planmod
-from .diagnostics import Diagnostic
-
-
-def _print_diags(diags, min_sev: str = "info", stream=sys.stderr) -> None:
-    order = {"error": 0, "warning": 1, "info": 2}
-    for d in diags:
-        if isinstance(d, dict):
-            d = Diagnostic(d["severity"], d["code"], d["message"], d.get("sourceId"))
-        if order[d.severity] <= order[min_sev]:
-            print(str(d), file=stream)
-
-
-def _load_plan(path: Path) -> dict:
-    if path.suffix.lower() == ".json":
-        p = planmod.load(path)
-        problems = planmod.validate(p)
-        if problems:
-            raise SystemExit("build plan does not match the schema:\n  " + "\n  ".join(problems))
-        return p
-    from .reader import read
-
-    p, _ = read(path)
-    return p
-
-
-def profile(name: str | None, file: str | None) -> dict:
-    if file:
-        return json.loads(Path(file).read_text(encoding="utf-8"))
-    name = name or "forte-sim"
-    res = resources.files("amlbridge").joinpath("targets", f"{name}.json")
-    if not res.is_file():
-        avail = sorted(p.name[:-5] for p in resources.files("amlbridge").joinpath("targets").iterdir() if p.name.endswith(".json"))
-        raise SystemExit(f"unknown profile '{name}'; available: {', '.join(avail)}")
-    return json.loads(res.read_text(encoding="utf-8"))
+from . import packs as packsmod
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="amlbridge", description="AutomationML baseline to PLC engineering projects.")
+    ap = argparse.ArgumentParser(prog="amlbridge", description="AutomationML as code: text notation, typed checking and domain packs.")
     ap.add_argument("--version", action="version", version=f"amlbridge {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
-
-    v = sub.add_parser("validate", help="read and validate an AML file")
-    v.add_argument("aml", type=Path)
-    v.add_argument("-q", "--quiet", action="store_true", help="show errors and warnings only")
-
-    p = sub.add_parser("plan", help="write the target-neutral build plan (JSON)")
-    p.add_argument("aml", type=Path)
-    p.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
-
-    g = sub.add_parser("generate", help="generate a target project")
-    g.add_argument("input", type=Path, help=".aml file or build plan .json")
-    g.add_argument("--target", required=True, choices=["4diac", "plcopen", "trust", "codesys4"])
-    g.add_argument("--profile", help="bundled target profile (4diac: forte-sim, raspberrypi-gpiochip; trust: trust-sim)")
-    g.add_argument("--profile-file", help="target profile JSON file")
-    g.add_argument("-o", "--output", type=Path, required=True)
-    g.add_argument("--forte-cpp", action="store_true",
-                   help="also write FORTE C++ for the generated FB types (test harness, see docs)")
 
     t = sub.add_parser("text", help="convert CAEX XML (.aml) to the AMLT text notation")
     t.add_argument("input", type=Path)
@@ -101,86 +46,28 @@ def main(argv: list[str] | None = None) -> int:
     lb.add_argument("name", nargs="?")
     for cmd in (t, x, r, c, lb):
         cmd.add_argument("--lib", action="append", default=[], type=Path,
-                         help="extra library file or folder (.aml/.amlt). The standard libraries are built in; "
-                              "a 'libs' folder next to the input is used automatically")
+                         help="extra library file or folder (.aml/.amlt). The standard libraries and the libraries "
+                              "of installed packs are built in; a 'libs' folder next to the input is used automatically")
+        cmd.set_defaults(func=_text_cmd)
+    pk = sub.add_parser("packs", help="list the installed domain packs")
+    pk.set_defaults(func=_packs_cmd)
+
+    # Packs add their commands next to the core ones; argparse refuses a duplicate name.
+    for pack in packsmod.installed():
+        if pack.add_commands is not None:
+            pack.add_commands(sub)
 
     a = ap.parse_args(argv)
+    return a.func(a)
 
-    if a.cmd in ("text", "xml", "roundtrip", "check", "libs"):
-        return _text_cmd(a)
 
-    if a.cmd == "validate":
-        from .reader import read
-
-        plan, diags = read(a.aml)
-        _print_diags(plan["diagnostics"], "warning" if a.quiet else "info", sys.stdout)
-        n_err = sum(1 for d in plan["diagnostics"] if d["severity"] == "error")
-        n_warn = sum(1 for d in plan["diagnostics"] if d["severity"] == "warning")
-        print(f"{a.aml}: {n_err} error(s), {n_warn} warning(s); {len(plan['signals'])} signals, "
-              f"{len(plan['componentTypes'])} component types, "
-              f"{sum(len(x['components']) for x in plan['applications'])} components")
-        return 1 if n_err else 0
-
-    if a.cmd == "plan":
-        from .reader import read
-
-        plan, _ = read(a.aml)
-        problems = planmod.validate(plan)
-        if problems:
-            print("internal error: plan does not match its schema:\n  " + "\n  ".join(problems), file=sys.stderr)
-            return 1
-        text = planmod.dumps(plan)
-        if a.output:
-            a.output.write_text(text, encoding="utf-8", newline="\n")
-        else:
-            sys.stdout.write(text)
-        _print_diags(plan["diagnostics"], "warning")
-        return 1 if any(d["severity"] == "error" for d in plan["diagnostics"]) else 0
-
-    if a.cmd == "generate":
-        if a.target == "codesys4":
-            print("The CODESYS 4 generator is Phase 2 (milestone M5) and not implemented yet.", file=sys.stderr)
-            return 2
-        plan = _load_plan(a.input)
-        if a.target in ("plcopen", "trust"):
-            _print_diags(plan["diagnostics"], "warning")
-            prof = profile(a.profile or "trust-sim", a.profile_file)
-            if a.target == "plcopen":
-                from .genplcopen import generate as gen_xml
-
-                res = gen_xml(plan, prof, a.output)
-                _print_diags(res.diagnostics)
-                if res.diagnostics.has_errors:
-                    return 1
-                print(f"PLCopen XML written to {res.path}")
-                return 0
-            from .gentrust import generate as gen_trust
-
-            res = gen_trust(plan, prof, a.output)
-            _print_diags(res.diagnostics)
-            if res.diagnostics.has_errors:
-                return 1
-            print(f"truST project written to {res.out_dir}; next: trust-runtime plcopen import "
-                  f"--input {res.plcopen} --project {res.out_dir}")
-            return 0
-        from .gen4diac import generate
-
-        _print_diags(plan["diagnostics"], "warning")
-        result = generate(plan, profile(a.profile, a.profile_file), a.output)
-        _print_diags(result.diagnostics)
-        if result.diagnostics.has_errors:
-            return 1
-        if a.forte_cpp:
-            from .genforte import UnsupportedST, export
-
-            try:
-                export(result.types, result.out_dir / "forte-cpp")
-            except UnsupportedST as e:
-                print(f"error: cannot export FORTE C++: {e}. Export these types with the 4diac IDE instead.", file=sys.stderr)
-                return 1
-        print(f"4diac project written to {result.out_dir}")
-        return 0
-    return 2
+def _packs_cmd(a) -> int:
+    packs = packsmod.installed()
+    if not packs:
+        print("no packs installed (the core alone: text, xml, roundtrip, check, libs)")
+    for p in packs:
+        print(f"{p.name} {p.version}  {p.title}")
+    return 0
 
 
 def _text_cmd(a) -> int:

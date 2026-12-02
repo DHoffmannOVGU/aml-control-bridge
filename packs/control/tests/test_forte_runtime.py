@@ -20,10 +20,10 @@ from pathlib import Path
 
 import pytest
 
-from amlbridge.forte import ForteClient
-from amlbridge.gen4diac import generate
-from amlbridge.genforte import export
-from conftest import ROOT, target
+from amlbridge_control.forte import ForteClient
+from amlbridge_control.gen4diac import generate
+from amlbridge_control.genforte import export
+from conftest import PACK, ROOT, target
 
 pytestmark = pytest.mark.forte
 FORTE_SRC = os.environ.get("AMLBRIDGE_FORTE_SRC")
@@ -46,7 +46,7 @@ def forte_binary(example_plan, tmp_path_factory):
     assert not result.diagnostics.has_errors
     export(result.types, work / "forte-cpp")
     build = Path(os.environ.get("AMLBRIDGE_FORTE_BUILD") or work / "build")
-    subprocess.run(["cmake", "-S", str(ROOT / "tools" / "forte-harness"), "-B", str(build), "-G", "Ninja",
+    subprocess.run(["cmake", "-S", str(PACK / "tools" / "forte-harness"), "-B", str(build), "-G", "Ninja",
                     "-DCMAKE_BUILD_TYPE=Release", f"-DFORTE_SOURCE_DIR={FORTE_SRC}",
                     f"-DAMLBRIDGE_GENERATED_DIR={work / 'forte-cpp'}"], check=True, capture_output=True)
     proc = subprocess.run(["cmake", "--build", str(build)], capture_output=True, text=True)

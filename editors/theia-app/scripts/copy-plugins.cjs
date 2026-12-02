@@ -1,31 +1,40 @@
-// Copies the AML Workbench extension from ../aml-workbench into plugins/aml-workbench,
-// the unpacked layout Theia loads with --plugins=local-dir:plugins. Cross-platform (no unzip).
-// To use a packaged build instead, pass a .vsix path: node scripts/copy-plugins.cjs my.vsix
+// Copies the bundled extensions into plugins/<name>, the unpacked layout Theia loads with
+// --plugins=local-dir:plugins. Cross-platform (no unzip). Bundled: the AML Workbench core
+// (../aml-workbench) and the domain packs that ship with the app (../aml-control).
+// To use packaged builds instead, pass .vsix paths: node scripts/copy-plugins.cjs a.vsix b.vsix
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
-const dest = path.join(root, 'plugins', 'aml-workbench');
+const BUNDLED = ['aml-workbench', 'aml-control'];
 const skip = new Set(['test', 'node_modules', '.vscode', '.vscodeignore']);
 
-fs.rmSync(dest, { recursive: true, force: true });
-fs.mkdirSync(dest, { recursive: true });
+function copyFolder(name) {
+  const src = path.join(root, '..', name);
+  const dest = path.join(root, 'plugins', name);
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src)) {
+    if (skip.has(entry) || entry.endsWith('.vsix')) continue;
+    fs.cpSync(path.join(src, entry), path.join(dest, entry), { recursive: true });
+  }
+  return dest;
+}
 
-const vsix = process.argv[2];
-if (vsix) {
+function copyVsix(vsix) {
+  const name = path.basename(vsix, '.vsix').replace(/-\d+\.\d+\.\d+.*$/, '');
+  const dest = path.join(root, 'plugins', name);
   const tmp = path.join(root, 'plugins', '.vsix-tmp');
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.mkdirSync(tmp, { recursive: true });
+  for (const d of [dest, tmp]) { fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); }
   execFileSync('unzip', ['-q', path.resolve(vsix), 'extension/*', '-d', tmp], { stdio: 'inherit' });
   fs.cpSync(path.join(tmp, 'extension'), dest, { recursive: true });
   fs.rmSync(tmp, { recursive: true, force: true });
-} else {
-  const src = path.join(root, '..', 'aml-workbench');
-  for (const name of fs.readdirSync(src)) {
-    if (skip.has(name) || name.endsWith('.vsix')) continue;
-    fs.cpSync(path.join(src, name), path.join(dest, name), { recursive: true });
-  }
+  return dest;
 }
-console.log(`AML Workbench extension copied to ${path.relative(root, dest)}`);
+
+const vsixes = process.argv.slice(2);
+for (const dest of vsixes.length ? vsixes.map(copyVsix) : BUNDLED.map(copyFolder)) {
+  console.log(`extension copied to ${path.relative(root, dest)}`);
+}

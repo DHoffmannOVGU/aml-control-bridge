@@ -1,6 +1,6 @@
 import pytest
 
-from amlbridge import st
+from amlbridge_control import st
 
 
 def test_statements_and_vars():

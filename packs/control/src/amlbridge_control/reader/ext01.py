@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import st
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from . import apc14
 from .caex import Index, Node, attr_value, find_attr, roles_of, sub_attrs, suc_roles
 

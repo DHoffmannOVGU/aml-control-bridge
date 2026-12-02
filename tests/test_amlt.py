@@ -9,7 +9,7 @@ from amlbridge.amlt import AmltError, differences, parse_xml, to_text, to_xml
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = [
     ROOT / "examples" / "sorting-station" / "station.aml",
-    ROOT / "src" / "amlbridge" / "baseline" / "APCBridgeExt_0.1.0.aml",
+    ROOT / "packs" / "control" / "src" / "amlbridge_control" / "baseline" / "APCBridgeExt_0.1.0.aml",
     ROOT / "tests" / "data" / "caex3-edge-cases.aml",
 ]
 

@@ -2,10 +2,12 @@
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
+# The domain-neutral core. Domain packs live under packs/ and are separate distributions;
+# the first one is packs/control (amlbridge-control).
 [project]
 name = "amlbridge"
 version = "0.1.0"
-description = "AML Control Bridge: AutomationML (AR APC 1.4.0) baseline to Eclipse 4diac and, later, CODESYS 4 projects."
+description = "AutomationML as code: AMLT text notation, typed checking, standard libraries and a plug-in point for domain packs."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -17,11 +19,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Software Development :: Code Generators",
 ]
-dependencies = [
-  # The SDK is not on PyPI yet; pinned to the commit amlbridge was tested with.
-  "automationml @ git+https://github.com/AutomationML/automationml-python@6dffa0e050c4017514b1fb633c1fe84495fce5b7",
-  "jsonschema>=4.18",
-]
+dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "xmlschema>=3.4"]
@@ -29,14 +27,13 @@ dev = ["pytest>=8", "xmlschema>=3.4"]
 [project.scripts]
 amlbridge = "amlbridge.cli:main"
 
-[tool.hatch.metadata]
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/amlbridge"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# Core tests and the tests of the packs in this repository; pack tests need the pack installed:
+#   pip install -e ".[dev]" -e packs/control
+testpaths = ["tests", "packs/control/tests"]
 markers = [
   "forte: builds and runs 4diac FORTE (needs AMLBRIDGE_FORTE_SRC)",
   "trust: imports, builds and runs the project on truST (needs trust-runtime)",

@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 
 from .. import PLAN_VERSION, __version__
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from . import apc14, ext01
 from .caex import build_index, load
 

@@ -5,9 +5,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', '.github/workflows/desktop.yml']
+    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', 'editors/aml-control/**', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', '.github/workflows/desktop.yml']
+    paths: ['editors/theia-app/**', 'editors/aml-workbench/**', 'editors/aml-control/**', '.github/workflows/desktop.yml']
 defaults:
   run:
     working-directory: editors/theia-app

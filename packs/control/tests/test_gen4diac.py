@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from amlbridge.gen4diac import SOURCE_ATTR, generate, ident
+from amlbridge_control.gen4diac import SOURCE_ATTR, generate, ident
 from conftest import target
 
 STD_TYPES = {
@@ -160,7 +160,7 @@ def test_source_ids_everywhere(example_plan, tmp_path):
 
 
 def test_deterministic_byte_identical(example_path, tmp_path):
-    from amlbridge.reader import read
+    from amlbridge_control.reader import read
 
     p1, _ = read(example_path)
     p2, _ = read(example_path)

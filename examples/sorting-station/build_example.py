@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-EXT_LIB = HERE.parents[1] / "src" / "amlbridge" / "baseline" / "APCBridgeExt_0.1.0.aml"
+EXT_LIB = HERE.parents[1] / "packs" / "control" / "src" / "amlbridge_control" / "baseline" / "APCBridgeExt_0.1.0.aml"
 NS = uuid.UUID("6f1e0c52-6d7e-4b7a-9a43-6b1c2d0e9a10")
 
 APC_ROLE = "AutomationProjectConfigurationRoleClassLib"

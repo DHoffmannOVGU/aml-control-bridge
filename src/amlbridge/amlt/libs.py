@@ -14,11 +14,13 @@ from .xmlmodel import Document, parse as parse_xml
 
 
 def _load(path, libraries) -> Document:
+    """Load a library from a path or an importlib.resources traversable (pack libraries)."""
     from .notation import parse_text
 
-    if str(path).lower().endswith(".amlt"):
-        return parse_text(Path(path).read_text(encoding="utf-8-sig"), libraries)
-    return parse_xml(Path(path).read_bytes())
+    f = path if hasattr(path, "read_bytes") else Path(path)
+    if f.name.lower().endswith(".amlt"):
+        return parse_text(f.read_bytes().decode("utf-8-sig"), libraries)
+    return parse_xml(f.read_bytes())
 
 
 @lru_cache(maxsize=1)
@@ -35,8 +37,37 @@ def stdlib() -> Libraries:
     return libs
 
 
+@lru_cache(maxsize=1)
+def pack_libraries() -> Libraries:
+    """Standard libraries plus the libraries of the installed domain packs."""
+    from ..packs import installed as installed_packs
+
+    libs = stdlib().copy()
+    for pack in installed_packs():
+        files = sorted(pack.libraries(), key=lambda f: f.name)
+        _add_all([(f, f"pack {pack.name}") for f in files], libs)
+    return libs
+
+
+def _add_all(items, libs: Libraries) -> None:
+    # Libraries may import from each other, so load until nothing new resolves.
+    pending, last_error = list(items), None
+    while pending:
+        rest = []
+        for f, origin in pending:
+            try:
+                libs.add(_load(f, libs), origin=origin)
+            except ValueError as e:
+                rest.append((f, origin))
+                last_error = (f, e)
+        if len(rest) == len(pending):
+            f, e = last_error
+            raise ValueError(f"library {f}: {e}")
+        pending = rest
+
+
 def installed(model: Path | None = None, extra: list[Path] = ()) -> Libraries:
-    """Standard libraries plus project libraries for a model file."""
+    """Standard libraries, pack libraries and project libraries for a model file."""
     sources = list(extra)
     if model is not None and (Path(model).parent / "libs").is_dir():
         sources.append(Path(model).parent / "libs")
@@ -44,19 +75,6 @@ def installed(model: Path | None = None, extra: list[Path] = ()) -> Libraries:
     for s in sources:
         s = Path(s)
         files += sorted(p for p in s.iterdir() if p.suffix.lower() in (".aml", ".amlt")) if s.is_dir() else [s]
-    libs = stdlib().copy()
-    # Project libraries may import from each other, so load until nothing new resolves.
-    pending, last_error = files, None
-    while pending:
-        rest = []
-        for f in pending:
-            try:
-                libs.add(_load(f, libs), origin=str(f))
-            except ValueError as e:
-                rest.append(f)
-                last_error = (f, e)
-        if len(rest) == len(pending):
-            f, e = last_error
-            raise ValueError(f"library {f}: {e}")
-        pending = rest
+    libs = pack_libraries().copy()
+    _add_all([(f, str(f)) for f in files], libs)
     return libs

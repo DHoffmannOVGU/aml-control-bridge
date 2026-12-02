@@ -1,20 +1,22 @@
 # AML Workbench (prototype)
 
-An MIT-licensed editor extension for the AML Control Bridge toolchain. It uses only the public VS Code extension API, so the same `.vsix` installs in VS Code, VSCodium, any Code-OSS build and Eclipse Theia.
+An MIT-licensed editor extension for AutomationML as code: the domain-neutral core of the toolchain. Domain packs such as AML Control (`editors/aml-control`) are separate extensions that plug into it. It uses only the public VS Code extension API, so the same `.vsix` installs in VS Code, VSCodium, any Code-OSS build and Eclipse Theia.
 
 ## What it does
 
-- **AutomationML language** for `.aml`: XML highlighting with CAEX structure, link and reference attributes emphasised, folding, and snippets (`ie`, `attr`, `ei`, `link`, `role`, `signal`) that insert fresh UUIDs.
+- **AutomationML language** for `.aml`: XML highlighting with CAEX structure, link and reference attributes emphasised, folding, and snippets (`ie`, `attr`, `ei`, `link`, `role`) that insert fresh UUIDs.
 - **Outline** of the CAEX file: instance hierarchy, internal elements, system unit, role and interface classes, attributes, interfaces and links.
-- **Inline diagnostics** from `amlbridge validate` on open and save. Each finding is placed on the element whose `ID` it names and shows in Problems. The status bar shows the result.
+- **Inline diagnostics** on open and save from the checks of the installed packs (for example AML Control's `amlbridge validate`). Each finding is placed on the element whose `ID` it names and shows in Problems. The status bar shows the result.
 - **Hover** on `RefPartnerSideA/B` shows the element and interface the link points to.
-- **Commands** (`AML:` in the command palette, editor title bar, Explorer context menu): Validate baseline, Show build plan, Generate 4diac project (profile picker), Run headless FORTE test (task), New AR APC baseline. "Generate IEC 61131-3 project" is a placeholder until the PLCopen XML / truST generator exists.
-- **Structured Text** (`.st`) highlighting, folding and indentation.
-- **AML Workbench Dark** colour theme and a getting-started walkthrough.
+- **Commands** (`AML:`): Validate, Open as text (AMLT), Write CAEX XML from text, Open in AML Canvas.
+- **AML Workbench Dark** colour theme.
+- **Pack API** for domain packs: `registerValidator`, `run` and helpers, see `docs/packs.md` in the repository.
+
+Control features (build plan, 4diac and IEC 61131-3 generators, FORTE test, New AR APC baseline, Structured Text, the getting-started walkthrough) moved to the AML Control extension in 0.0.5.
 
 ## Setup
 
-1. Install amlbridge (`pip install -e .` from the amlbridge bundle) and set `amlbridge.path` if it is not on `PATH`.
+1. Install amlbridge (`pip install -e .` from the repository root, plus `pip install -e packs/control` for the control pack) and set `amlbridge.path` if it is not on `PATH`.
 2. Install the extension: `code --install-extension aml-workbench-0.0.1.vsix` (or `codium`, or Theia's "Install from VSIX").
 3. Open `examples/sorting-station/station.aml`.
 

@@ -1,8 +1,7 @@
 {
-  "InternalElement": { "prefix": "ie", "body": ["<InternalElement Name=\"${1:Name}\" ID=\"${UUID}\"${2: RefBaseSystemUnitPath=\"$3\"}>", "\t$0", "</InternalElement>"], "description": "CAEX InternalElement with a fresh ID" },
-  "Attribute": { "prefix": "attr", "body": ["<Attribute Name=\"${1:Name}\" AttributeDataType=\"${2|xs:string,xs:boolean,xs:int,xs:double,xs:dateTime|}\">", "\t<Value>$3</Value>", "</Attribute>"], "description": "CAEX Attribute" },
-  "ExternalInterface": { "prefix": "ei", "body": ["<ExternalInterface Name=\"${1:Name}\" RefBaseClassPath=\"${2:AutomationMLInterfaceClassLib/AutomationMLBaseInterface}\" ID=\"${UUID}\" />"], "description": "CAEX ExternalInterface" },
-  "InternalLink": { "prefix": "link", "body": ["<InternalLink Name=\"${1:Link}\" RefPartnerSideA=\"${2:id}:${3:Interface}\" RefPartnerSideB=\"${4:id}:${5:Interface}\" />"], "description": "CAEX InternalLink" },
-  "RoleRequirements": { "prefix": "role", "body": ["<RoleRequirements RefBaseRoleClassPath=\"${1:AutomationProjectConfigurationRoleClassLib/}$2\" />"], "description": "CAEX RoleRequirements" },
-  "Signal (AR APC)": { "prefix": "signal", "body": ["<InternalElement Name=\"${1:S1_Start}\" ID=\"${UUID}\">", "\t<Attribute Name=\"Direction\" AttributeDataType=\"xs:string\"><Value>${2|Input,Output|}</Value></Attribute>", "\t<Attribute Name=\"DataType\" AttributeDataType=\"xs:string\"><Value>${3:BOOL}</Value></Attribute>", "\t<RoleRequirements RefBaseRoleClassPath=\"AutomationProjectConfigurationRoleClassLib/Signal\" />", "</InternalElement>"], "description": "AR APC signal skeleton (check against the profile)" }
+  "InternalElement": {"prefix": "ie", "body": ["<InternalElement Name=\"${1:Name}\" ID=\"${UUID}\"${2: RefBaseSystemUnitPath=\"$3\"}>", "\t$0", "</InternalElement>"], "description": "CAEX InternalElement with a fresh ID"},
+  "Attribute": {"prefix": "attr", "body": ["<Attribute Name=\"${1:Name}\" AttributeDataType=\"${2|xs:string,xs:boolean,xs:int,xs:double,xs:dateTime|}\">", "\t<Value>$3</Value>", "</Attribute>"], "description": "CAEX Attribute"},
+  "ExternalInterface": {"prefix": "ei", "body": ["<ExternalInterface Name=\"${1:Name}\" RefBaseClassPath=\"${2:AutomationMLInterfaceClassLib/AutomationMLBaseInterface}\" ID=\"${UUID}\" />"], "description": "CAEX ExternalInterface"},
+  "InternalLink": {"prefix": "link", "body": ["<InternalLink Name=\"${1:Link}\" RefPartnerSideA=\"${2:id}:${3:Interface}\" RefPartnerSideB=\"${4:id}:${5:Interface}\" />"], "description": "CAEX InternalLink"},
+  "RoleRequirements": {"prefix": "role", "body": ["<RoleRequirements RefBaseRoleClassPath=\"${1:AutomationProjectConfigurationRoleClassLib/}$2\" />"], "description": "CAEX RoleRequirements"}
 }

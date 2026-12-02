@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from .caex import Index, Node, attr_value, roles_of
 
 PROFILE = "AR APC 1.4.0"

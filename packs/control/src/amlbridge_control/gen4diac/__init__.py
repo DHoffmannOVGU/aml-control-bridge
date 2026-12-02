@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from .. import __version__
 
 SOURCE_ATTR = "amlbridge::AmlSourceId"

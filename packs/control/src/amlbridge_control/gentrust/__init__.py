@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..diagnostics import Diagnostics
+from amlbridge.diagnostics import Diagnostics
 from ..gen4diac import ident
 from .. import genplcopen
 

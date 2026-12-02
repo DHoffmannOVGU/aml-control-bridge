@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from amlbridge import genplcopen, gentrust
+from amlbridge_control import genplcopen, gentrust
 from amlbridge.diagnostics import Diagnostics
 from conftest import target
 

@@ -2,8 +2,8 @@
 
 import copy
 
-from amlbridge import plan as P
-from amlbridge.reader import read
+from amlbridge_control import plan as P
+from amlbridge_control.reader import read
 
 
 def test_example_plan_matches_schema(example_plan):

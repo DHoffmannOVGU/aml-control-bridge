@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+PACK = Path(__file__).resolve().parents[1]
+ROOT = PACK.parents[1]  # repository root (examples/ is shared by core and packs)
 EXAMPLE = ROOT / "examples" / "sorting-station" / "station.aml"
 
 
@@ -16,7 +17,7 @@ def example_path() -> Path:
 
 @pytest.fixture(scope="session")
 def example_plan() -> dict:
-    from amlbridge.reader import read
+    from amlbridge_control.reader import read
 
     plan, _ = read(EXAMPLE)
     return plan
@@ -39,4 +40,4 @@ def variant(tmp_path):
 
 
 def target(name: str) -> dict:
-    return json.loads((ROOT / "src" / "amlbridge" / "targets" / f"{name}.json").read_text(encoding="utf-8"))
+    return json.loads((PACK / "src" / "amlbridge_control" / "targets" / f"{name}.json").read_text(encoding="utf-8"))

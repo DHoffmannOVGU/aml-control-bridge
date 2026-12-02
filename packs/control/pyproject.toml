@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+# Control pack: AR APC 1.4.0 baselines to 4diac (IEC 61499) and PLCopen XML / truST (IEC 61131-3).
+[project]
+name = "amlbridge-control"
+version = "0.1.0"
+description = "amlbridge control pack: AutomationML (AR APC 1.4.0) baseline to Eclipse 4diac and IEC 61131-3 (PLCopen XML, truST) projects."
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "AML Control Bridge contributors" }]
+dependencies = [
+  "amlbridge>=0.1.0",
+  # The SDK is not on PyPI yet; pinned to the commit amlbridge was tested with.
+  "automationml @ git+https://github.com/AutomationML/automationml-python@6dffa0e050c4017514b1fb633c1fe84495fce5b7",
+  "jsonschema>=4.18",
+]
+
+[project.entry-points."amlbridge.packs"]
+control = "amlbridge_control:PACK"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/amlbridge_control"]

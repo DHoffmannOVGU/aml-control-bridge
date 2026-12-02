@@ -2,7 +2,7 @@
 
 The baseline is an ordinary **AR APC V1.4.0** file plus content from the
 project extension library **APC-Bridge-Ext 0.1.0**
-(`src/amlbridge/baseline/APCBridgeExt_0.1.0.aml`). The extension is versioned on
+(`packs/control/src/amlbridge_control/baseline/APCBridgeExt_0.1.0.aml`). The extension is versioned on
 its own and is not called "AR APC 1.5" (spec 7.1).
 
 ## What comes from AR APC 1.4.0 (unchanged)
