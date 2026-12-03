@@ -1,4 +1,4 @@
-# AMLT: a text notation for AutomationML (prototype 0.1)
+# AMLT: a text notation for AutomationML
 
 AMLT is a readable text form of a CAEX (AutomationML) file. It converts to and
 from CAEX XML without losing anything, so the `.aml` file stays the standard
@@ -9,29 +9,24 @@ review.
 amlbridge text station.aml -o station.amlt     # XML -> text
 amlbridge xml  station.amlt -o station.aml     # text -> XML
 amlbridge roundtrip station.aml                # proves XML -> text -> XML loses nothing
-amlbridge validate station.amlt                # every command that reads .aml also reads .amlt
+amlbridge check station.amlt                   # strict type check; every command reads .aml and .amlt
 ```
 
 The sorting station example is in both forms:
 [station.aml](../examples/sorting-station/station.aml) (1,504 lines) and
-[station.amlt](../examples/sorting-station/station.amlt) (678 lines). Converting
+[station.amlt](../examples/sorting-station/station.amlt) (663 lines). Converting
 the text back gives the original XML byte for byte.
 
-## Prior art (checked 2026-12-02)
+AMLT is a prototype (notation version 0.1, `amlbridge.amlt.VERSION`); the notation can
+still change.
 
-We found no existing text notation for CAEX that converts both ways:
-
-* The AutomationML e.V. tools (AutomationML Editor, AML.Engine) and the
-  automationml-python SDK work on the XML or an object model.
-* Research treats CAEX as a modelling language (Wimmer, Mayerhofer et al., "On
-  the evolution of CAEX: a language engineering perspective"; multi-level
-  modelling with AutomationML) and maps it to other models: OWL ontologies
-  (for example "Automatic Mapping of AutomationML Files to Ontologies for Graph
-  Queries and Validation", arXiv 2504.21694), OPC UA (OPC 30040), and the Asset
-  Administration Shell. None of these is a notation people write by hand.
-* The closest model is SysML v2, whose textual notation is standard and which
-  tools such as Sensmetry's Syside build an editor experience on. AMLT tries the
-  same idea for AutomationML.
+Contents: [the notation in one screen](#the-notation-in-one-screen) ·
+[typed AML](#typed-aml) · [element IDs](#element-ids-when-the-text-changes) ·
+[models in several files](#models-in-several-files) ·
+[instances of a class](#instances-of-a-class) · [calculations](#calculations) ·
+[commands](#commands) · [editor support](#editor-support) ·
+[design decisions](#design-decisions) · [prior art](#prior-art-checked-2026-12-02) ·
+[open points](#open-points-and-where-this-could-go)
 
 ## The notation in one screen
 
@@ -83,28 +78,35 @@ ids {                                             // IDs live here, keyed by pat
 | XML comments | `// one line` or `/* exact text */` |
 | anything else | `<Tag>(Key = "value") = "text" { ... }` |
 
-## Design decisions
+## Typed AML
 
-1. **Lossless first.** Every XML construct has a form, with the generic
-   `<Tag>` form as the fallback, so any CAEX 2.15 or 3.0 file converts. The test
-   suite checks the round trip on the station, the extension library and a CAEX
-   3.0 file full of edge cases (nested interfaces, constraints, comments,
-   duplicate names, keyword names, odd whitespace in values).
-2. **IDs out of the way.** UUIDs make up much of the noise in CAEX. AMLT keeps
-   them in an `ids` table at the end. An element whose path is not unique keeps
-   its ID inline (`element Twin id "..."`). A new element written without an ID
-   gets a deterministic UUID (version 5 of file name and path), so authoring
-   never means inventing UUIDs. Renames, moves, reorders and merges keep IDs;
-   see [Element IDs when the text changes](#element-ids-when-the-text-changes).
-3. **Links by name.** `RefPartnerSideA="ed01...:Channel_DI_0"` becomes
-   `"DI 16x24VDC_1".Channel_DI_0`, the shortest path that is unique in the file.
-4. **Tables for repeated interfaces.** Three or more sibling interfaces of the
-   same class with the same simple attributes print as a table, which is how
-   engineers already think about IO lists and FB interfaces.
-5. **Aliases for long library names**, chosen automatically (`apcIf`, `extRole`).
-6. **The XML layout is fixed** (tabs, `<Tag />`), the one amlbridge writes. A
-   file written by another tool comes back with the same content but possibly a
-   different layout; `amlbridge roundtrip` reports which.
+A class imported from a library becomes a keyword, so a model says `Sensor B1`
+or `Motor M1` instead of `element`:
+
+```
+from AutomationMLCSRoleClassLib import Sensor, Actuator    // role classes -> RoleRequirements
+from DeviceLib import Motor, LightBarrier                  // unit classes -> RefBaseSystemUnitPath
+from AutomationMLInterfaceClassLib import PPRConnector     // interface class of an ExternalInterface
+
+Motor M1 { RatedPower: double = 0.75 unit "kW" }
+```
+
+**Installed libraries.** The AutomationML standard libraries ship inside
+amlbridge as AMLT files (`src/amlbridge/amlt/stdlib`), like the standard library
+of a programming language, so they can always be imported. Project libraries are
+`.amlt` or `.aml` files in a `libs` folder next to the model, or given with
+`--lib`. `amlbridge libs` lists what is installed and `amlbridge libs NAME`
+lists the classes of one library. An import names the library and the class;
+the tool finds the class inside the library, knows whether it is a role, unit or
+interface class, and writes the full path into the XML. A unique ending of the
+library name is enough (`from ExtendedRoleClassLib import Site`). For a library
+that is not installed, the import can be spelled out:
+`from Lib/Parent import roles Name`.
+
+**Strict check.** `amlbridge check FILE` verifies that every element has a
+type, every class exists in an installed library, elements only carry attributes
+their classes declare (with the declared data type and a valid value), and links
+connect existing, compatible interfaces. Examples: [examples/typed](../examples/typed).
 
 ## Element IDs when the text changes
 
@@ -145,71 +147,7 @@ version of the file:
 other elements refer to them by path; a hand rename of a class is re-attached by
 `ids sync` like any other.
 
-## Editor support
-
-AML Workbench 0.0.3 adds the `amlt` language: highlighting (Structured Text
-inside text blocks), outline, go to definition and hover on link ends,
-snippets, syntax errors and amlbridge diagnostics on the right line, the
-commands "Open as text (AMLT)" and "Write CAEX XML (.aml) from text", and an
-optional XML twin written on every save (`amlbridge.amlt.syncXmlOnSave`).
-AML Workbench 0.0.7 handles models in several files (see [Models in several
-files](#models-in-several-files-added-2026-12-02)). AML Workbench 0.0.6 keeps element IDs: rename with F2, `ids sync` on save
-(`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors and the command
-"AMLT: Sync element IDs".
-
-## Where this could go
-
-* **A Langium grammar** (MIT, TypeScript) for the same notation would give a
-  real language server: completion of class paths from the libraries, rename
-  of classes along with their references, and the whole thing running in the
-  browser, which fits the Theia web version.
-* **Domain profiles on top of the core notation**: sugar for AR APC hardware,
-  for component types and sequences, or for references stored in attribute
-  values (`AssignedController`), all still lossless.
-* **Library-aware checking**: knowing the AR APC and AutomationML base
-  libraries would let the editor say which attributes a role expects.
-* **Diagrams from the same model**: a visual editor and the text are two views
-  of one CAEX file.
-
-## Typed AML (added 2026-12-02)
-
-A class imported from a library becomes a keyword, so a model says `Sensor B1`
-or `Motor M1` instead of `element`:
-
-```
-from AutomationMLCSRoleClassLib import Sensor, Actuator    // role classes -> RoleRequirements
-from DeviceLib import Motor, LightBarrier                  // unit classes -> RefBaseSystemUnitPath
-from AutomationMLInterfaceClassLib import PPRConnector     // interface class of an ExternalInterface
-
-Motor M1 { RatedPower: double = 0.75 unit "kW" }
-```
-
-**Installed libraries.** The AutomationML standard libraries ship inside
-amlbridge as AMLT files (`src/amlbridge/amlt/stdlib`), like the standard library
-of a programming language, so they can always be imported. Project libraries are
-`.amlt` or `.aml` files in a `libs` folder next to the model, or given with
-`--lib`. `amlbridge libs` lists what is installed and `amlbridge libs NAME`
-lists the classes of one library. An import names the library and the class;
-the tool finds the class inside the library, knows whether it is a role, unit or
-interface class, and writes the full path into the XML. A unique ending of the
-library name is enough (`from ExtendedRoleClassLib import Site`). For a library
-that is not installed, the import can be spelled out:
-`from Lib/Parent import roles Name`.
-
-**Strict check.** `amlbridge check FILE` verifies that every element has a
-type, every class exists in an installed library, elements only carry attributes
-their classes declare (with the declared data type and a valid value), and links
-connect existing, compatible interfaces. Examples: [examples/typed](../examples/typed).
-
-Open points: instance attributes still repeat type and unit; interfaces that
-come from the class are not yet copied onto the instance when writing XML (the
-standard expects that); CAEX `ExternalReference` entries for imported library
-files are not written yet; AR APC libraries are not pre-installed yet.
-
-Prior art found later: the modelscript project (AGPL-3.0) contains an
-experimental AutomationML DSL grammar. Not evaluated in depth.
-
-## Models in several files (added 2026-12-02)
+## Models in several files
 
 A model can be split into files the way code is split into modules. A container (an
 instance hierarchy, an element, a class or a library) takes its body from a file of its
@@ -316,7 +254,7 @@ A part file is not a type. It is one piece of one model, written in its own file
 the XML its content sits exactly where it would sit in a single-file model. Anything meant
 to be used more than once is a SystemUnitClass: write it in a unit class library (which can
 live in its own part file), import it, and write instances of it. See
-[Instances of a class](#instances-of-a-class-added-2026-12-02).
+[Instances of a class](#instances-of-a-class).
 
 ### Choices that could reasonably go the other way
 
@@ -344,7 +282,7 @@ Known limits: rename and ID sync read the other files of the project from disk, 
 changes in another open file are not seen; libraries written inline in a file (not in their
 own part file) are imported with the explicit form `from Lib import units X`, as before.
 
-## Instances of a class (added 2026-12-02)
+## Instances of a class
 
 An element whose class is a SystemUnitClass of the same model gets the class's content when
 the XML is written, the way instantiating a class works in an AML editor. Its body lists only
@@ -392,3 +330,213 @@ Only classes of the model itself are copied (also those in a library part file).
 installed libraries are referenced, as before. Inheritance between classes (a class whose
 RefBaseClassPath names another class) does not copy the parent's content yet.
 
+## Calculations
+
+An attribute's value can be a formula over other attributes, and a model can state
+requirements that the check verifies. Examples: [examples/calc](../examples/calc).
+
+```
+BeltConveyor Belt1 {
+  Length: double = 1200 unit "mm"
+  Speed: double = 0.3 unit "m/s"
+  TransitTime: double = Length / Speed unit "s"        // 4 s
+}
+Cell Cell1 {
+  Supply: double = 2 unit "kW"
+  TotalPower: double = sum(children.RatedPower) unit "kW"
+  require TotalPower <= Supply "power budget"
+}
+```
+
+### How it is stored in CAEX
+
+* The attribute keeps a plain `Value` with the result, so every AutomationML tool reads a
+  number. The formula is a **nested attribute of the attribute it computes**, named `Formula`
+  (`xs:string`), after the value. Tools that do not know it show an ordinary nested attribute.
+* A requirement is a CAEX `Constraint` of the attribute it is about, of the standard type
+  `UnknownType`, with the expression as its `Requirements` text and the name (or the
+  expression) as its `Name`. This is how the AutomationML best practice recommendation
+  "Constraints with regular expressions" (BPR 001, constraint `aml-RegExp`) stores its
+  patterns; `aml-RegExp` constraints are left alone.
+* CAEX's own constraints are checked too: `OrdinalScaledType` (RequiredMinValue,
+  RequiredMaxValue, RequiredValue) and `NominalScaledType` (allowed values).
+
+We found nothing in CAEX 3.0, the AutomationML base libraries or the application
+recommendations for formulas, so the name `Formula` is our proposal. `RefSemantic` or an
+attribute type from a small library would be alternatives if a standard place appears.
+
+### Round trip
+
+`amlbridge text` writes `Name = <formula>` when the stored value is exactly what the formula
+gives. When it is not (another tool changed an input and did not recalculate), the text keeps
+the stored value and shows the formula as a nested attribute
+(`TransitTime: double = 4 unit "s" { Formula = "Length / Speed" }`), and `amlbridge check`
+warns `stale-value`. Converting never changes a value by itself, so existing files still come
+back byte for byte. A nested attribute called `Formula` whose text is not an expression is
+an ordinary nested attribute.
+
+### Expressions
+
+Python-like: `+ - * / % ^` (also `**`), brackets, comparisons (chained: `0 <= x < 5`),
+`and`, `or`, `not`, `a if condition else b`, strings, `true`/`false`, and numbers with a unit
+(`300 "mm"`). A formula ends at the end of the line unless a bracket is open or the line ends
+with an operator.
+
+* **Names**: an attribute or child element of the element the formula is in, then of the
+  elements around it, inner to outer (like nested scopes in Python). `Motor.RatedPower`,
+  `"Station controller".Power` and `Belt1.Length` follow a path; nested attributes are
+  reached the same way (`Frame.x`).
+* `self`, `parent`, `children` (the elements directly inside), `descendants` (all of them).
+  A dotted name on a list gives the values of the elements that have it:
+  `children.RatedPower`.
+* Functions: `sum`, `count`, `min`, `max`, `avg`, `abs`, `sqrt`, `round(x[, decimals])`,
+  `floor`, `ceil`.
+
+### Units and types
+
+A value is worked out in SI units and written in the attribute's unit (`mm / (m/s)` gives
+seconds). Adding or comparing different kinds (a length and a speed), or a result that does
+not fit the attribute's unit, is an error. Prefixes (`mm`, `kW`, `µs`), derived units (`N`,
+`W`, `J`, `Pa`, `V`, `Hz`), `min`, `h`, `rpm`, `%`, `1/min`, `m/s2` and `kg*m^2` are
+understood; a symbol that is not known (`pcs`, `EUR`) is a unit of its own, so `pcs/h` works
+and adding pcs to seconds is still an error. `°C` is not converted to `K` (offset units are
+refused rather than guessed). An attribute written without type and unit (`V = L / T`) gets
+`xs:double` (or `xs:boolean`) and the unit of the result. An `int` attribute needs a whole
+number (`round(...)`).
+
+### Classes and instances
+
+A formula in a SystemUnitClass of the model is worked out for each instance with that
+instance's values, and the instance body does not repeat the results. Setting a calculated
+value on an instance (`TransitTime = 9`) is an error; an instance can give its own formula
+(`TransitTime = Length / Speed * 2`). In the class itself a formula has a value only if all
+inputs have one there; names outside the class are only known per instance. An instance can
+`require` something of a class attribute.
+
+### Requirements
+
+`require <condition> ["name"]` at element level is stored with the attribute the condition
+starts with (`require TotalPower <= Supply` goes to `TotalPower`); inside an attribute's
+block it is stored with that attribute. A requirement that does not hold is an error of
+`amlbridge check` with the values it compared; it does not stop `amlbridge xml`.
+
+### Commands and editor
+
+* `amlbridge calc FILE` lists every formula with its result (per instance for class formulas)
+  and every requirement with its outcome; `--json` is for editors.
+* `amlbridge xml` stops at the first formula that cannot be worked out (unit mismatch,
+  unknown name, circular formulas, syntax), with file, line and column. `amlbridge check`
+  reports all of them (`unit-mismatch`, `unknown-name`, `circular`, `calculated-value`,
+  `formula`, `requirement`, `constraint`, `stale-value`).
+* AML Workbench 0.0.8 runs `calc` while you type (setting `amlbridge.amlt.showResults`):
+  the result is shown after each formula, each instance shows the results of its class's
+  formulas on its line, requirements show whether they hold, and errors go to Problems.
+
+## Commands
+
+All core commands accept any file of a multi-file project and take `--lib DIR_OR_FILE` for
+extra libraries (the standard libraries, the libraries of installed packs and a `libs` folder
+next to the model are always there). Errors are printed as `file:line:col: error: ...`; exit
+code 0 means ok, 1 errors in the input, 2 a usage error. `amlbridge COMMAND --help` has the
+details.
+
+| Command | What it does |
+|---|---|
+| `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split |
+| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table |
+| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
+| `check FILE` | strict type check, formulas, requirements and CAEX constraints |
+| `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
+| `libs [NAME]` | the installed libraries, or the classes of one |
+| `ids check\|sync\|rename FILE ...` | keeps element IDs through renames, moves and merges (`--since REV`, `--fix-swaps`, `--drop-deleted`) |
+| `split FILE PATH [--to FILE]`, `join FILE PATH` | moves the body of an element into a part file and back |
+| `files FILE`, `locate FILE PATH` | the files of a project; where an element is written |
+| `packs` | the installed domain packs, which add their own commands |
+
+The editor uses the same commands with `--json` and `--stdin` (and `ids at`, `ids names`).
+
+## Editor support
+
+AML Workbench (`editors/aml-workbench`) is the editor for all of this, in VS Code and in the
+Theia app. Each feature calls the commands above, so the editor and the command line always
+agree.
+
+| Since | What |
+|---|---|
+| 0.0.3 | the `amlt` language: highlighting (Structured Text inside text blocks), outline, go to definition and hover on link ends, snippets, errors on the right line; "Open as text (AMLT)", "Write CAEX XML (.aml) from text", optional XML twin on save (`amlbridge.amlt.syncXmlOnSave`) |
+| 0.0.6 | element IDs: rename with F2, `ids sync` on save (`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors, names typed over flagged while typing, "AMLT: Sync element IDs" |
+| 0.0.7 | models in several files: links on `from "..."` and `part of "..."`, errors shown in the file they are in, outline of typed elements, refactorings on the light bulb ("Move the body to a file of its own", "Write the body back into this file") |
+| 0.0.8 | calculations: the result after each formula while you type, class results on each instance line, requirements marked, formula errors in Problems (`amlbridge.amlt.showResults`) |
+
+## Design decisions
+
+1. **Lossless first.** Every XML construct has a form, with the generic
+   `<Tag>` form as the fallback, so any CAEX 2.15 or 3.0 file converts. The test
+   suite checks the round trip on the station, the extension library and a CAEX
+   3.0 file full of edge cases (nested interfaces, constraints, comments,
+   duplicate names, keyword names, odd whitespace in values).
+2. **IDs out of the way.** UUIDs make up much of the noise in CAEX. AMLT keeps
+   them in an `ids` table at the end. An element whose path is not unique keeps
+   its ID inline (`element Twin id "..."`). A new element written without an ID
+   gets a deterministic UUID (version 5 of file name and path), so authoring
+   never means inventing UUIDs. Renames, moves, reorders and merges keep IDs;
+   see [Element IDs when the text changes](#element-ids-when-the-text-changes).
+3. **Links by name.** `RefPartnerSideA="ed01...:Channel_DI_0"` becomes
+   `"DI 16x24VDC_1".Channel_DI_0`, the shortest path that is unique in the file.
+4. **Tables for repeated interfaces.** Three or more sibling interfaces of the
+   same class with the same simple attributes print as a table, which is how
+   engineers already think about IO lists and FB interfaces.
+5. **Aliases for long library names**, chosen automatically (`apcIf`, `extRole`).
+6. **The XML layout is fixed** (tabs, `<Tag />`), the one amlbridge writes. A
+   file written by another tool comes back with the same content but possibly a
+   different layout; `amlbridge roundtrip` reports which.
+
+## Prior art (checked 2026-12-02)
+
+We found no existing text notation for CAEX that converts both ways:
+
+* The AutomationML e.V. tools (AutomationML Editor, AML.Engine) and the
+  automationml-python SDK work on the XML or an object model.
+* Research treats CAEX as a modelling language (Wimmer, Mayerhofer et al., "On
+  the evolution of CAEX: a language engineering perspective"; multi-level
+  modelling with AutomationML) and maps it to other models: OWL ontologies
+  (for example "Automatic Mapping of AutomationML Files to Ontologies for Graph
+  Queries and Validation", arXiv 2504.21694), OPC UA (OPC 30040), and the Asset
+  Administration Shell. None of these is a notation people write by hand.
+* The closest model is SysML v2, whose textual notation is standard and which
+  tools such as Sensmetry's Syside build an editor experience on. AMLT tries the
+  same idea for AutomationML.
+* Found later: the modelscript project (AGPL-3.0) contains an experimental AutomationML DSL
+  grammar. Not evaluated in depth.
+
+## Open points and where this could go
+
+* **A Langium grammar** (MIT, TypeScript) for the same notation would give a
+  real language server: completion of class paths from the libraries, rename
+  of classes along with their references, and the whole thing running in the
+  browser, which fits the Theia web version.
+* **Domain profiles on top of the core notation**: sugar for AR APC hardware,
+  for component types and sequences, or for references stored in attribute
+  values (`AssignedController`), all still lossless.
+* **Library-aware completion**: the strict check already knows the installed
+  libraries; the editor could offer their classes and the attributes a class
+  declares while typing.
+* **Diagrams from the same model**: AML Canvas already shows `.aml` files as
+  diagrams; the same views on `.amlt` would make text and diagram two views of
+  one CAEX file.
+
+Open points of the features above:
+
+* Typed AML: an instance of a class from an installed library (or the `libs` folder)
+  still repeats type and unit (`RatedPower: double = 0.75 unit "kW"`), and its
+  interfaces are not copied onto the instance when writing XML (the standard expects
+  that). Classes of the model itself are copied, see [Instances of a
+  class](#instances-of-a-class). CAEX `ExternalReference` entries for imported library
+  files are not written yet; AR APC libraries are not pre-installed.
+* Instances: inheritance between classes (a class whose `RefBaseClassPath` names another
+  class) does not copy the parent's content yet.
+* Several files: rename and ID sync read the other files from disk, so unsaved changes in
+  another open file are not seen; `ExternalReference` for libraries shared between
+  projects is not written.
+* Calculations: a formula in a class that names something outside the class is checked
+  only per instance; offset units (°C) are refused, not converted.

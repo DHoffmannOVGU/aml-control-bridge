@@ -1,3 +1,6 @@
+# 0.0.8
+Calculations in AMLT: the result of each formula is shown next to it while you type, each instance shows the results of its class's formulas on its line, requirements (`require ...`) show whether they hold, and formula errors (unit mismatch, unknown name, circular formulas) go to Problems. Highlighting for `require`, operators and functions; snippets `calc` and `require`. Setting `amlbridge.amlt.showResults`. Needs amlbridge with the `calc` command.
+
 # 0.0.7
 Models in several files: `element X from "x.amlt"` takes the body of X from a part file that starts with `part of "..."`. Validation, Write CAEX XML, Sync element IDs and rename (F2) work from any file of the project (the IDs stay in the entry file's ids table, so edits there are applied alongside); errors in other files of the project show up in those files; `from "x.amlt"` and `part of "..."` are links; go to definition finds link ends in other files; the outline shows typed elements (`Motor M1`) and where a body lives. Refactorings (light bulb on an element line): "Move the body to a file of its own" and "Write the body back into this file". Needs amlbridge with the `split`, `join`, `files` and `locate` commands.
 

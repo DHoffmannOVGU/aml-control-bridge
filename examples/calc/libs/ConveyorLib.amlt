@@ -1,0 +1,19 @@
+// A small device library for the calculation examples.
+caex 3.0 file "ConveyorLib.aml"
+
+unitclasslib ConveyorLib {
+  unitclass BeltConveyor {
+    Length: double unit "mm"
+    Speed: double unit "m/s"
+    TransitTime: double unit "s"
+    RatedPower: double unit "kW"
+  }
+  unitclass Motor {
+    RatedPower: double unit "kW"
+  }
+  unitclass Cell {
+    Supply: double unit "kW"
+    TotalPower: double unit "kW"
+    Reserve: double unit "kW"
+  }
+}

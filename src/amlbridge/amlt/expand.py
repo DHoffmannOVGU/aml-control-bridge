@@ -65,6 +65,8 @@ def copy_node(n, line=None, file=None):
         c.file = file
     if getattr(n, "no_id", False):
         c.no_id = True
+    if getattr(n, "computed", False):
+        c.computed = True  # a formula of the class: worked out again for each instance
     return c
 
 
@@ -129,7 +131,20 @@ def merge(base: list, body: list, on_added=None) -> list:
             out[i:i] = waiting
             i += len(waiting)
             waiting.clear()
-        if b.tag == "Attribute" and getattr(b, "value_only", False):
+        if b.tag == "Attribute" and getattr(b, "value_only", False) and getattr(b, "computed", False):
+            # 'Name = <formula>' on an instance: the instance's own formula replaces the class's
+            from .calc import formula_of
+
+            x.children = [c for c in x.children if c is not formula_of(x)
+                          and not (isinstance(c, Node) and c.tag == "Value")] + [formula_of(b)]
+            x.computed, x.override, x.inherited = True, None, False
+            for k in ("formula_line", "formula_col", "formula_file", "formula_span"):
+                setattr(x, k, getattr(b, k))
+            x.copied = False
+            _take_place(x, b)
+        elif b.tag == "Attribute" and getattr(b, "value_only", False):
+            if getattr(x, "computed", False):
+                x.override = b  # setting a calculated value: reported by the calculation
             set_value(x, _value(b) or "")
             x.inherited = False
             _take_place(x, b)
@@ -150,7 +165,7 @@ def merge(base: list, body: list, on_added=None) -> list:
 
 def _take_place(x: Node, b: Node) -> None:
     """The merged node stands where the instance writes it (for errors, rename, editor)."""
-    for k in ("name_span", "block_span", "id_at", "id_src", "id_tok", "file", "no_id"):
+    for k in ("name_span", "block_span", "id_at", "id_src", "id_tok", "file", "no_id", "name_col"):
         if hasattr(b, k):
             setattr(x, k, getattr(b, k))
     x.line = b.line
@@ -253,8 +268,14 @@ def relink(links, entries) -> None:
 # ------------------------------------------------------------- XML -> text
 
 def same(a, b) -> bool:
+    """Is a the same as b? An attribute b whose value is what its formula gives matches an a
+    with the same formula whatever a's value is: the value is worked out again per instance."""
     if isinstance(a, Comment) or isinstance(b, Comment):
         return isinstance(a, Comment) and isinstance(b, Comment) and a.text == b.text
+    if a.tag == "Attribute" == b.tag and getattr(b, "formula_fresh", False):
+        sa, sb = _strip_value(a), _strip_value(b)
+        if sa is not None and sb is not None:
+            return same(sa, sb)
     return (a.tag == b.tag and a.attrs == b.attrs and (a.text or None) == (b.text or None)
             and len(a.children) == len(b.children) and all(same(x, y) for x, y in zip(a.children, b.children)))
 
@@ -324,7 +345,10 @@ def diff(cls_children: list, actual: list, m: dict | None = None):
             if same(c, a):
                 continue
             sa, sc = _strip_value(a), _strip_value(c)
-            if sa is not None and sc is not None and same(sa, sc) and _value(a) is not None:
+            from .calc import formula_of
+
+            stale = formula_of(a) is not None and not getattr(a, "formula_fresh", False)
+            if sa is not None and sc is not None and same(sa, sc) and _value(a) is not None and not stale:
                 v = Node("Attribute", [("Name", a.get("Name"))], [Node("Value", text=_value(a))], line=a.line)
                 v.value_only = True
                 out.append(v)

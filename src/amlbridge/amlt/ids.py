@@ -38,8 +38,8 @@ import re
 from dataclasses import dataclass, field
 
 from .notation import (
-    IDENT, KEYWORDS, NAMED, AmltError, Entry, IdLine, _libraries, _norm, _Parser, auto_id, find_containers, fmt_key,
-    index, scoped, STDLIB,
+    IDENT, KEYWORDS, NAMED, AmltError, Entry, IdLine, _libraries, _norm, _Parser, find_containers, fmt_key,
+    scoped, STDLIB,
 )
 
 
@@ -181,9 +181,6 @@ class Result:
     problem_files: dict = field(default_factory=dict)  # index into problems -> part file it is in
     warnings: list = field(default_factory=list)    # (line, message): worth a look, blocks nothing
     swaps: int = 0                                  # name swaps found (fixable with fix_swaps)
-
-    def changed(self, old: str) -> bool:
-        return self.text != old
 
 
 def _apply(src: str, edits: list[tuple[int, int, str]]) -> str:

@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .expand import View
 from .xmlmodel import Comment, Document, Node
@@ -61,7 +61,7 @@ ROOT_ORDER = ["FileName", "SchemaVersion"]
 
 KEYWORDS = set(KW_TO_TAG) | set(KW_PATHREF) | {
     "caex", "file", "using", "interfaces", "from", "import", "roles", "units", "none", "installed", "as", "link", "doc", "version", "id", "ids", "unit", "default",
-    "automationml", "writer", "recommendations", "untyped", "true", "false"}
+    "automationml", "writer", "recommendations", "untyped", "true", "false", "require"}
 
 # Short aliases for well-known libraries (used only when the library is referenced
 # but not defined in the file).
@@ -183,6 +183,7 @@ class _Printer:
         self.part_owner: dict[str, int] = {}
         self.libraries = libraries
         self.out: list[str] = []
+        self.in_attribute = 0          # > 0 while the nested attributes of an attribute are printed
         self.entries = index(doc.root)
         counts: dict[str, int] = {}
         for e in self.entries:
@@ -350,6 +351,12 @@ class _Printer:
     # -- document
     def run(self) -> str:
         d, r = self.doc, self.doc.root
+        try:
+            from .calc import evaluate
+
+            evaluate(r, write=False)  # marks formulas whose stored value is what they give
+        except Exception:  # a model the calculator cannot follow is still printed (without formulas)
+            pass
         for c in d.prolog:
             self.comment(c, 0)
         if r.tag != "CAEXFile":
@@ -554,6 +561,14 @@ class _Printer:
             return self.emit(depth, f"{kw} {self.value(n.text, depth)}")
         if t == "Attribute" and not generic and n.get("Name") is not None and n.text is None:
             return self.attribute(n, depth)
+        if t == "Constraint" and not generic:
+            from .calc import requirement_of
+
+            text = requirement_of(n)
+            if text is not None:
+                name = n.get("Name")
+                return self.emit(depth, f"require {text}" + (
+                    f" {json.dumps(name, ensure_ascii=False)}" if name != text else ""))
         if t == "AdditionalInformation" and n.text is None:
             if n.attrs == [("AutomationMLVersion", n.get("AutomationMLVersion"))] and not n.children:
                 return self.emit(depth, f"automationml {self.value(n.get('AutomationMLVersion'), depth)}")
@@ -620,7 +635,11 @@ class _Printer:
             dflt = ch.pop(i)
         if i < len(ch) and _simple(ch[i], "Value"):
             val = ch.pop(i)
-        if val is not None:
+        formula = _printable_formula(n, ch, val)
+        if formula is not None:
+            ch = [c for c in ch if c is not formula[0]]
+            head += f" = {formula[1]}"
+        elif val is not None:
             head += f" = {self.value(val.text, depth)}"
         if dflt is not None:
             head += f" default {self.value(dflt.text, depth)}"
@@ -628,7 +647,15 @@ class _Printer:
             used.add("Unit")
             head += f" unit {json.dumps(n.get('Unit'), ensure_ascii=False)}"
         head += self.extras(n, used)
-        self.block(head, ch, depth, False)
+        after = _element_requires(n, ch) if not self.in_attribute else []
+        ch = [c for c in ch if not any(c is r for r in after)]
+        self.in_attribute += 1
+        try:
+            self.block(head, ch, depth, False)
+        finally:
+            self.in_attribute -= 1
+        for r in after:
+            self.node(r, depth, False)
 
 
 def _fmt_type(dt: str | None) -> str:
@@ -639,6 +666,50 @@ def _fmt_type(dt: str | None) -> str:
     if dt.startswith("xs:") and TYPENAME.match(dt[3:]) and dt[3:] not in KEYWORDS:
         return f": {dt[3:]}"
     return f": {json.dumps(dt, ensure_ascii=False)}"
+
+
+def _printable_formula(n: Node, ch: list, val):
+    """(Formula node, text) when an attribute can be written 'Name = <formula>': its Formula
+    nested attribute is last, parses, is not a plain value, and the stored Value (if any)
+    is what the formula gives. Else None, and the Formula prints as a nested attribute."""
+    from .calc import CalcError, formula_of, is_literal, parse
+
+    f = formula_of(n)
+    if f is None or not getattr(n, "formula_fresh", False) or not ch or ch[-1] is not f:
+        return None
+    if any(isinstance(c, Node) and c.tag == "Value" for c in ch):
+        return None  # a Value somewhere else than its usual place
+    text = f.children[0].text
+    if "\n" in text or text != text.strip():
+        return None
+    try:
+        if is_literal(parse(text)):
+            return None
+    except CalcError:
+        return None
+    return f, text
+
+
+def _element_requires(n: Node, ch: list) -> list:
+    """Requirements written next to the attribute (at element level) instead of in its block:
+    the Constraints right before its nested attributes whose first name is the attribute."""
+    from .calc import first_name, requirement_of
+
+    k = len(ch)
+    while k and isinstance(ch[k - 1], Node) and ch[k - 1].tag == "Attribute":
+        k -= 1
+    out = []
+    j = k
+    while j and isinstance(ch[j - 1], Node) and ch[j - 1].tag == "Constraint":
+        c = ch[j - 1]
+        text = requirement_of(c)
+        if text is None or first_name(text) != n.get("Name"):
+            break
+        out.insert(0, c)
+        j -= 1
+    if any(isinstance(c, Comment) for c in ch[j:]):
+        return []
+    return out
 
 
 def _role_slot(children) -> int:
@@ -679,14 +750,6 @@ def _table_sig(n, printer):
     if not cols:
         return None
     return (n.get("RefBaseClassPath"), tuple(cols))
-
-
-def _idents(text: str) -> set[str]:
-    """The identifiers in a piece of AMLT (outside strings and comments)."""
-    try:
-        return {t.val for t in lex(text) if t.kind == "ident"}
-    except AmltError:
-        return set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text))
 
 
 def _iter(n: Node):
@@ -732,7 +795,8 @@ class Tok:
     end: int = -1   # offset after the last character
 
 
-_PUNCT = ["->", "{", "}", "(", ")", "[", "]", ":", "=", ",", "/", ".", ";"]
+_PUNCT = ["->", "**", "<=", ">=", "==", "!=", "{", "}", "(", ")", "[", "]", ":", "=", ",", "/", ".", ";",
+          "+", "-", "*", "%", "^", "<", ">"]  # the operators are for formulas (see calc.py)
 
 
 def lex(src: str) -> list[Tok]:
@@ -927,6 +991,8 @@ class _Parser:
         self.ids: list[IdLine] = []
         self.ids_open: Tok | None = None   # the '{' of the ids table
         self.ids_close: Tok | None = None  # its '}'
+        self.requires: list[tuple] = []   # entry parser: element-level 'require' lines, attached after expansion
+        self.calc = None                  # calc.Result of the whole model (entry parser)
 
     # -- token helpers
     @property
@@ -1068,7 +1134,11 @@ class _Parser:
             self.expander.run(root)
         except ValueError as e:
             raise self.err(str(e), Tok("ident", "", 1, 1)) from None
+        self.attach_requires()
         self.resolve(doc)
+        from .calc import evaluate
+
+        self.calc = evaluate(root, write=True)
         return doc
 
     def header(self, holder: Node):
@@ -1122,7 +1192,7 @@ class _Parser:
         from .check import Libraries
 
         libs = self.libraries.copy() if self.libraries is not None else Libraries()
-        pending, last = found, None
+        pending = found
         while pending:  # project libraries may import from each other
             rest = []
             for tag, name, tok in pending:
@@ -1132,9 +1202,8 @@ class _Parser:
                     sub = _Parser(self.read(path), libs, True, path, self.read)
                     sub.active = {str(self.fpath), str(path)}
                     sub.part_body(lib, self.fpath, tok.val)
-                except (AmltError, OSError) as e:
+                except (AmltError, OSError):
                     rest.append((tag, name, tok))
-                    last = e
                     continue
                 libs.add(Document(Node("CAEXFile", children=[lib])), origin="this project")
             if len(rest) == len(pending):
@@ -1334,6 +1403,8 @@ class _Parser:
             if typed and typed[0] == "roles":
                 rr = Node("RoleRequirements", [("RefBaseRoleClassPath", typed[1])], line=c.line)
                 n.children.insert(_role_slot(n.children), rr)
+        elif c.kind == "ident" and c.val == "require" and not generic:
+            return self.requirement(parent)
         elif c.kind == "ident" and c.val == "interfaces":
             self.nxt()
             ref = None
@@ -1457,9 +1528,93 @@ class _Parser:
         self.nxt()
         return
 
+    def _formula_ahead(self) -> bool:
+        """Is the value after '=' a formula rather than a plain value?"""
+        c, nx = self.cur, self.t[self.p + 1]
+        if c.kind == "tstr":
+            return False
+        if c.kind in ("str", "num") or (c.kind == "ident" and c.val in ("true", "false")):
+            if nx.line != c.line:
+                return False
+            if nx.kind == "punct" and nx.val in ("+", "-", "*", "/", "%", "^", "**", "<", "<=", ">", ">=", "==", "!=", "."):
+                return True
+            if c.kind == "num" and nx.kind == "str":
+                return True  # 50 "mm"
+            if nx.kind == "num" and nx.val.startswith("-"):
+                return True  # 5 -1 (the lexer reads -1 as a number)
+            return nx.kind == "ident" and nx.val in ("and", "or", "if")
+        return c.kind == "ident" or (c.kind == "punct" and c.val in ("(", "-", "+")) or c.kind == "num"
+
+    def formula(self, n: Node) -> str:
+        """Reads the formula that starts at the current token; returns its text."""
+        from .calc import CalcError, parse_prefix
+
+        start = self.cur.pos
+        try:
+            _, end = parse_prefix(self.src, start)
+        except CalcError as e:
+            line, col = _line_col(self.src, e.pos)
+            raise AmltError(line, col, f"formula: {e.msg}", self.file) from None
+        tok = self.cur
+        while self.cur.kind != "eof" and self.cur.pos < end:
+            self.nxt()
+        n.computed = True
+        n.formula_line, n.formula_col, n.formula_file = tok.line, tok.col, self.file
+        n.formula_span = (start, end)
+        return re.sub(r"\s*\n\s*", " ", self.src[start:end])
+
+    def requirement(self, parent: Node):
+        """require <condition> ["name"]: a Constraint of the attribute it is about."""
+        from .calc import CalcError, is_condition, parse_prefix
+
+        kw = self.nxt()
+        start = self.cur.pos
+        try:
+            tree, end = parse_prefix(self.src, start)
+        except CalcError as e:
+            line, col = _line_col(self.src, e.pos)
+            raise AmltError(line, col, f"require: {e.msg}", self.file) from None
+        if not is_condition(tree):
+            raise self.err('a requirement is a comparison or a condition, for example: require Speed <= 2 "m/s"', kw)
+        last = self.cur
+        while self.cur.kind != "eof" and self.cur.pos < end:
+            last = self.nxt()
+        text = re.sub(r"\s*\n\s*", " ", self.src[start:end])
+        name = text
+        if self.at("str") and self.cur.line == last.line:
+            name = self.nxt().val
+        c = Node("Constraint", [("Name", name)], [Node("UnknownType", children=[Node("Requirements", text=text)])],
+                 line=kw.line)
+        c.file = self.file
+        if parent.tag == "Attribute":
+            parent.children.append(c)
+        else:
+            self.root.requires.append((parent, c, text, kw, self.file))
+
+    def attach_requires(self):
+        """Element-level requirements go to the attribute they name first (after instances
+        got their class content, so an instance can require something of a class attribute)."""
+        from .calc import first_name
+
+        for parent, c, text, kw, file in self.requires:
+            name = first_name(text)
+            hits = [a for a in parent.children if isinstance(a, Node) and a.tag == "Attribute" and a.get("Name") == name]
+            if len(hits) != 1:
+                have = ", ".join(a.get("Name") for a in parent.children if isinstance(a, Node) and a.tag == "Attribute") or "none"
+                raise self.err(f"require: a requirement is stored with the attribute of this element it starts with, "
+                               f"and '{parent.get('Name')}' has no attribute '{name}' (it has: {have}). "
+                               f"Start with one of them, or write the requirement inside an attribute's block",
+                               kw, file)
+            a = hits[0]
+            k = len(a.children)
+            while k and isinstance(a.children[k - 1], Node) and a.children[k - 1].tag == "Attribute":
+                k -= 1
+            a.children.insert(k, c)
+
     def attribute(self) -> Node:
         c = self.cur
         n = Node("Attribute", line=c.line)
+        n.name_col = c.col
         n.set("Name", self.name(), ATTR_ORDER)
         if self.at("punct", ":"):
             self.nxt()
@@ -1472,11 +1627,14 @@ class _Parser:
         else:
             n.set("AttributeDataType", "xs:string", ATTR_ORDER)
             n.untyped_head = True
-        val = dflt = None
+        val = dflt = formula = None
         while True:
             if self.at("punct", "="):
                 self.nxt()
-                val = self.value()
+                if self._formula_ahead():
+                    formula = self.formula(n)
+                else:
+                    val = self.value()
             elif self.at_kw("default"):
                 self.nxt()
                 dflt = self.value()
@@ -1487,11 +1645,21 @@ class _Parser:
                 self.extras(n, ATTR_ORDER)
             else:
                 break
-        bare = getattr(n, "untyped_head", False) and dflt is None and len(n.attrs) == 2 and val is not None
+        bare = getattr(n, "untyped_head", False) and dflt is None and len(n.attrs) == 2 and (
+            val is not None or formula is not None)
         has_block = self.at("punct", "{")
         self.block(n, False)
         if bare and not has_block:
             n.value_only = True  # 'Name = value': in an instance, sets the value its class declares
+        if formula is not None:
+            from .calc import FORMULA, formula_of
+
+            if any(isinstance(c, Node) and c.tag == "Attribute" and c.get("Name") == FORMULA for c in n.children):
+                raise self.err(f"'{n.get('Name')}' has a formula, so it cannot also have a nested attribute "
+                               f"named {FORMULA} (that is where the formula is stored)", c)
+            n.children.append(Node("Attribute", [("Name", FORMULA), ("AttributeDataType", "xs:string")],
+                                   [Node("Value", text=formula)], line=c.line))
+            assert formula_of(n) is not None
         i = 0
         while i < len(n.children) and (isinstance(n.children[i], Comment) or n.children[i].tag == "Description"):
             i += 1
@@ -1594,6 +1762,36 @@ class _Parser:
 LIB_KWS = {"unitclasslib", "roleclasslib", "interfaceclasslib", "attributetypelib"}
 
 
+def _line_col(src: str, pos: int) -> tuple[int, int]:
+    line = src.count("\n", 0, pos) + 1
+    return line, pos - (src.rfind("\n", 0, pos) + 1) + 1
+
+
+def calc_location(item):
+    """(file or None, line, col) of a calculation item, for messages."""
+    n = item.node
+    if getattr(n, "formula_line", None) is not None and not getattr(n, "copied", False) and item.kind == "formula":
+        return getattr(n, "formula_file", None), n.formula_line, n.formula_col
+    c = item.constraint
+    if c is not None and c.line:
+        return getattr(c, "file", None), c.line, 1
+    return getattr(n, "file", None), n.line or 1, getattr(n, "name_col", 1)
+
+
+def calc_errors(parser) -> None:
+    """Raises the first formula error of a parsed model as an AmltError."""
+    res = parser.calc
+    if res is None:
+        return
+    for it in res.errors:
+        file, line, col = calc_location(it)
+        if getattr(it.node, "formula_span", None) and not getattr(it.node, "copied", False) and it.pos:
+            src = parser.root.src if file is None else parser.read(file)
+            line, col = _line_col(src, it.node.formula_span[0] + it.pos)
+        nm = f"'{it.node.get('Name')}'"
+        raise AmltError(line, col, it.error if nm in it.error else f"{nm}: {it.error}", file)
+
+
 def _norm(path):
     import os
     from pathlib import Path
@@ -1656,6 +1854,12 @@ def parse_text(src: str, libraries=STDLIB, path=None, read=None) -> Document:
     return _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read).document()
 
 
-def to_xml(src: str, libraries=STDLIB, path=None, read=None) -> bytes:
+def to_xml(src: str, libraries=STDLIB, path=None, read=None, calc: bool = True) -> bytes:
+    """AMLT -> CAEX XML. A formula that cannot be worked out is an error (``calc=False``:
+    only syntax and references are checked; the value is left out)."""
     from .xmlmodel import serialize
-    return serialize(parse_text(src, libraries, path, read))
+    p = _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read)
+    doc = p.document()
+    if calc:
+        calc_errors(p)
+    return serialize(doc)

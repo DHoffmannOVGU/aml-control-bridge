@@ -1,0 +1,17 @@
+// Feature 4: requirements.
+// 'require' states a rule about an attribute. It is stored with the attribute as a standard
+// CAEX Constraint, and 'amlbridge check' reports it when it does not hold.
+caex 3.0 file "04-requirement.aml"
+
+from ConveyorLib import Cell, Motor
+
+instances Plant {
+  Cell Cell1 {
+    Supply: double = 2 unit "kW"
+    TotalPower: double = sum(children.RatedPower) unit "kW"
+    require TotalPower <= Supply "power budget"
+    Motor M1 { RatedPower: double = 0.75 unit "kW" }
+    Motor M2 { RatedPower: double = 1.1 unit "kW" }
+    Motor Fan { RatedPower: double = 0.25 unit "kW" }
+  }
+}

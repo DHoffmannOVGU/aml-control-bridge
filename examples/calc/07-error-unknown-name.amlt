@@ -1,0 +1,12 @@
+// Error 2: a name that does not exist (a typo).
+caex 3.0 file "07-error-unknown-name.aml"
+
+from ConveyorLib import BeltConveyor
+
+instances Plant {
+  BeltConveyor Belt1 {
+    Length: double = 1200 unit "mm"
+    Speed: double = 0.3 unit "m/s"
+    TransitTime: double = Length / Sped unit "s"
+  }
+}

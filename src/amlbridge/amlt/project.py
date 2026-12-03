@@ -24,14 +24,12 @@ The project is one CAEX document: ``amlbridge xml`` writes one standard .aml fil
 from __future__ import annotations
 
 import json
-import os
-import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .notation import (
-    AmltError, IDENT, KEYWORDS, NAMED, Part, STDLIB, _libraries, _norm, _Parser, _Printer, _rel, fmt_key, lex,
+    AmltError, NAMED, STDLIB, _libraries, _norm, _Parser, _Printer, _rel, fmt_key, lex,
 )
 from .xmlmodel import parse as parse_xml, serialize
 

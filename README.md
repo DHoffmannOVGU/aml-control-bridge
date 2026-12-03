@@ -26,12 +26,13 @@ in is described in [docs/packs.md](docs/packs.md).
 
 | Path | What |
 |---|---|
-| `src/amlbridge`, `tests`, `docs` | Core Python package `amlbridge` (AMLT, typed check, standard libraries, pack loading, CLI). No dependencies. |
+| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`). `cli/`: the command line, one module per command group. `packs.py`: pack loading |
+| `tests` | Core tests (no pack needed) |
+| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in |
+| `examples` | Example models shared by core and packs, see [examples/README.md](examples/README.md) |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
-| `examples` | Example models shared by core and packs: `sorting-station` (AR APC station), `split-station` (the same station as a model in six files), `typed` (typed AMLT features) |
-| `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml`, `.amlt`, outline, AML Canvas, pack API |
+| `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml` and `.amlt` editing, IDs, multi-file models, calculations, AML Canvas diagrams, pack API |
 | `editors/aml-control` | AML Control extension: the control pack in the editor (AR APC check, build plan, generators, FORTE test, Structured Text) |
-| `editors/aml-canvas` | AML Canvas 0.0.1 as a standalone extension (also built into AML Workbench) |
 | `editors/theia-app` | AML Workbench app: branded Eclipse Theia shell bundling the core extension and the control pack |
 
 All names (amlbridge, AML Workbench, AML Control, AMLT, AML Canvas) and artwork are
@@ -51,9 +52,11 @@ pip install -e packs/control             # the control pack (optional)
 amlbridge text examples/sorting-station/station.aml -o station.amlt   # readable text
 amlbridge xml station.amlt -o station.aml                              # back to CAEX XML, lossless
 amlbridge check examples/typed/01-typed-elements.amlt                  # strict type check
+amlbridge calc examples/calc/05-class-instances.amlt                   # formulas and requirements
 amlbridge ids sync station.amlt                                        # keep IDs after renames and moves by hand
 amlbridge split station.amlt SortingStation/ControlApplication         # move a body into a file of its own
 amlbridge xml examples/split-station/control/application.amlt          # any file of a multi-file model
+amlbridge files examples/split-station/station.amlt                    # the files of that model
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
 pytest

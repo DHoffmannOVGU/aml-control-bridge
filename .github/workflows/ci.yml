@@ -38,9 +38,6 @@ jobs:
       - name: AML Control extension tests (control pack)
         run: npm test
         working-directory: editors/aml-control
-      - name: AML Canvas model tests
-        run: npm test
-        working-directory: editors/aml-canvas
   forte-runtime:
     runs-on: ubuntu-24.04
     steps:

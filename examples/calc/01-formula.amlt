@@ -1,0 +1,14 @@
+// Feature 1: a value from a formula.
+// TransitTime is worked out from Length and Speed. The CAEX XML gets the result as the
+// attribute's plain value, and the formula as its nested attribute "Formula".
+caex 3.0 file "01-formula.aml"
+
+from ConveyorLib import BeltConveyor
+
+instances Plant {
+  BeltConveyor Belt1 {
+    Length: double = 1200 unit "mm"
+    Speed: double = 0.3 unit "m/s"
+    TransitTime: double = Length / Speed unit "s"
+  }
+}

@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .notation import index
+from .calc import formula_of
 from .xmlmodel import Document, Node
 
 CLASS_TAGS = {"RoleClass": "role", "SystemUnitClass": "unit", "InterfaceClass": "interface"}
@@ -233,7 +233,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                 if cls_node is not None and in_instances:
                     for at in c.elements:
                         if at.tag == "Attribute" and getattr(at, "inherited", False) and not any(
-                                v.tag in ("Value", "DefaultValue") for v in at.elements):
+                                v.tag in ("Value", "DefaultValue") for v in at.elements) and formula_of(at) is None:
                             out.append(_F(c, "missing-value",
                                           f"'{c.get('Name')}' gives no value for '{at.get('Name')}'; its class "
                                           f"{cls_node.get('Name')} declares it without one, so each instance sets it "
@@ -281,4 +281,37 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
 
     visit(doc.root, False)
     links(doc.root)
+    out += calc_findings(doc)
     return sorted(set(out), key=lambda f: (f.file or "", f.line, f.code, f.message))
+
+
+def calc_code(item) -> str:
+    """The finding code of a calculation item."""
+    if item.kind in ("require", "constraint"):
+        return "requirement" if item.kind == "require" else "constraint"
+    if item.kind == "stale":
+        return "stale-value"
+    e = item.error or ""
+    for key, code in (("unit mismatch", "unit-mismatch"), ("unknown name", "unknown-name"), ("has no attribute", "unknown-name"),
+                      ("circular", "circular"), ("is calculated by its class", "calculated-value")):
+        if key in e:
+            return code
+    return "formula"
+
+
+def calc_findings(doc: Document, result=None) -> list[Finding]:
+    """Formulas that cannot be worked out, requirements that are not met, stale values."""
+    from .calc import evaluate
+    from .notation import calc_location
+
+    res = result if result is not None else evaluate(doc.root, write=False)
+    out = []
+    for it in res.items:
+        if not it.error:
+            continue
+        file, line, _ = calc_location(it)
+        where = it.node.get("Name")
+        owner = it.owner.get("Name") if it.owner is not None and it.owner.get("Name") else None
+        msg = it.error if it.kind != "formula" else f"{owner + '.' if owner else ''}{where}: {it.error}"
+        out.append(Finding(line, calc_code(it), msg, it.severity, str(file) if file is not None else None))
+    return out
