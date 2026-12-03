@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AML Diagram preview</title>
+<link rel="stylesheet" href="/diagram.css">
+<style>
+  body { display: flex; }
+  #root { flex: 1; min-width: 0; }
+  #text { width: 40%; max-width: 620px; border-left: 1px solid var(--d-border); background: var(--d-bg); display: flex; flex-direction: column; }
+  #text.hidden { display: none; }
+  #text header { padding: 10px 12px; border-bottom: 1px solid var(--d-border); background: var(--d-panel); color: var(--d-muted); font-size: 12px; min-height: 40px; display: flex; align-items: center; }
+  #text pre { margin: 0; flex: 1; overflow: auto; font: 12px/1.55 var(--d-mono); padding: 8px 0; counter-reset: ln; }
+  #text pre span { display: block; padding: 0 12px 0 0; white-space: pre; }
+  #text pre span::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 3.2em; padding-right: 1em; text-align: right; color: color-mix(in srgb, var(--d-muted) 60%, transparent); }
+  #text pre span.changed { background: color-mix(in srgb, #3fb68b 22%, transparent); }
+  #text pre span.at { background: color-mix(in srgb, #4fa3e0 25%, transparent); }
+  .kw { color: #c792ea; } .ty { color: #4fa3e0; } .st { color: #c3e88d; } .cm { color: #7f8b99; font-style: italic; } .nu { color: #f78c6c; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<aside id="text"><header id="text-head">AMLT text</header><pre id="code"></pre></aside>
+<script>
+(function () {
+  const listeners = new Set();
+  const emit = (m) => listeners.forEach((f) => f(m));
+  const code = document.getElementById('code');
+  const params = new URLSearchParams(location.search);
+  if (params.has('notext')) document.getElementById('text').classList.add('hidden');
+  let last = '';
+  const KW = /\b(caex|file|from|import|units|roles|interfaces|instances|unitclasslib|unitclass|element|interface|supports|role|link|doc|version|unit|default|ids|automationml)\b/g;
+  function hl(line, types) {
+    const esc = line.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    if (/^\s*\/\//.test(line)) return '<i class="cm">' + esc + '</i>';
+    return esc.replace(/("(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?\b)|\b([A-Za-z_]\w*)\b/g, (m, s, n, w) => {
+      if (s) return '<i class="st">' + s + '</i>';
+      if (n) return '<i class="nu">' + n + '</i>';
+      if (KW.test(w)) { KW.lastIndex = 0; return '<i class="kw">' + w + '</i>'; }
+      KW.lastIndex = 0;
+      if (types.has(w)) return '<i class="ty">' + w + '</i>';
+      return w;
+    });
+  }
+  function showText(text, before, at) {
+    const lines = text.split('\n');
+    const old = new Set((before || '').split('\n'));
+    const types = new Set();
+    for (const m of text.matchAll(/^\s*from \S+ import (?:units |roles |interfaces )?(.+)$/gm)) m[1].split(',').forEach((t) => types.add(t.trim()));
+    code.innerHTML = lines.map((l, i) => '<span' + ((before && !old.has(l) && l.trim()) ? ' class="changed"' : at === i + 1 ? ' class="at"' : '') + '>' + (hl(l, types) || ' ') + '</span>').join('');
+    const first = code.querySelector('.changed, .at');
+    if (first) first.scrollIntoView({ block: 'center' });
+    last = text;
+  }
+  async function refresh(before, at) {
+    const r = await (await fetch('/api/model')).json();
+    document.getElementById('text-head').textContent = r.file + ' (AMLT text: what the diagram edits)';
+    showText(r.text, before, at);
+    emit(r.model ? { type: 'model', model: r.model } : { type: 'model', error: r.error });
+  }
+  let state = null;
+  try { state = JSON.parse(sessionStorage.getItem('aml-diagram') || 'null'); } catch (e) { /* none */ }
+  window.AmlDiagramHost = {
+    getState: () => state,
+    setState: (s) => { state = s; try { sessionStorage.setItem('aml-diagram', JSON.stringify(s)); } catch (e) { /* none */ } },
+    edit: async (op) => {
+      const r = await (await fetch('/api/edit', { method: 'POST', body: JSON.stringify({ op }) })).json();
+      emit(r.error ? { type: 'editResult', error: r.error } : { type: 'editResult', notes: r.notes });
+      if (!r.error) await refresh(r.before);
+    },
+    reveal: (line) => { document.getElementById('text').classList.remove('hidden'); showText(last, null, line); },
+    openText: () => document.getElementById('text').classList.toggle('hidden'),
+    listen: (f) => { listeners.add(f); return () => listeners.delete(f); },
+    ready: () => refresh(),
+  };
+})();
+</script>
+<script src="/diagram.js"></script>
+</body>
+</html>

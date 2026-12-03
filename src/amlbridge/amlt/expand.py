@@ -165,7 +165,7 @@ def merge(base: list, body: list, on_added=None) -> list:
 
 def _take_place(x: Node, b: Node) -> None:
     """The merged node stands where the instance writes it (for errors, rename, editor)."""
-    for k in ("name_span", "block_span", "id_at", "id_src", "id_tok", "file", "no_id", "name_col"):
+    for k in ("name_span", "block_span", "stmt_span", "id_at", "id_src", "id_tok", "file", "no_id", "name_col"):
         if hasattr(b, k):
             setattr(x, k, getattr(b, k))
     x.line = b.line

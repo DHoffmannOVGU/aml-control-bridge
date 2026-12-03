@@ -1489,6 +1489,7 @@ class _Parser:
                 n = self.attribute()
         else:
             raise self.err(f"unexpected {c.val!r}")
+        n.stmt_span = (c.pos, self.t[self.p - 1].end)  # the whole statement in its file (for editors)
         parent.children.append(n)
 
     def table(self, parent: Node, ref):

@@ -1,3 +1,6 @@
+# 0.0.9
+AML Diagram: a general visual modeling view for `.amlt` files ("Open in AML Diagram"), built with React Flow, next to the domain views (AML Canvas for control, the PPR Behaviour view). Two tabs: **Classes** (create a system unit class by dragging a role from a library, add interfaces by dragging an interface class onto it, add attributes, derive from another class) and **Instances** (drag a class into the canvas or into an element, connect two ports to link them, set attribute values, rename, delete). Role classes, interface classes and attribute types are only picked from libraries, never created. Every change is a small edit of the AMLT text (needed imports are added), so undo, save and diffs work as usual. `.aml` files open read only. Needs amlbridge with the `diagram` command.
+
 # 0.0.8
 Calculations in AMLT: the result of each formula is shown next to it while you type, each instance shows the results of its class's formulas on its line, requirements (`require ...`) show whether they hold, and formula errors (unit mismatch, unknown name, circular formulas) go to Problems. Highlighting for `require`, operators and functions; snippets `calc` and `require`. Setting `amlbridge.amlt.showResults`. Needs amlbridge with the `calc` command.
 
