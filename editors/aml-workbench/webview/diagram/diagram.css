@@ -18,6 +18,11 @@
   --d-font: var(--vscode-font-family, system-ui, -apple-system, "Segoe UI", sans-serif);
   --d-mono: var(--vscode-editor-font-family, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
 }
+/* Light themes (e.g. AML Workbench Light): darker kind colours so badges, ports and links read on white. */
+body.vscode-light, body.vscode-high-contrast-light {
+  --d-unit: #1d6fb8; --d-role: #1f8a5c; --d-iface: #c25e00;
+  --d-container: color-mix(in srgb, var(--d-panel) 70%, transparent);
+}
 html, body, #root { margin: 0; height: 100%; background: var(--d-bg); color: var(--d-fg); font: 13px/1.4 var(--d-font); overflow: hidden; }
 * { box-sizing: border-box; }
 button, select, input { font: inherit; font-size: 12px; color: var(--d-fg); }
