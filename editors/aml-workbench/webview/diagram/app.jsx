@@ -385,7 +385,7 @@ function Diagram({ host }) {
   const rf = useReactFlow();
   const wrap = useRef(null);
 
-  useEffect(() => host.setState({ mode, hierarchy: hid, positions: saved }), [mode, hid, saved]);
+  useEffect(() => { host.setState({ mode, hierarchy: hid, positions: saved }); }, [mode, hid, saved]);
 
   const send = useCallback((op) => {
     setBusy(true);

@@ -14,7 +14,7 @@ function vscodeHost() {
   window.addEventListener('message', (e) => listeners.forEach((f) => f(e.data)));
   return {
     getState: () => vscode.getState(),
-    setState: (s) => vscode.setState(s),
+    setState: (s) => { vscode.setState(s); },
     edit: (op) => vscode.postMessage({ type: 'edit', op }),
     reveal: (line) => vscode.postMessage({ type: 'reveal', line }),
     openText: () => vscode.postMessage({ type: 'openText' }),
