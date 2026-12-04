@@ -52,7 +52,7 @@ export class AmlGettingStartedWidget extends GettingStartedWidget {
                 <a role='button' tabIndex={0} onClick={() => this.commandRegistry.executeCommand(id)}>{label}</a>
             </div>;
         return <div className='gs-section'>
-            <h3 className='gs-section-header'><i className='codicon codicon-circuit-board'></i>AML toolchain</h3>
+            <h3 className='gs-section-header'><i className='codicon codicon-circuit-board'></i>Control code (experimental)</h3>
             {cmd('amlbridge.newBaseline', 'New AR APC baseline')}
             {cmd('amlbridge.validate', 'Validate a baseline')}
             {cmd('amlbridge.generate4diac', 'Generate a 4diac project')}

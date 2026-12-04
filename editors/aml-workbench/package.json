@@ -286,6 +286,39 @@
         "contents": "New to AutomationML? Start from an example: it is copied to your examples folder and opened.\n[Open an AML example](command:amlbridge.openExample)",
         "when": "workbenchState == empty"
       }
+    ],
+    "walkthroughs": [
+      {
+        "id": "aml-workbench-start",
+        "title": "Get started with AML Workbench",
+        "description": "Open an example model, look at it as text and as a diagram, and check it.",
+        "steps": [
+          {
+            "id": "example",
+            "title": "Open an example",
+            "description": "Start from a model that ships with the editor: a packaging cell, a gearbox assembly (product, process, resource), calculations or typed AML. It is copied to your examples folder, so you can change it.\n[Open an example](command:amlbridge.openExample)",
+            "media": {
+              "markdown": "walkthrough/example.md"
+            }
+          },
+          {
+            "id": "views",
+            "title": "Text and diagram",
+            "description": "An .amlt file is AutomationML as readable text. The same model opens as a diagram, where you create system unit classes from library roles and instances of them.\n[Open in AML Diagram](command:amlDiagram.open)",
+            "media": {
+              "markdown": "walkthrough/views.md"
+            }
+          },
+          {
+            "id": "check",
+            "title": "Check the model",
+            "description": "Errors show on the line they are about and in Problems, formulas show their results while you type, and saving writes the CAEX XML (.aml) next to the text.\n[Validate](command:amlbridge.validate)",
+            "media": {
+              "markdown": "walkthrough/check.md"
+            }
+          }
+        ]
+      }
     ]
   },
   "amlWorkbench": {
