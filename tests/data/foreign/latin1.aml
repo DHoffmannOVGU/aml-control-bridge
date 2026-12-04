@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<CAEXFile FileName="latin1.aml" SchemaVersion="3.0" xmlns="http://www.dke.de/CAEX">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<InstanceHierarchy Name="Anlage">
+		<InternalElement Name="Förderband" ID="b1">
+			<Description>Großes Förderband</Description>
+		</InternalElement>
+	</InstanceHierarchy>
+</CAEXFile>

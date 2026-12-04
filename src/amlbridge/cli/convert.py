@@ -22,6 +22,10 @@ def add_parsers(sub) -> None:
     x.add_argument("--check", action="store_true", help="only check the syntax, references and formulas")
     x.add_argument("--no-calc", action="store_true", help="with --check: leave formulas out of the check "
                    "(editors show them with 'calc')")
+    x.add_argument("--fresh-layout", action="store_true",
+                   help="write the output in amlbridge's own layout even if it exists. By default an existing "
+                        "output file keeps its layout: only the parts that changed are written anew, the rest "
+                        "stays byte for byte as it was (encoding, BOM, line endings, indentation)")
     x.add_argument("--no-pin", action="store_true",
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
     x.set_defaults(func=xml_cmd)
@@ -53,7 +57,9 @@ def add_libs_parser(sub) -> None:
 def text_cmd(a, libs, read, entry) -> int:
     from ..amlt import AmltError, installed, project, to_text
 
-    xml = a.input.read_bytes()
+    from ..container import read_model
+
+    xml = read_model(a.input)
     if a.output and a.output.suffix.lower() == ".amlt" and a.output.exists() and not a.flat:
         out_entry = project.entry_of(a.output)
         try:
@@ -89,7 +95,9 @@ def xml_cmd(a, libs, read, entry) -> int:
         print(f"{a.input}: ok")
         return 0
     if a.output:
-        a.output.write_bytes(data)
+        from ..container import write_model
+
+        write_model(a.output, data, keep_layout=not a.fresh_layout)
     else:
         sys.stdout.buffer.write(data)
     if not a.no_pin and a.input.suffix.lower() == ".amlt":
@@ -131,13 +139,19 @@ def roundtrip_cmd(a, libs, read, entry) -> int:
         else:
             print(f"{shown(None, entry, a.input)}: lossless round trip, {n} file(s) byte-identical")
         return 0
-    xml = a.input.read_bytes()
+    from ..amlt import serialize
+    from ..container import read_model
+
+    xml = read_model(a.input)
+    orig = parse_xml(xml)
     back = to_xml(to_text(xml, libs), libs)
-    diffs = differences(parse_xml(xml), parse_xml(back))
+    diffs = differences(orig, parse_xml(back))
     for d in diffs:
         print(f"difference: {d}")
     if not diffs:
-        kind = "byte-identical" if back == xml else "same content (layout differs)"
+        # what saving into the existing file writes: its own layout, only changes written anew
+        kept = serialize(parse_xml(back), like=orig)
+        kind = "byte-identical" if kept == xml else "same content (layout differs)"
         print(f"{a.input}: lossless round trip, {kind}")
     return 1 if diffs else 0
 
@@ -149,7 +163,9 @@ def check_cmd(a, libs, read, entry) -> int:
     if read is not None:
         doc = parse_text(read(entry), libs, path=entry, read=read)
     else:
-        doc = parse_xml(a.input.read_bytes())
+        from ..container import read_model
+
+        doc = parse_xml(read_model(a.input))
     findings = check(doc, libs)
     for f in findings:
         print(f"{shown(f.file, entry, a.input)}:{f.line}: {f.severity}: {f.code}: {f.message}")

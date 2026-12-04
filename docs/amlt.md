@@ -456,9 +456,10 @@ details.
 
 | Command | What it does |
 |---|---|
-| `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split |
-| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table |
-| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
+| `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML (or an `.amlx` container's root document) to AMLT. Writing into the entry of a multi-file project keeps its split |
+| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin] [--fresh-layout]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table. Into an existing `.aml` it keeps that file's layout (only changed lines change); into an `.amlx` it replaces the root document and keeps the other parts |
+| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing, and says whether saving it back gives the same bytes |
+| `amlx FILE.amlx [--json] [--extract DIR]` | the parts of an AutomationML container; see [real-world-files.md](real-world-files.md) |
 | `check FILE` | strict type check, formulas, requirements and CAEX constraints |
 | `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
 | `libs [NAME]` | the installed libraries, or the classes of one |

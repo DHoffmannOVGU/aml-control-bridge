@@ -1,0 +1,36 @@
+﻿<CAEXFile FileName='foreign-2.15.aml' SchemaVersion="2.15" xsi:noNamespaceSchemaLocation="CAEX_ClassModel_V2.15.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <AdditionalInformation AutomationMLVersion="2.0" />
+  <AdditionalInformation>
+    <WriterHeader>
+      <WriterName>Some Engineering Tool</WriterName>
+      <WriterID>tool-1</WriterID>
+      <WriterVendor>Vendor</WriterVendor>
+      <WriterVendorURL>https://example.invalid</WriterVendorURL>
+      <WriterVersion>4.2</WriterVersion>
+      <WriterRelease>4.2.1</WriterRelease>
+      <LastWritingDateTime>2026-01-01T10:00:00</LastWritingDateTime>
+    </WriterHeader>
+  </AdditionalInformation>
+  <ExternalReference Path="Libs/Devices.aml" Alias="Dev" />
+  <InstanceHierarchy Name="Plant">
+    <Version>1.0</Version>
+    <!-- exported by Some Engineering Tool -->
+    <InternalElement Name="Line 1" ID="{4C1E0001-0000-0000-0000-000000000001}"
+                     RefBaseSystemUnitPath="Dev@DeviceLib/Line">
+      <Description>Main line &#xD;&#xA;second line</Description>
+      <Attribute Name="Speed" AttributeDataType="xs:double" Unit="m/s">
+        <Value>0.5</Value>
+      </Attribute>
+      <ExternalInterface Name="Power" ID="{4C1E0001-0000-0000-0000-0000000000A1}" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface" />
+      <InternalElement Name="Motor" ID="{4C1E0001-0000-0000-0000-000000000002}">
+        <Attribute Name='Power' AttributeDataType='xs:double' Unit='kW'>
+          <Value>0.75</Value>
+        </Attribute>
+        <ExternalInterface Name="Power" ID="{4C1E0001-0000-0000-0000-0000000000A2}" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface" />
+        <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole" />
+      </InternalElement>
+      <InternalLink Name="Supply" RefPartnerSideA="{4C1E0001-0000-0000-0000-000000000001}:Power" RefPartnerSideB="{4C1E0001-0000-0000-0000-000000000002}:Power" />
+      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole" />
+    </InternalElement>
+  </InstanceHierarchy>
+</CAEXFile>

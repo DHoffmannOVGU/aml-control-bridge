@@ -7,6 +7,7 @@
 'use strict';
 const path = require('path');
 const vscode = require('vscode');
+const { fileOf } = require('./amlx-ext');
 const layout = require('./amlt-layout');
 
 const VIEW_TYPE = 'amlDiagram.editor';
@@ -29,8 +30,7 @@ class AmlDiagramProvider {
     const media = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'diagram');
     panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
     panel.webview.html = this.html(panel.webview, media);
-    const file = document.uri.fsPath;
-    const cwd = path.dirname(file);
+    const { file, cwd } = fileOf(document.uri); // a part of an .amlx: its container
 
     let pending = null, seq = 0;
     const push = async () => {

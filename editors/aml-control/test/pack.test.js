@@ -20,6 +20,7 @@ const vscode = {
   Range,
   Position: class {},
   Disposable: class { constructor(fn) { this.dispose = fn; } },
+  EventEmitter: class { constructor() { this.event = () => ({}); } fire() {} },
   Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
   Uri: { joinPath: () => ({}), file: (p) => ({ fsPath: p }) },
   languages: {
@@ -41,6 +42,7 @@ const vscode = {
     onDidOpenTextDocument: () => ({}), onDidSaveTextDocument: () => ({}), onDidCloseTextDocument: () => ({}),
     onDidChangeConfiguration: () => ({}),
     onDidChangeTextDocument: () => ({}), onWillSaveTextDocument: () => ({}),
+    registerFileSystemProvider: () => ({}),
   },
   extensions: { getExtension: () => coreExt },
 };
