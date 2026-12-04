@@ -7,6 +7,7 @@
 | [typed](typed) | Typed AML: library classes as keywords, a device library, the strict check, signals and links, product/process/resource | `amlbridge check typed/03-strict-checking.amlt` |
 | [diagram](diagram) | A packaging cell built in the AML Diagram view: system unit classes that support AutomationML roles, instances of them in a work cell, signal links | `node editors/aml-workbench/tools/diagram-preview/serve.js examples/diagram/packaging-cell.amlt` |
 | [ppr](ppr) | Product, process, resource: a gearbox assembly with parts, assembly steps and station equipment linked by PPR connectors, and a cycle time checked against the takt | `amlbridge calc ppr/gearbox-assembly.amlt` |
+| [versions](versions) | Two engineers change the same .aml on two branches: model-level diff, Git merge by element, a real conflict | `python versions/make_demo.py ~/aml-versions-demo` |
 | [calc](calc) | Calculations: formulas, units, `children`, requirements, class formulas, and the errors you get when something is wrong | `amlbridge calc calc/05-class-instances.amlt` |
 
 The editor ships `diagram`, `ppr`, `calc` and `typed` as starter examples ("AML: Open an

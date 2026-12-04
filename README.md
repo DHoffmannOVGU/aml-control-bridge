@@ -26,9 +26,9 @@ in is described in [docs/packs.md](docs/packs.md).
 
 | Path | What |
 |---|---|
-| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`). `cli/`: the command line, one module per command group. `packs.py`: pack loading |
+| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), diff and merge (`compare`), calculations (`calc`, `units`), XML model (`xmlmodel`). `cli/`: the command line, one module per command group. `packs.py`: pack loading |
 | `tests` | Core tests (no pack needed) |
-| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in |
+| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [versions.md](docs/versions.md): diff, merge and Git. [packs.md](docs/packs.md): how a domain pack plugs in |
 | `examples` | Example models shared by core and packs, see [examples/README.md](examples/README.md) |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
 | `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml` and `.amlt` editing, IDs, multi-file models, calculations, AML Canvas diagrams, pack API |
@@ -57,6 +57,8 @@ amlbridge ids sync station.amlt                                        # keep ID
 amlbridge split station.amlt SortingStation/ControlApplication         # move a body into a file of its own
 amlbridge xml examples/split-station/control/application.amlt          # any file of a multi-file model
 amlbridge files examples/split-station/station.amlt                    # the files of that model
+amlbridge diff station.aml --rev HEAD~1                                # what changed, by element
+amlbridge git setup                                                    # readable git diff, merge by element
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
 pytest
