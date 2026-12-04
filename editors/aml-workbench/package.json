@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams (a general AML Diagram plus domain views), with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -28,7 +28,8 @@
     "onLanguage:aml",
     "onLanguage:amlt",
     "workspaceContains:**/*.aml",
-    "workspaceContains:**/*.amlt"
+    "workspaceContains:**/*.amlt",
+    "onStartupFinished"
   ],
   "contributes": {
     "languages": [
@@ -159,6 +160,12 @@
         "title": "Open as text",
         "category": "AML",
         "icon": "$(code)"
+      },
+      {
+        "command": "amlbridge.ai.setup",
+        "title": "Connect an AI assistant...",
+        "category": "AML",
+        "icon": "$(sparkle)"
       }
     ],
     "menus": {
@@ -265,6 +272,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show info-level diagnostics (such as unused signals) in the Problems panel."
+        },
+        "amlbridge.ai.mcpServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Offer the AML tools (read, check and edit models, look up library classes) to the AI assistants of the editor, such as VS Code's agent mode or Theia AI, through an MCP server (amlbridge mcp) for each workspace folder. Nothing is sent anywhere unless you use such an assistant."
         }
       }
     },
@@ -345,7 +357,13 @@
         },
         "editor.semanticHighlighting.enabled": true
       }
-    }
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "amlWorkbench.mcp",
+        "label": "AML Workbench"
+      }
+    ]
   },
   "amlWorkbench": {
     "examples": [
@@ -381,7 +399,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js && node test/complete.test.js && node test/layout.test.js",
+    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js && node test/complete.test.js && node test/layout.test.js && node test/ai.test.js",
     "package": "vsce package --no-dependencies",
     "build:webviews": "cd webview && npm install && npm run build",
     "vscode:prepublish": "node tools/bundle-examples.cjs ."

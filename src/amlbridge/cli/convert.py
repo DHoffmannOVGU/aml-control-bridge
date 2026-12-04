@@ -33,6 +33,7 @@ def add_parsers(sub) -> None:
 
     c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
     c.add_argument("input", type=Path)
+    c.add_argument("--json", action="store_true", help="print the findings as JSON (for agents and scripts)")
     c.set_defaults(func=check_cmd)
 
     for cmd in (t, x, r, c):
@@ -151,9 +152,18 @@ def check_cmd(a, libs, read, entry) -> int:
     else:
         doc = parse_xml(a.input.read_bytes())
     findings = check(doc, libs)
+    n_err = sum(1 for f in findings if f.severity == "error")
+    if getattr(a, "json", False):
+        import json
+
+        print(json.dumps({"file": str(a.input), "ok": n_err == 0, "errors": n_err,
+                          "warnings": len(findings) - n_err,
+                          "findings": [{"file": shown(f.file, entry, a.input), "line": f.line,
+                                        "severity": f.severity, "code": f.code, "message": f.message}
+                                       for f in findings]}, ensure_ascii=False))
+        return 1 if n_err else 0
     for f in findings:
         print(f"{shown(f.file, entry, a.input)}:{f.line}: {f.severity}: {f.code}: {f.message}")
-    n_err = sum(1 for f in findings if f.severity == "error")
     print(f"{a.input}: {n_err} error(s), {len(findings) - n_err} warning(s), "
           f"{len(libs.libs)} libraries installed")
     return 1 if n_err else 0

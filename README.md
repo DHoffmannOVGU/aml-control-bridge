@@ -26,9 +26,9 @@ in is described in [docs/packs.md](docs/packs.md).
 
 | Path | What |
 |---|---|
-| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`). `cli/`: the command line, one module per command group. `packs.py`: pack loading |
+| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`). `agent/`: tools and MCP server for AI assistants. `cli/`: the command line, one module per command group. `packs.py`: pack loading |
 | `tests` | Core tests (no pack needed) |
-| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in |
+| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in. [ai-assistants.md](docs/ai-assistants.md): MCP server and tools for AI assistants |
 | `examples` | Example models shared by core and packs, see [examples/README.md](examples/README.md) |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
 | `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml` and `.amlt` editing, IDs, multi-file models, calculations, AML Canvas diagrams, pack API |
@@ -59,10 +59,13 @@ amlbridge xml examples/split-station/control/application.amlt          # any fil
 amlbridge files examples/split-station/station.amlt                    # the files of that model
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
+amlbridge mcp --root examples                                          # MCP server for AI assistants
+amlbridge tool aml_find_classes '{"query": "conveyor"}'                # the same tools from a shell
 pytest
 ```
 
-AMLT is described in [docs/amlt.md](docs/amlt.md). The control pack's commands
+AMLT is described in [docs/amlt.md](docs/amlt.md). AI assistants (MCP server, agent tools,
+the editor's integration) are in [docs/ai-assistants.md](docs/ai-assistants.md). The control pack's commands
 (`validate`, `plan`, `generate`) are in [packs/control/README.md](packs/control/README.md).
 
 ## Open decisions

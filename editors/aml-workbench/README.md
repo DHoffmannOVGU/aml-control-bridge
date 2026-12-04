@@ -28,9 +28,10 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 - Inline diagnostics on open and save: AMLT syntax and reference errors (`amlbridge xml --check`) plus the checks of installed packs (for example AML Control's `amlbridge validate`), placed on the element they name. The strict type check (`amlbridge check`) is command-line only for now.
 - AML Workbench Dark colour theme.
 - **Starter examples**: "AML: Open an example..." (also on the AML Workbench welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` and opens it: a packaging cell (in the AML Diagram), a gearbox assembly (product, process, resource), calculations, typed AML. Packs add theirs (AML Control: the sorting station). An existing copy is reopened as it is, never overwritten.
+- **AI assistants**: the AML tools (read, check and edit models, find and describe library classes) are offered to the editor's AI assistants as an MCP server per workspace folder (`amlbridge mcp`), for example to VS Code's agent mode. "AML: Connect an AI assistant..." sets up Claude Code, Cursor or any other MCP client for the open folder and writes `AGENTS.md` with the guide for assistants. No model or key is included. See `docs/ai-assistants.md` in the repository.
 - **Pack API** for domain packs: `registerValidator`, `run` and helpers, see `docs/packs.md` in the repository.
 
-Settings: `amlbridge.path`, `amlbridge.examplesFolder`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.showInfo`.
+Settings: `amlbridge.path`, `amlbridge.examplesFolder`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.ai.mcpServer`, `amlbridge.showInfo`.
 
 ## Setup
 

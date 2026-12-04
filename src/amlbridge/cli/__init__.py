@@ -14,6 +14,9 @@ Core:
     amlbridge files FILE.amlt                        the files of a multi-file project
     amlbridge locate FILE.amlt PATH                  where an element is written (for editors)
     amlbridge packs                                  installed domain packs
+    amlbridge mcp [--root DIR]                       MCP server for AI assistants (stdin/stdout)
+    amlbridge tool NAME '{"file": ...}'              call one assistant tool, JSON result
+    amlbridge guide                                  the guide for AI assistants
 
 Packs add their own commands; the control pack (amlbridge-control) adds
 ``validate``, ``plan`` and ``generate``. See ``amlbridge.packs``.
@@ -33,7 +36,7 @@ import argparse
 
 from .. import __version__
 from .. import packs as packsmod
-from . import calc, convert, diagram, files, ids
+from . import agent, calc, convert, diagram, files, ids
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     ids.add_parsers(sub)
     files.add_parsers(sub)         # split, join, files, locate
     diagram.add_parsers(sub)
+    agent.add_parsers(sub)         # mcp, tool, guide
     pk = sub.add_parser("packs", help="list the installed domain packs")
     pk.set_defaults(func=packs_cmd)
 
@@ -63,7 +67,7 @@ def packs_cmd(a) -> int:
     packs = packsmod.installed()
     if not packs:
         print("no packs installed (the core alone: text, xml, roundtrip, check, calc, libs, ids, split, join, files, "
-              "locate, diagram)")
+              "locate, diagram, mcp, tool, guide)")
     for p in packs:
         print(f"{p.name} {p.version}  {p.title}")
     return 0
