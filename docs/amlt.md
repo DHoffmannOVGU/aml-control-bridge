@@ -443,7 +443,7 @@ details.
 | Command | What it does |
 |---|---|
 | `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split |
-| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table |
+| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin] [--self-contained]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table. `--self-contained`: [export for other tools](#export-for-other-tools) |
 | `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
 | `check FILE` | strict type check, formulas, requirements and CAEX constraints |
 | `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
@@ -454,6 +454,34 @@ details.
 | `packs` | the installed domain packs, which add their own commands |
 
 The editor uses the same commands with `--json` and `--stdin` (and `ids at`, `ids names`).
+
+### Export for other tools
+
+`amlbridge xml` writes what the text says and nothing more, so a model that imports classes
+from the standard libraries or a `libs` folder refers to classes the `.aml` does not contain.
+amlbridge has them installed; the AutomationML Editor and vendor tools do not, and report
+unresolvable paths. `amlbridge xml --self-contained` (editor: "AML: Export for other tools")
+writes a file that needs nothing beside it:
+
+* every library the model uses is embedded whole (also the libraries those libraries use),
+  relative class references in them become full paths, and IDs are adjusted where CAEX 2.15
+  and 3.0 differ;
+* an instance gets the interfaces and attributes of its class chain that it does not write
+  itself, as the AutomationML Editor does when it instantiates a class, so links to them
+  resolve; every interface gets an ID derived from its element's ID;
+* in CAEX 3.0, link ends name the interface's ID (`amlbridge xml` writes `ElementID:Interface`
+  as in 2.15);
+* the AutomationML version and the writer are recorded (`WriterHeader` in 2.15,
+  `SuperiorStandardVersion` and `SourceDocumentInformation` in 3.0). `SOURCE_DATE_EPOCH`
+  fixes the time stamp for reproducible exports.
+
+A library that is not installed is reported as a warning and its references stay as they
+are. The shipped examples export with no findings from the AutomationML reference engine
+(Aml.Engine 4.3.1, `ValidatorService.ValidateAll`), except the sorting station, which uses the
+AR APC libraries that do not ship with amlbridge.
+
+This is a separate command on purpose: where the text is a view on an existing `.aml`, saving
+must not add anything the user did not write.
 
 ## Editor support
 

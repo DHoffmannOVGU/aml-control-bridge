@@ -1,3 +1,6 @@
+# Unreleased
+"AML: Export for other tools (self-contained .aml)" on an `.amlt` file (editor title, Explorer): writes one `.aml` that the AutomationML Editor and other tools open without missing classes, with the libraries the model uses embedded, instances carrying the interfaces of their classes, and a writer header (`amlbridge xml --self-contained`). The `.aml` written on save is unchanged.
+
 # 0.0.10
 Starter examples: "AML: Open an example..." (also on the welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. An existing copy is opened as it is, never overwritten. Shipped: a packaging cell (opens in the AML Diagram), a gearbox assembly (product, process, resource), calculations and typed AML. Domain packs list their own examples in their package.json (`amlWorkbench.examples`). A walkthrough "Get started with AML Workbench" (open an example, text and diagram, check). AML Diagram no longer fails on files with formulas.
 

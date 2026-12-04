@@ -24,6 +24,9 @@ def add_parsers(sub) -> None:
                    "(editors show them with 'calc')")
     x.add_argument("--no-pin", action="store_true",
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
+    x.add_argument("--self-contained", action="store_true",
+                   help="export for other tools: embed the libraries the model uses, give instances the interfaces "
+                        "and attributes of their library classes, add the AutomationML version and a writer header")
     x.set_defaults(func=xml_cmd)
 
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless (for an .amlt project: "
@@ -85,6 +88,15 @@ def xml_cmd(a, libs, read, entry) -> int:
     if a.check:
         print(f"{a.input}: ok")
         return 0
+    if a.self_contained:
+        from .. import __version__
+        from ..amlt import parse_xml, serialize
+        from ..amlt.export import self_contained
+
+        doc = parse_xml(data)
+        for n in self_contained(doc, libs, __version__):
+            print(f"{a.input}: {n}", file=sys.stderr)
+        data = serialize(doc)
     if a.output:
         a.output.write_bytes(data)
     else:

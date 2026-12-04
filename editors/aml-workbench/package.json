@@ -121,6 +121,12 @@
         "icon": "$(file-code)"
       },
       {
+        "command": "amlbridge.exportForTools",
+        "title": "Export for other tools (self-contained .aml)",
+        "category": "AML",
+        "icon": "$(export)"
+      },
+      {
         "command": "amlbridge.syncIds",
         "title": "Sync element IDs (keep IDs of renamed or moved elements)",
         "category": "AMLT"
@@ -202,6 +208,11 @@
           "command": "amlbridge.toXml",
           "when": "resourceExtname == .amlt",
           "group": "aml@4"
+        },
+        {
+          "command": "amlbridge.exportForTools",
+          "when": "resourceExtname == .amlt",
+          "group": "aml@5"
         },
         {
           "command": "amlCanvas.open",
