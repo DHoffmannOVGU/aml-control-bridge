@@ -9,6 +9,7 @@
 const path = require('path');
 const vscode = require('vscode');
 const { fileOf } = require('./amlx-ext');
+const layout = require('./amlt-layout');
 
 const VIEW_TYPE = 'amlDiagram.editor';
 
@@ -40,6 +41,7 @@ class AmlDiagramProvider {
       if (notFound(res)) return;
       if (res.code === 0) {
         try {
+          sendLayout();
           const model = JSON.parse(res.stdout);
           // the text of an .aml file: name the .aml file, which is what gets saved
           if (this.api.views && this.api.views.isView(document.uri) && typeof model.file === 'string') model.file = model.file.replace(/\.amlt$/, '');
@@ -56,9 +58,27 @@ class AmlDiagramProvider {
     });
     panel.onDidDispose(() => sub.dispose());
 
+    // Dragged positions are saved in the text, in the layout block at the end of the file
+    // (amlt-layout.js), so they travel with the model. .aml files stay read only.
+    // The text of an .aml file (aml-view-ext.js) keeps no positions: the .aml file has no place
+    // for them, and a drag must not make the .aml file look changed.
+    const editable = path.extname(file).toLowerCase() === '.amlt' && !(this.api.views && this.api.views.isView(document.uri));
+    const sendLayout = () => panel.webview.postMessage({ type: 'layout', positions: editable ? layout.read(document.getText()) : null });
+
     panel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg.type === 'ready') push();
-      else if (msg.type === 'edit') {
+      if (msg.type === 'ready') {
+        sendLayout();
+        push();
+      } else if (msg.type === 'layout') {
+        if (!editable) return;
+        const before = document.getText();
+        const after = layout.write(before, msg.positions || {});
+        if (after === before) return;
+        const [s, e, text] = minimalEdit(before, after);
+        const we = new vscode.WorkspaceEdit();
+        we.replace(document.uri, new vscode.Range(document.positionAt(s), document.positionAt(e)), text);
+        await vscode.workspace.applyEdit(we);
+      } else if (msg.type === 'edit') {
         const before = document.getText();
         const res = await run(['diagram', file, '--stdin', '--edit', JSON.stringify(msg.op)], cwd, before);
         if (notFound(res)) return;

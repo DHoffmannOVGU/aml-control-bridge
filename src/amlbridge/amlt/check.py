@@ -7,7 +7,8 @@ The rule set is small on purpose. A model passes when
 * an element or interface only carries attributes its classes declare,
   with the declared data type and a value of that type,
 * an InternalLink connects two existing interfaces whose classes are compatible
-  (one is the other or derives from it).
+  (one is the other or derives from it, or both derive from a common class below the
+  library root, such as an output and an input port of the same kind).
 
 Libraries come from the file itself and from library files given by the caller.
 """
@@ -142,6 +143,16 @@ class Libraries:
     def derives(self, a: _Class, b: _Class) -> bool:
         return b.path in {c.path for c in self.chain(a)}
 
+    def compatible(self, a: _Class, b: _Class) -> bool:
+        """Interface classes that may be linked: one derives from the other, or both share a
+        base class that is not a root (``ComponentOutput`` and ``ComponentInput`` both derive
+        from ``VariablePort``; ``SignalInterface`` and ``PPRConnector`` only share the root
+        ``AutomationMLBaseInterface``, so they stay incompatible)."""
+        if self.derives(a, b) or self.derives(b, a):
+            return True
+        shared = {c.path for c in self.chain(a)} & {c.path for c in self.chain(b)}
+        return any(c.path in shared and c.node.get("RefBaseClassPath") for c in self.chain(a))
+
 
 def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
     if libraries is None:
@@ -272,7 +283,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                         ends.append((el, name, iface_class[(id_, name)][1]))
                 if len(ends) == 2 and ends[0][2] and ends[1][2]:
                     a, b = ends[0][2], ends[1][2]
-                    if not (libs.derives(a, b) or libs.derives(b, a)):
+                    if not libs.compatible(a, b):
                         out.append(_F(c, "link-incompatible",
                                            f"link '{c.get('Name')}' connects {ends[0][0].get('Name')}.{ends[0][1]} "
                                            f"({short(a.path)}) to {ends[1][0].get('Name')}.{ends[1][1]} ({short(b.path)}); "
