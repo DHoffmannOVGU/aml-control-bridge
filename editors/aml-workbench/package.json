@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams (a general AML Diagram plus domain views), with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -92,6 +92,11 @@
         "label": "AML Workbench Dark",
         "uiTheme": "vs-dark",
         "path": "./themes/aml-dark-color-theme.json"
+      },
+      {
+        "label": "AML Workbench Light",
+        "uiTheme": "vs",
+        "path": "./themes/aml-light-color-theme.json"
       }
     ],
     "commands": [
