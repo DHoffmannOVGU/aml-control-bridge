@@ -168,17 +168,16 @@ def libs_cmd(a, libs, read, entry) -> int:
     if a.json:
         import json
 
-        kinds = {"role": "roles", "unit": "units", "interface": "interfaces", "attribute": "attributes"}
-        out = [{"name": name, "origin": origin,
-                "classes": [{"name": p.rsplit("/", 1)[-1], "path": p, "kind": kinds.get(c.kind, c.kind)}
-                            for p, c in libs.classes.items() if p.startswith(name + "/")]}
-               for name, origin in sorted(libs.libs.items())]
-        print(json.dumps(out))
+        from ..amlt.libs import describe
+
+        print(json.dumps(describe(libs)))
         return 0
     if not a.name:
         for name in sorted(libs.libs):
             n = sum(1 for p in libs.classes if p.startswith(name + "/"))
-            print(f"{name}  ({n} classes, {libs.libs[name]})")
+            t = sum(1 for p in libs.attribute_types if p.startswith(name + "/"))
+            what = f"{t} attribute types" if t and not n else f"{n} classes"
+            print(f"{name}  ({what}, {libs.libs[name]})")
         return 0
     lib = libs.library(a.name)
     if lib is None:
@@ -189,4 +188,8 @@ def libs_cmd(a, libs, read, entry) -> int:
         if path.startswith(lib + "/"):
             depth = path.count("/")
             print(f"{'  ' * depth}{path.rsplit('/', 1)[-1]}  ({c.kind})")
+    for path, t in libs.attribute_types.items():
+        if path.startswith(lib + "/"):
+            dt = t.get("AttributeDataType")
+            print(f"  {path.rsplit('/', 1)[-1]}  (attribute type{', ' + dt if dt else ''})")
     return 0

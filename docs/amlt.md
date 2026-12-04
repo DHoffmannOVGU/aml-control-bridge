@@ -96,7 +96,9 @@ amlbridge as AMLT files (`src/amlbridge/amlt/stdlib`), like the standard library
 of a programming language, so they can always be imported. Project libraries are
 `.amlt` or `.aml` files in a `libs` folder next to the model, or given with
 `--lib`. `amlbridge libs` lists what is installed and `amlbridge libs NAME`
-lists the classes of one library. An import names the library and the class;
+lists the classes of one library. Which libraries ship, where each came from and
+how to add the association's application recommendation libraries:
+[libraries.md](libraries.md). An import names the library and the class;
 the tool finds the class inside the library, knows whether it is a role, unit or
 interface class, and writes the full path into the XML. A unique ending of the
 library name is enough (`from ExtendedRoleClassLib import Site`). For a library
@@ -532,7 +534,8 @@ Open points of the features above:
   interfaces are not copied onto the instance when writing XML (the standard expects
   that). Classes of the model itself are copied, see [Instances of a
   class](#instances-of-a-class). CAEX `ExternalReference` entries for imported library
-  files are not written yet; AR APC libraries are not pre-installed.
+  files are not written yet; AR APC libraries are not pre-installed (`amlbridge library
+  download ar-apc` fetches them, see [libraries.md](libraries.md)).
 * Instances: inheritance between classes (a class whose `RefBaseClassPath` names another
   class) does not copy the parent's content yet.
 * Several files: rename and ID sync read the other files from disk, so unsaved changes in

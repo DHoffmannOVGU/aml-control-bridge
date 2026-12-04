@@ -1,0 +1,10 @@
+caex 2.15 file "" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+automationml 2.0
+
+interfaceclasslib AutomationMLPLCopenXMLInterfaceClassLib {
+  doc "AutomationMLPLCopenXMLInterfaceClassLib specifies the logic related interface class for referencing IEC 61131-10 documents"
+  version "1.0.0"
+
+  interfaceclass VariableInterface : AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/PLCopenXMLInterface
+}

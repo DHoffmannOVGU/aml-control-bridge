@@ -1,0 +1,46 @@
+caex 2.15 file "" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+using AutomationMLInterfaceClassLib as amlIf
+using AutomationMLBaseRoleClassLib  as amlRole
+
+from amlIf import InterlockingConnector
+from amlIf/AutomationMLBaseInterface/ExternalDataConnector/AMLLogicXMLInterface/LogicModelElementInterface/VariableInterface import interfaces InterlockingVariableInterface
+from amlIf/AutomationMLBaseInterface/ExternalDataConnector/AMLLogicXMLInterface/LogicModelInterface import interfaces BehaviourLogicModelInterface, InterlockingLogicModelInterface, SequencingLogicModelInterface
+
+automationml 2.0
+
+roleclasslib AutomationMLLogicRoleClassLib {
+  doc "AutomationMLLogicRoleClassLib specifies all logic related role classes."
+  version "1.0.0"
+
+  roleclass InterlockingTargetGroup : amlRole/AutomationMLBaseRole/Group {
+    InterlockingConnector ConnectionInterlockingSourceGroup
+    InterlockingLogicModelInterface ReferenceInterlockingLogicModel { refURI: anyURI }
+  }
+
+  roleclass InterlockingSourceGroup : amlRole/AutomationMLBaseRole/Group {
+    InterlockingConnector ConnectionInterlockingTargetGroup
+    InterlockingLogicModelInterface ReferenceInterlockingLogicModel { refURI: anyURI }
+    InterlockingVariableInterface ReferenceInterlockingVariable {
+      refURI: anyURI
+      Direction: string
+      SafeConditionEquals: boolean
+    }
+  }
+
+  roleclass LogicModelObject : amlRole/AutomationMLBaseRole {
+    SequencingLogicModelInterface ReferenceSequence { refURI: anyURI }
+    BehaviourLogicModelInterface ReferenceBehaviour { refURI: anyURI }
+  }
+}
+
+// Element IDs, keyed by path. Kept here so the model above stays readable.
+ids {
+  AutomationMLLogicRoleClassLib/InterlockingTargetGroup.ConnectionInterlockingSourceGroup = "1d3bfa87-5538-40e2-b36a-6b31c76208db"
+  AutomationMLLogicRoleClassLib/InterlockingTargetGroup.ReferenceInterlockingLogicModel = "b1fd5920-a553-4e68-b571-c672bf00592a"
+  AutomationMLLogicRoleClassLib/InterlockingSourceGroup.ConnectionInterlockingTargetGroup = "3cc169e6-1e34-4d50-907f-df361c9a6d03"
+  AutomationMLLogicRoleClassLib/InterlockingSourceGroup.ReferenceInterlockingLogicModel = "59fcfe8e-7531-4f35-9b13-bd1eb9fecc88"
+  AutomationMLLogicRoleClassLib/InterlockingSourceGroup.ReferenceInterlockingVariable = "09546c38-cca7-4eec-85b1-a5f33f11f8bd"
+  AutomationMLLogicRoleClassLib/LogicModelObject.ReferenceSequence = "dbbb8615-3003-43ea-81e5-5b78e0654a79"
+  AutomationMLLogicRoleClassLib/LogicModelObject.ReferenceBehaviour = "b34a2b98-dd40-4d94-b5ad-110d46729650"
+}

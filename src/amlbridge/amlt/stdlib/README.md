@@ -1,8 +1,14 @@
 # Pre-installed libraries
 
-The AutomationML standard role and interface class libraries as AMLT files.
-They are always importable: `from AutomationMLCSRoleClassLib import Sensor`.
+AutomationML standard libraries as AMLT files. They are always importable:
+`from AutomationMLCSRoleClassLib import Sensor`.
 
-They were converted with `amlbridge text` from copies found in public
-repositories (2026-12-02). Before a release, replace them with the official
-files from AutomationML e.V. and confirm the redistribution terms.
+`LIBRARIES.json` records where each file came from and under which licence; a test keeps it
+in step with the `.amlt` files. `association-downloads.json` lists the AutomationML e.V. library
+archives that `amlbridge library download` fetches on the user's machine (they are not shipped).
+See [docs/libraries.md](../../../../docs/libraries.md).
+
+The files marked "official" are converted without changes from the MIT-licensed NuGet package
+Aml.Engine.Resources 4.2.1 of AutomationML e.V.; its notice is in `NOTICE`. The files marked
+"unverified" were converted from copies found in public repositories (2026-12-02); confirm their
+redistribution terms or replace them before a release.

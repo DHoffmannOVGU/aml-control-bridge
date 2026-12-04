@@ -1,0 +1,96 @@
+{
+  "comment": "Where each bundled standard library came from. Keep this in step with the .amlt files in this folder.",
+  "libraries": [
+    {
+      "name": "AutomationMLBMIRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLBPRInterfaceClassLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX2_15.AML2_0.AutomationMLBPRInterfaceClassLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    },
+    {
+      "name": "AutomationMLBPRRoleClassLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX3_0.AML2_0.AutomationMLBPRRoleClassLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    },
+    {
+      "name": "AutomationMLBaseAttributeTypeLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX3_0.AML2_10.AutomationMLBaseAttributeTypeLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    },
+    {
+      "name": "AutomationMLBaseRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLCMIRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLCSRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLDMIRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLExtendedRoleClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLInterfaceClassLib",
+      "source": "copy found in a public repository on 2026-12-02; the exact origin was not recorded",
+      "licence": "not verified",
+      "copyright": "AutomationML e.V. (presumed)",
+      "status": "unverified"
+    },
+    {
+      "name": "AutomationMLLogicInterfaceClassLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX2_15.AML2_0.AutomationMLLogicInterfaceClassLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    },
+    {
+      "name": "AutomationMLLogicRoleClassLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX2_15.AML2_0.AutomationMLLogicRoleClassLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    },
+    {
+      "name": "AutomationMLPLCopenXMLInterfaceClassLib",
+      "source": "AutomationML e.V., NuGet package Aml.Engine.Resources 4.2.1 (https://www.nuget.org/packages/Aml.Engine.Resources/4.2.1), embedded resource CAEX2_15.AML2_0.AutomationMLPLCopenXMLInterfaceClassLib.aml",
+      "licence": "MIT",
+      "copyright": "AutomationML e.V.",
+      "status": "official"
+    }
+  ]
+}

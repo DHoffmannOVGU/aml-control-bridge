@@ -1,0 +1,28 @@
+caex 2.15 file "AutomationMLBPRInterfaceClassLib.aml" (xsi:noNamespaceSchemaLocation = "CAEX_ClassModel_V2.15.xsd", xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+writer {
+  WriterName = "AutomationML e.V."
+  WriterID = "AutomationML e.V."
+  WriterVendor = "AutomationML e.V."
+  WriterVendorURL = "www.AutomationML.org"
+  WriterVersion = 1.0
+  WriterRelease = "1.0.0"
+  LastWritingDateTime = "2016-07-01"
+  WriterProjectTitle = "Automation Markup Language BPR Libraries"
+  WriterProjectID = "Automation Markup Language BPR Libraries"
+}
+
+automationml 2.0
+
+interfaceclasslib AutomationMLBPRInterfaceClassLib {
+  version "1.0.0"
+
+  interfaceclass ExternalDataReference : AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector {
+    MIMEType: string
+  }
+}
+
+// Element IDs, keyed by path. Kept here so the model above stays readable.
+ids {
+  AutomationMLBPRInterfaceClassLib/ExternalDataReference = "{320f7f3a-6df8-4ccd-af35-a4367b37eb7a}"
+}

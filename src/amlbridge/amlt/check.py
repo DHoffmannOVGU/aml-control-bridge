@@ -23,6 +23,7 @@ from .xmlmodel import Document, Node
 
 CLASS_TAGS = {"RoleClass": "role", "SystemUnitClass": "unit", "InterfaceClass": "interface"}
 LIB_TAGS = {"RoleClassLib", "SystemUnitClassLib", "InterfaceClassLib"}
+ATTRIBUTE_LIB_TAG = "AttributeTypeLib"   # attribute types are kept apart from the classes
 VALUE_PATTERNS = {
     "xs:int": r"[+-]?\d+", "xs:integer": r"[+-]?\d+", "xs:long": r"[+-]?\d+", "xs:short": r"[+-]?\d+",
     "xs:unsignedInt": r"\d+", "xs:double": r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|INF|-INF|NaN",
@@ -57,17 +58,46 @@ class Libraries:
     def __init__(self):
         self.classes: dict[str, _Class] = {}
         self.libs: dict[str, str] = {}   # library name -> where it comes from
+        self.attribute_types: dict[str, Node] = {}   # "Lib/Type" -> AttributeType node
+        self.nodes: dict[str, Node] = {}   # library name -> its library node (version, description)
+        self.files: dict[str, str] = {}    # library name -> the file it was read from, where known
 
     def copy(self) -> "Libraries":
         c = Libraries()
         c.classes, c.libs = dict(self.classes), dict(self.libs)
+        c.attribute_types, c.nodes, c.files = dict(self.attribute_types), dict(self.nodes), dict(self.files)
         return c
 
-    def add(self, doc: Document, origin: str = "this file") -> None:
+    def add(self, doc: Document, origin: str = "this file", replace: bool = False,
+            file: str | None = None) -> None:
+        """Adds the libraries of ``doc``. With ``replace``, a library that is already known under
+        the same name is dropped first (a downloaded official copy replaces a bundled one)."""
         for lib in doc.root.elements:
-            if lib.tag in LIB_TAGS and lib.get("Name"):
-                self.libs[lib.get("Name")] = origin
-                self._walk(lib, lib.get("Name"), None)
+            name = lib.get("Name")
+            if not name or (lib.tag not in LIB_TAGS and lib.tag != ATTRIBUTE_LIB_TAG):
+                continue
+            if replace:
+                self.remove(name)
+            self.libs[name] = origin
+            self.nodes[name] = lib
+            if file:
+                self.files[name] = file
+            if lib.tag == ATTRIBUTE_LIB_TAG:
+                for t in lib.elements:
+                    if t.tag == "AttributeType" and t.get("Name"):
+                        self.attribute_types[f"{name}/{t.get('Name')}"] = t
+            else:
+                self._walk(lib, name, None)
+
+    def remove(self, name: str) -> None:
+        """Forgets library ``name`` and its classes."""
+        if self.libs.pop(name, None) is None:
+            return
+        self.nodes.pop(name, None)
+        self.files.pop(name, None)
+        prefix = name + "/"
+        self.classes = {p: c for p, c in self.classes.items() if not p.startswith(prefix)}
+        self.attribute_types = {p: t for p, t in self.attribute_types.items() if not p.startswith(prefix)}
 
     def library(self, name: str) -> str | None:
         """The installed library called ``name``; a unique ending is enough
