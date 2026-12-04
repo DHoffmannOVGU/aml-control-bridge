@@ -159,6 +159,29 @@
         "title": "Open as text",
         "category": "AML",
         "icon": "$(code)"
+      },
+      {
+        "command": "amlbridge.compareWithHead",
+        "title": "Show model changes since the last commit",
+        "category": "AML",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "amlbridge.compareWithRevision",
+        "title": "Show model changes since an earlier commit...",
+        "category": "AML",
+        "icon": "$(history)"
+      },
+      {
+        "command": "amlbridge.compareFiles",
+        "title": "Compare two models",
+        "category": "AML",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "amlbridge.gitSetup",
+        "title": "Set up Git for AML files (readable diffs, merge by element)",
+        "category": "AML"
       }
     ],
     "menus": {
@@ -192,6 +215,11 @@
           "command": "amlCanvas.openText",
           "when": "activeCustomEditorId == amlCanvas.editor || activeCustomEditorId == amlDiagram.editor",
           "group": "navigation@0"
+        },
+        {
+          "command": "amlbridge.compareWithHead",
+          "when": "(resourceExtname == .amlt || resourceExtname == .aml) && resourceScheme == file",
+          "group": "navigation@5"
         }
       ],
       "explorer/context": [
@@ -219,6 +247,39 @@
           "command": "amlDiagram.open",
           "when": "resourceExtname =~ /^\\.amlt?$/",
           "group": "navigation@8"
+        },
+        {
+          "command": "amlbridge.compareWithHead",
+          "when": "resourceExtname =~ /^\\.amlt?$/ && !listDoubleSelection",
+          "group": "3_compare@1"
+        },
+        {
+          "command": "amlbridge.compareWithRevision",
+          "when": "resourceExtname =~ /^\\.amlt?$/ && !listDoubleSelection",
+          "group": "3_compare@2"
+        },
+        {
+          "command": "amlbridge.compareFiles",
+          "when": "resourceExtname =~ /^\\.amlt?$/",
+          "group": "3_compare@3"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "amlbridge.compareWithHead",
+          "when": "scmProvider == git && resourceExtname =~ /^\\.amlt?$/",
+          "group": "inline@0"
+        },
+        {
+          "command": "amlbridge.compareWithHead",
+          "when": "scmProvider == git && resourceExtname =~ /^\\.amlt?$/",
+          "group": "navigation@0"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "amlbridge.compareFiles",
+          "when": "true"
         }
       ],
       "file/newFile": [
@@ -381,7 +442,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js && node test/complete.test.js && node test/layout.test.js",
+    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js && node test/complete.test.js && node test/layout.test.js && node test/versions.test.js",
     "package": "vsce package --no-dependencies",
     "build:webviews": "cd webview && npm install && npm run build",
     "vscode:prepublish": "node tools/bundle-examples.cjs ."

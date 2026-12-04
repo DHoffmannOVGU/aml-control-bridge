@@ -13,6 +13,9 @@ Core:
     amlbridge join FILE.amlt PATH                    write a part file back into the file that includes it
     amlbridge files FILE.amlt                        the files of a multi-file project
     amlbridge locate FILE.amlt PATH                  where an element is written (for editors)
+    amlbridge diff FILE [--rev REV] | OLD NEW         what changed, by element (OLD/NEW may be REV:PATH)
+    amlbridge merge BASE OURS THEIRS [-o OUT]        three-way merge by element; conflicts are listed
+    amlbridge git setup                              readable 'git diff' and merge by element for .aml
     amlbridge packs                                  installed domain packs
 
 Packs add their own commands; the control pack (amlbridge-control) adds
@@ -24,7 +27,7 @@ such a project and works on the whole project.
 Exit codes: 0 ok, 1 errors in the input, 2 usage error.
 
 One module per group of commands: ``convert`` (text, xml, roundtrip, check, libs),
-``calc``, ``ids``, ``files`` (split, join, files, locate); ``common`` holds what they share.
+``calc``, ``ids``, ``files`` (split, join, files, locate), ``versions`` (diff, merge, git); ``common`` holds what they share.
 """
 
 from __future__ import annotations
@@ -33,7 +36,7 @@ import argparse
 
 from .. import __version__
 from .. import packs as packsmod
-from . import calc, convert, diagram, files, ids
+from . import calc, convert, diagram, files, ids, versions
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     ids.add_parsers(sub)
     files.add_parsers(sub)         # split, join, files, locate
     diagram.add_parsers(sub)
+    versions.add_parsers(sub)       # diff, merge, git
     pk = sub.add_parser("packs", help="list the installed domain packs")
     pk.set_defaults(func=packs_cmd)
 
@@ -63,7 +67,7 @@ def packs_cmd(a) -> int:
     packs = packsmod.installed()
     if not packs:
         print("no packs installed (the core alone: text, xml, roundtrip, check, calc, libs, ids, split, join, files, "
-              "locate, diagram)")
+              "locate, diagram, diff, merge, git)")
     for p in packs:
         print(f"{p.name} {p.version}  {p.title}")
     return 0
