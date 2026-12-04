@@ -5,8 +5,8 @@
 // what it is: station.aml, as AMLT). A FileSystemProvider makes it a normal document for VS Code
 // and Theia, so every AMLT feature (outline, completion, checks, calculations, F2 rename, the
 // diagram) works on it as on an .amlt file. Reading it runs `amlbridge text --verify` on the
-// .aml file; saving it runs `amlbridge xml --onto`, which copies everything the user did not
-// change byte for byte from the .aml file and writes only the changed elements anew.
+// .aml file; saving it runs `amlbridge xml -o station.aml`, which writes into the existing file in
+// its own layout: what the user did not change stays byte for byte, only changed parts are new.
 //
 // Safety rules:
 // * if the text cannot hold everything in the .aml file (`--verify` reports a difference), the
@@ -24,7 +24,7 @@ const vscode = require('vscode');
 const SCHEME = 'aml-text';
 const SUFFIX = '.amlt';
 
-// aml-text:/x/station.aml.amlt <-> file:/x/station.aml
+// aml-text:/x/station.aml.amlt <-> file:/x/station.aml (and station.amlx.amlt <-> station.amlx)
 function viewUri(amlUri) {
   return amlUri.with({ scheme: SCHEME, path: amlUri.path + SUFFIX });
 }
@@ -35,7 +35,13 @@ function amlUri(uri) {
   if (!isView(uri)) return null;
   return uri.with({ scheme: 'file', path: uri.path.slice(0, -SUFFIX.length) });
 }
-const isAml = (uri) => !!uri && uri.scheme === 'file' && /\.aml$/i.test(uri.path);
+// an .aml file, or an .amlx container (its root document is what the text shows and what saving writes)
+const isAml = (uri) => !!uri && uri.scheme === 'file' && /\.amlx?$/i.test(uri.path);
+const AMLX_SCHEME = 'amlx'; // a part inside a container (amlx-ext.js): amlx:/<container>.amlx/<part>
+function containerOf(uri) {
+  const i = uri.path.toLowerCase().indexOf('.amlx/');
+  return i < 0 ? null : uri.with({ scheme: 'file', path: uri.path.slice(0, i + 5) });
+}
 const hash = (b) => crypto.createHash('sha1').update(b).digest('hex');
 
 // The first error amlbridge printed, without the file name of the view (the user never sees it).
@@ -114,7 +120,7 @@ class AmlTextProvider {
     if (st && fs.existsSync(aml.fsPath) && hash(fs.readFileSync(aml.fsPath)) !== st.amlHash) {
       throw vscode.FileSystemError.Unavailable(`${path.basename(aml.fsPath)} changed on disk since it was opened as text. Close the text without saving and open it again.`);
     }
-    const res = await this.api.run(['xml', uri.fsPath, '--stdin', '--no-pin', '--onto', aml.fsPath, '-o', aml.fsPath], path.dirname(aml.fsPath), text);
+    const res = await this.api.run(['xml', uri.fsPath, '--stdin', '--no-pin', '-o', aml.fsPath], path.dirname(aml.fsPath), text);
     if (res.err && res.err.code === 'ENOENT') throw vscode.FileSystemError.Unavailable('amlbridge was not found; the .aml file was not changed.');
     if (res.code !== 0) {
       throw vscode.FileSystemError.Unavailable(`The text has errors, so ${path.basename(aml.fsPath)} was not changed. ${firstError(res.stderr, uri.fsPath)}`);
@@ -138,12 +144,14 @@ function register(context, api) {
     const ed = vscode.window.activeTextEditor;
     if (ed && isAml(ed.document.uri)) return ed.document.uri;
     if (ed && isView(ed.document.uri)) return amlUri(ed.document.uri);
+    if (ed && ed.document.uri.scheme === AMLX_SCHEME) return containerOf(ed.document.uri);
     return null;
   }
 
   async function openAsText(uri, opts = {}) {
     uri = uri && uri.fsPath ? uri : activeAml();
-    if (!uri) return vscode.window.showWarningMessage('Open an .aml file first.');
+    if (uri && uri.scheme === AMLX_SCHEME) uri = containerOf(uri);
+    if (!uri || !(isAml(uri) || isView(uri))) return vscode.window.showWarningMessage('Open an .aml or .amlx file first.');
     if (isView(uri)) return vscode.window.showTextDocument(uri);
     // the text is read from the file: unsaved XML edits go first
     const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
@@ -180,7 +188,7 @@ function register(context, api) {
     }),
     vscode.window.onDidChangeActiveTextEditor(redirect),
   );
-  return { provider, viewUri, amlUri, isView, openAsText };
+  return { provider, viewUri, amlUri, isView, isAml, containerOf, openAsText };
 }
 
-module.exports = { register, viewUri, amlUri, isView, firstError, AmlTextProvider, SCHEME };
+module.exports = { register, viewUri, amlUri, isView, isAml, firstError, AmlTextProvider, SCHEME };

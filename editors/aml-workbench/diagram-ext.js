@@ -8,6 +8,7 @@
 'use strict';
 const path = require('path');
 const vscode = require('vscode');
+const { fileOf } = require('./amlx-ext');
 
 const VIEW_TYPE = 'amlDiagram.editor';
 
@@ -29,8 +30,7 @@ class AmlDiagramProvider {
     const media = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'diagram');
     panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
     panel.webview.html = this.html(panel.webview, media);
-    const file = document.uri.fsPath;
-    const cwd = path.dirname(file);
+    const { file, cwd } = fileOf(document.uri); // a part of an .amlx: its container
 
     let pending = null, seq = 0;
     const push = async () => {
@@ -109,8 +109,9 @@ function register(context, api) {
     vscode.commands.registerCommand('amlDiagram.open', async (uri) => {
       let target = uri || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri);
       if (!target) return;
-      // an .aml file opens through its text (aml-view-ext.js): diagram edits are saved into the .aml file
-      if (api.views && target.scheme === 'file' && /\.aml$/i.test(target.path)) {
+      // an .aml file (or the root document of an .amlx) opens through its text (aml-view-ext.js): diagram edits are saved into the .aml file
+      if (api.views && target.scheme === 'amlx') target = api.views.containerOf(target) || target;
+      if (api.views && api.views.isAml(target)) {
         const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === target.toString());
         if (open && open.isDirty) await open.save();
         target = api.views.viewUri(target);

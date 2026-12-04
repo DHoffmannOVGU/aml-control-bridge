@@ -93,6 +93,19 @@ function changedLines(a, b) {
   await p.writeFile(uri, Buffer.from(edited.replace('= 15', '= 16')));
   assert.ok(lines(fs.readFileSync(aml)).includes('        <Value>16</Value>'));
 
+  // an .amlx container: the text is its root document; saving writes that part only
+  const amlx = path.join(dir, 'plant.amlx');
+  fs.copyFileSync(path.join(__dirname, 'plant.amlx'), amlx);
+  const xuri = view.viewUri(Uri.file(amlx));
+  assert.strictEqual(xuri.fsPath, amlx + '.amlt');
+  const xt = (await p.readFile(xuri)).toString('utf8');
+  assert.match(xt, /element "Förderband"/);
+  await p.writeFile(xuri, Buffer.from(xt.replace('element "Förderband"', 'element "Förderband" { Length: double = 4 unit "m" }')));
+  const parts = cp.execFileSync(AMLBRIDGE, ['amlx', amlx], { encoding: 'utf8' });
+  assert.match(parts, /lib\/Devices\.aml {2}136 bytes/);
+  assert.match(parts, /geometry\/cell\.dae {2}400 bytes/);
+  assert.match(cp.execFileSync(AMLBRIDGE, ['text', amlx], { encoding: 'utf8' }), /Length: double = 4 unit "m"/);
+
   assert.strictEqual(view.firstError(`${aml}.amlt:12:5: error: expected '}'`, aml + '.amlt'), "line 12: expected '}'");
   console.log('aml view: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

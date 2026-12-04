@@ -33,7 +33,9 @@ def diagram_cmd(a, libs, read, entry) -> int:
         if a.edit:
             print("error: the diagram edits AMLT text; open the file as text (AMLT) first", file=sys.stderr)
             return 1
-        src = sys.stdin.read() if a.stdin else a.input.read_bytes().decode("utf-8-sig")
+        from ..container import read_model
+
+        src = sys.stdin.read() if a.stdin else read_model(a.input).decode("utf-8-sig")
         print(json.dumps(diagram.model(src, libs, a.input, xml=True), ensure_ascii=False))
         return 0
     is_entry = _norm(entry) == _norm(a.input)

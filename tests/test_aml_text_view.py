@@ -1,4 +1,5 @@
-"""Editing an .aml file through the text: what the user did not change keeps its bytes."""
+"""Editing an .aml file through its AMLT text (the editor's text view): what the user did not
+change keeps its bytes, and the CLI path the editor uses (text --verify, xml --stdin -o)."""
 
 import subprocess
 import sys
@@ -7,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from amlbridge.amlt import differences, parse_xml, to_text, to_xml
-from amlbridge.amlt.layout import write_onto
+from amlbridge.container import in_layout_of
 
 ROOT = Path(__file__).resolve().parents[1]
 FOREIGN = ROOT / "tests" / "data" / "foreign-layout.aml"  # BOM, CRLF, 2 spaces, char refs, <Value></Value>
@@ -19,9 +20,7 @@ SAMPLES = [
 
 
 def through_text(base: bytes, edit=lambda t: t) -> bytes:
-    data, kept = write_onto(base, parse_xml(to_xml(edit(to_text(base)))))
-    assert kept
-    return data
+    return in_layout_of(to_xml(edit(to_text(base))), base)
 
 
 def changed(a: bytes, b: bytes) -> tuple[list[str], list[str]]:
@@ -44,7 +43,7 @@ def test_unchanged_text_gives_the_same_bytes(path):
 
 
 def test_foreign_layout_is_not_ours():
-    # the point of write_onto: the plain writer would change the whole file
+    # the point of writing in the layout of the file: the plain writer would change the whole file
     base = FOREIGN.read_bytes()
     assert to_xml(to_text(base)) != base
 
@@ -91,8 +90,8 @@ def test_content_is_always_right():
     base = FOREIGN.read_bytes()
     text = (to_text(base).replace("= 12.5", "= 1").replace('version "1.0.0"', 'version "2.0.0"')
             .replace("    Speed: double = 0.5 unit \"m/s\"\n", ""))
-    out, kept = write_onto(base, parse_xml(to_xml(text)))
-    assert kept and differences(parse_xml(out), parse_xml(to_xml(text))) == []
+    out = in_layout_of(to_xml(text), base)
+    assert differences(parse_xml(out), parse_xml(to_xml(text))) == []
 
 
 def test_cli_onto_and_verify(tmp_path):
@@ -102,7 +101,7 @@ def test_cli_onto_and_verify(tmp_path):
     r = run("text", str(aml), "--verify")
     assert r.returncode == 0, r.stderr
     view = str(aml) + ".amlt"  # how an editor names the text of cell.aml; the file does not exist
-    r = run("xml", view, "--stdin", "--onto", str(aml), "-o", str(aml), input=r.stdout.replace(b"= 12.5", b"= 20"))
+    r = run("xml", view, "--stdin", "-o", str(aml), input=r.stdout.replace(b"= 12.5", b"= 20"))
     assert r.returncode == 0, r.stderr
     gone, new = changed(FOREIGN.read_bytes(), aml.read_bytes())
     assert new == ["        <Value>20</Value>"]

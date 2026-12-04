@@ -26,11 +26,12 @@ in is described in [docs/packs.md](docs/packs.md).
 
 | Path | What |
 |---|---|
-| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`). `cli/`: the command line, one module per command group. `packs.py`: pack loading |
+| `src/amlbridge` | Core Python package `amlbridge`, no dependencies. `amlt/`: the text notation (`notation`), typed check (`check`), standard libraries (`stdlib`, `libs`), class instances (`expand`), stable IDs (`ids`), multi-file projects (`project`), calculations (`calc`, `units`), XML model (`xmlmodel`, also writes a changed file in its original layout). `container.py`: `.amlx` containers and safe saving. `cli/`: the command line, one module per command group. `packs.py`: pack loading |
 | `tests` | Core tests (no pack needed) |
-| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in |
+| `docs` | [amlt.md](docs/amlt.md): the AMLT notation and every command. [packs.md](docs/packs.md): how a domain pack plugs in. [real-world-files.md](docs/real-world-files.md): files from other tools, `.amlx`, what was tested |
 | `examples` | Example models shared by core and packs, see [examples/README.md](examples/README.md) |
 | `packs/control` | Control pack `amlbridge-control`: AR APC reader, build plan, 4diac / PLCopen XML / truST generators, FORTE and truST tests. See [packs/control/README.md](packs/control/README.md) |
+| `tools/realworld-corpus` | Runs amlbridge over public AutomationML files from other tools (fetched at fixed commits, not stored here) |
 | `editors/aml-workbench` | AML Workbench core extension (VS Code / Theia): `.aml` and `.amlt` editing, IDs, multi-file models, calculations, AML Canvas diagrams, pack API |
 | `editors/aml-control` | AML Control extension: the control pack in the editor (AR APC check, build plan, generators, FORTE test, Structured Text) |
 | `editors/theia-app` | AML Workbench app: branded Eclipse Theia shell bundling the core extension and the control pack |
@@ -57,12 +58,16 @@ amlbridge ids sync station.amlt                                        # keep ID
 amlbridge split station.amlt SortingStation/ControlApplication         # move a body into a file of its own
 amlbridge xml examples/split-station/control/application.amlt          # any file of a multi-file model
 amlbridge files examples/split-station/station.amlt                    # the files of that model
+amlbridge roundtrip some-tool-export.aml                               # lossless, and saved back byte-identical?
+amlbridge amlx plant.amlx                                              # the parts of an AutomationML container
 amlbridge libs                                                         # installed libraries
 amlbridge packs                                                        # installed domain packs
 pytest
 ```
 
-AMLT is described in [docs/amlt.md](docs/amlt.md). The control pack's commands
+AMLT is described in [docs/amlt.md](docs/amlt.md). Files from other tools (CAEX 2.15 and 3.0,
+`.amlx` containers, saving without changing what was not edited) and what has been tested
+with them: [docs/real-world-files.md](docs/real-world-files.md). The control pack's commands
 (`validate`, `plan`, `generate`) are in [packs/control/README.md](packs/control/README.md).
 
 ## Open decisions

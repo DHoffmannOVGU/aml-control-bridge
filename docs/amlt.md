@@ -166,8 +166,9 @@ to work with it, and they can be mixed in one team:
 
 ### What saving the text does to the .aml file
 
-Saving the text of `station.aml` runs `amlbridge xml --onto station.aml`: the text is turned
-into CAEX and laid over the file that is there.
+Saving the text of `station.aml` runs `amlbridge xml ... -o station.aml`: the text is turned
+into CAEX and written into the existing file in that file's layout (see
+[real-world-files.md](real-world-files.md)).
 
 * An element whose content did not change is copied byte for byte: its indentation, line ends,
   attribute order, quotes and character references (`M&#xFC;ller`) stay as the other tool
@@ -177,7 +178,7 @@ into CAEX and laid over the file that is there.
   its neighbours. A deleted element leaves no gap.
 * The result is read back and compared with the text. If the layout of the file could not be
   kept (an unusual encoding, for example), the file is written in the amlbridge layout; the
-  content is right either way, and the editor says so.
+  content is right either way.
 
 Some guards, because the `.aml` file is the only copy:
 
@@ -191,6 +192,9 @@ Some guards, because the `.aml` file is the only copy:
 * An `.aml` file is one file, so its text cannot be split into part files (`from "x.amlt"`).
   Convert it to an `.amlt` file for that.
 
+An `.amlx` container works the same way: its text is the text of its root document, and saving
+writes only that part back into the container; libraries and attachments in it stay as they are.
+
 Imports work as in any AMLT text: `from AutomationMLCSRoleClassLib import Sensor` makes the
 class a keyword. The `.aml` file then refers to the class by its path, as CAEX does; whether
 the library itself is written into the file is the business of the libraries, not of the view.
@@ -203,7 +207,7 @@ On the command line the same is:
 ```
 amlbridge text station.aml --verify > station.txt   # exit code 3: the text cannot hold all of it
 # ... edit ...
-amlbridge xml station.aml.amlt --stdin --onto station.aml -o station.aml < station.txt
+amlbridge xml station.aml.amlt --stdin -o station.aml < station.txt
 ```
 
 (`station.aml.amlt` only names the text for messages and relative paths; with `--stdin` no
@@ -504,9 +508,10 @@ details.
 
 | Command | What it does |
 |---|---|
-| `text FILE.aml [-o FILE.amlt] [--flat] [--verify]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split. `--verify`: exit code 3 if the text cannot hold everything in the file |
-| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin] [--onto BASE.aml] [--stdin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table. `--onto`: keep the bytes of BASE wherever the content did not change |
-| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
+| `text FILE.aml [-o FILE.amlt] [--flat] [--verify]` | CAEX XML (or an `.amlx` container's root document) to AMLT. Writing into the entry of a multi-file project keeps its split. `--verify`: exit code 3 if the text cannot hold everything in the file |
+| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin] [--fresh-layout] [--stdin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table. Into an existing `.aml` it keeps that file's layout (only changed lines change); into an `.amlx` it replaces the root document and keeps the other parts |
+| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing, and says whether saving it back gives the same bytes |
+| `amlx FILE.amlx [--json] [--extract DIR]` | the parts of an AutomationML container; see [real-world-files.md](real-world-files.md) |
 | `check FILE` | strict type check, formulas, requirements and CAEX constraints |
 | `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
 | `libs [NAME]` | the installed libraries, or the classes of one |
@@ -529,7 +534,7 @@ agree.
 | 0.0.6 | element IDs: rename with F2, `ids sync` on save (`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors, names typed over flagged while typing, "AMLT: Sync element IDs" |
 | 0.0.7 | models in several files: links on `from "..."` and `part of "..."`, errors shown in the file they are in, outline of typed elements, refactorings on the light bulb ("Move the body to a file of its own", "Write the body back into this file") |
 | 0.0.8 | calculations: the result after each formula while you type, class results on each instance line, requirements marked, formula errors in Problems (`amlbridge.amlt.showResults`) |
-| 0.0.11 | `.aml` files open as AMLT text and in the AML Diagram without a second file; saving writes the `.aml` file and keeps the bytes of everything not changed (`amlbridge.openAmlAs`, "Show the CAEX XML", "Convert to an .amlt file") |
+| next | `.aml` files open as AMLT text and in the AML Diagram without a second file; saving writes the `.aml` file and keeps the bytes of everything not changed (`amlbridge.openAmlAs`, "Show the CAEX XML", "Convert to an .amlt file") |
 
 ## Design decisions
 

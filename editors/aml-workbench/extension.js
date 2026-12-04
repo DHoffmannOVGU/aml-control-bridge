@@ -7,6 +7,7 @@ const canvasExt = require('./canvas-ext');
 const diagramExt = require('./diagram-ext');
 const { createRunner } = require('./amlbridge-cmd');
 const examplesExt = require('./examples-ext');
+const amlxExt = require('./amlx-ext');
 const viewExt = require('./aml-view-ext');
 
 let diagnostics;
@@ -117,7 +118,7 @@ async function targetAml(uri) {
     await ed.document.save();
     return ed.document.uri;
   }
-  const picked = await vscode.window.showOpenDialog({ filters: { AutomationML: ['aml', 'amlt'] }, canSelectMany: false });
+  const picked = await vscode.window.showOpenDialog({ filters: { AutomationML: ['aml', 'amlt', 'amlx'] }, canSelectMany: false });
   return picked && picked[0];
 }
 
@@ -163,6 +164,7 @@ function activate(context) {
   canvasExt.register(context);
   diagramExt.register(context, { run, notFound, views });
   examplesExt.register(context);
+  amlxExt.register(context);
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('amlbridge.path') && amlbridge.reset()),
