@@ -18,6 +18,12 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 - **Models in several files**: `from "x.amlt"` and `part of "..."` are links, errors show in the file they are in, and the light bulb on an element line moves its body to a file of its own or back.
 - **Calculations**: the result after each formula while you type, class results on each instance line, requirements marked as holding or not, formula errors in Problems.
 
+**AML Diagram** (`.amlt`; `.aml` read only)
+- "Open in AML Diagram": a general visual modeling view built with React Flow. Users model what AutomationML users model: system unit classes and instances of them. Role classes, interface classes and attribute types come from libraries (the AutomationML standard libraries, pack libraries, a `libs` folder) and are only picked.
+- **Classes** tab: drag a role onto the canvas to create a system unit class that supports it, drag an interface class onto a class to give it an interface, add attributes in the side panel, derive a class from another one.
+- **Instances** tab: the instance hierarchy as nested boxes with their interfaces as ports. Drag a class from the palette onto the canvas or into an element, connect two ports to link them, set attribute values, rename and delete.
+- Every change is one operation that `amlbridge diagram --edit` turns into a small edit of the AMLT text (imports are added as needed), so the text stays the model: undo, save, diffs and the text editor work as usual. Dragged positions are kept per editor, not in the file.
+
 **Both**
 - Inline diagnostics on open and save: AMLT syntax and reference errors (`amlbridge xml --check`) plus the checks of installed packs (for example AML Control's `amlbridge validate`), placed on the element they name. The strict type check (`amlbridge check`) is command-line only for now.
 - AML Workbench Dark colour theme.
@@ -33,7 +39,9 @@ Settings: `amlbridge.path`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlO
 
 ## Develop
 
-`npm test` runs the scanner, AMLT, canvas model, ID and calculation flow tests (the last two drive the real `amlbridge` CLI, so install it first). `node tools/canvas-preview/build.js` builds a self-contained AML Canvas page from an `.aml` file, for showing the diagrams without an editor.
+`npm test` runs the scanner, AMLT, canvas model, ID, calculation flow and diagram tests (the last two drive the real `amlbridge` CLI, so install it first). `node tools/canvas-preview/build.js` builds a self-contained AML Canvas page from an `.aml` file, for showing the diagrams without an editor.
+
+The AML Diagram webview is a React Flow app in `webview/` (bundled with esbuild; the bundle in `media/diagram` is committed, so packaging the extension needs no build step). After changing it: `npm run build:webviews`. `node tools/diagram-preview/serve.js FILE.amlt` serves the view in a plain browser next to the AMLT text, with amlbridge as the backend (edits stay in memory unless `--write` is given).
 
 ## Branding note
 

@@ -5,6 +5,7 @@
 | [sorting-station](sorting-station) | An AR APC sorting station (hardware, IO tags, control components, a sequence) as CAEX XML and as AMLT. The control pack's flagship demo, and the core's round-trip test case | `amlbridge roundtrip sorting-station/station.aml` |
 | [split-station](split-station) | The same station as one model in six AMLT files | `amlbridge xml split-station/control/application.amlt` |
 | [typed](typed) | Typed AML: library classes as keywords, a device library, the strict check, signals and links, product/process/resource | `amlbridge check typed/03-strict-checking.amlt` |
+| [diagram](diagram) | A packaging cell built in the AML Diagram view: system unit classes that support AutomationML roles, instances of them in a work cell, signal links | `node editors/aml-workbench/tools/diagram-preview/serve.js examples/diagram/packaging-cell.amlt` |
 | [calc](calc) | Calculations: formulas, units, `children`, requirements, class formulas, and the errors you get when something is wrong | `amlbridge calc calc/05-class-instances.amlt` |
 
 Each file in `typed` and `calc` shows one feature; `03-strict-checking`, `04-requirement` and

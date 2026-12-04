@@ -1,0 +1,67 @@
+// Built in the AML Diagram view (Classes and Instances), one operation at a time.
+// Roles and interface classes come from the AutomationML standard libraries;
+// the file defines only system unit classes and instances of them.
+caex 3.0 file "packaging-cell.aml"
+
+from AutomationMLExtendedRoleClassLib import BeltConveyor, IODevice, WorkCell, ControlCabinet
+from AutomationMLInterfaceClassLib import SignalInterface
+from AutomationMLCSRoleClassLib import Actuator, Sensor
+from PackagingCellClasses import units Conveyor, VacuumGripper, Camera, IOModule
+
+unitclasslib PackagingCellClasses {
+  unitclass Conveyor {
+    supports BeltConveyor
+    SignalInterface Run
+    SignalInterface PartAtEnd
+    Length: double unit "mm"
+    Speed: double = 0.4 unit "m/s"
+  }
+  unitclass Gripper {
+    supports Actuator
+    SignalInterface Close
+    SignalInterface Closed
+    Force: double unit "N"
+  }
+  unitclass VacuumGripper : PackagingCellClasses/Gripper {
+    Vacuum: double = -60 unit "kPa"
+  }
+  unitclass Camera {
+    supports Sensor
+    SignalInterface Trigger
+    SignalInterface PartOk
+    Resolution: string = "1920x1200"
+  }
+  unitclass IOModule {
+    supports IODevice
+    SignalInterface DI0
+    SignalInterface DI1
+    SignalInterface DI2
+    SignalInterface DO0
+    SignalInterface DO1
+    SignalInterface DO2
+  }
+}
+
+instances PackagingLine {
+  WorkCell Cell1 {
+    Conveyor Infeed {
+      Length: double = 1200 unit "mm"
+    }
+    VacuumGripper Picker {
+      Force: double = 35 unit "N"
+    }
+    Camera Inspection
+    Conveyor Outfeed {
+      Length: double = 800 unit "mm"
+    }
+    ControlCabinet Cabinet {
+      IOModule IO1
+    }
+    link Infeed.PartAtEnd -> IO1.DI0 "part at pick position"
+    link Picker.Closed -> IO1.DI1 "gripper closed"
+    link Inspection.PartOk -> IO1.DI2 "part ok"
+    link IO1.DO0 -> Infeed.Run "infeed on"
+    link IO1.DO1 -> Picker.Close "close gripper"
+    link IO1.DO2 -> Outfeed.Run "outfeed on"
+  }
+}

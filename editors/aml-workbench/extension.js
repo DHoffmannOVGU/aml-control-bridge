@@ -5,6 +5,7 @@ const cp = require('child_process');
 const caex = require('./caex');
 const amltExt = require('./amlt-ext');
 const canvasExt = require('./canvas-ext');
+const diagramExt = require('./diagram-ext');
 
 let diagnostics;
 let status;
@@ -159,6 +160,7 @@ function activate(context) {
   status.show();
   amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, runValidators });
   canvasExt.register(context);
+  diagramExt.register(context, { run, notFound });
 
   context.subscriptions.push(
     diagnostics, output, status,

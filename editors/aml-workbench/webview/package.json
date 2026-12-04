@@ -1,0 +1,18 @@
+{
+  "name": "aml-workbench-webviews",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sources of the webviews that need a bundler (AML Diagram, built with React Flow). The bundles are committed in media/, so the extension itself needs no build step.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "@xyflow/react": "12.8.6",
+    "esbuild": "0.25.10",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

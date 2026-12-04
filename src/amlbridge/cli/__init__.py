@@ -33,7 +33,7 @@ import argparse
 
 from .. import __version__
 from .. import packs as packsmod
-from . import calc, convert, files, ids
+from . import calc, convert, diagram, files, ids
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     convert.add_libs_parser(sub)
     ids.add_parsers(sub)
     files.add_parsers(sub)         # split, join, files, locate
+    diagram.add_parsers(sub)
     pk = sub.add_parser("packs", help="list the installed domain packs")
     pk.set_defaults(func=packs_cmd)
 
@@ -62,7 +63,7 @@ def packs_cmd(a) -> int:
     packs = packsmod.installed()
     if not packs:
         print("no packs installed (the core alone: text, xml, roundtrip, check, calc, libs, ids, split, join, files, "
-              "locate)")
+              "locate, diagram)")
     for p in packs:
         print(f"{p.name} {p.version}  {p.title}")
     return 0
