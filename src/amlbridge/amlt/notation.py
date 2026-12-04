@@ -1113,12 +1113,17 @@ class _Parser:
         self.used = set()  # usage in the model, not in the import lines
         epilog: list[Comment] = []
         while not self.at("eof"):
+            if self.layout_block():
+                continue
             if self.at_kw("ids"):
                 self.ids_table()
-                while self.at("lcomment") or self.at("bcomment"):
-                    epilog.append(self.comment())
+                while True:
+                    while self.at("lcomment") or self.at("bcomment"):
+                        epilog.append(self.comment())
+                    if not self.layout_block():
+                        break
                 if not self.at("eof"):
-                    raise self.err("the ids table must be last in the file")
+                    raise self.err("the ids table must be last in the file (only a layout block may follow it)")
                 break
             self.statement(root, generic=False)
         # Comments directly before 'ids' were written as part of the table header.
@@ -1226,6 +1231,8 @@ class _Parser:
         self.used = set()
         self.body_at = self.p  # first token of the body
         while not self.at("eof"):
+            if self.layout_block():
+                continue
             if self.at_kw("ids"):
                 raise self.err("the ids table lives in the entry file of the project, not in a part file")
             if self.at_kw("caex"):
@@ -1271,6 +1278,40 @@ class _Parser:
         for c in n.children[before:]:
             _tag_file(c, path)
 
+    def _unknown_type(self, name: str) -> str:
+        """The message for a type keyword that is not imported: names the import line to add
+        when the class exists in this file or in an installed library, else close matches."""
+        import difflib
+
+        local = []  # classes of libraries written in this file: (library, plural kind)
+        depth, lib, t = 0, None, self.t
+        for i, tok in enumerate(t):
+            if tok.kind == "punct" and tok.val in "{}":
+                depth += 1 if tok.val == "{" else -1
+                if depth == 0:
+                    lib = None
+            elif depth == 0 and tok.kind == "ident" and tok.val in LIB_KWS and i + 1 < len(t):
+                lib = t[i + 1].val
+            elif lib and tok.kind == "ident" and tok.val in ("unitclass", "roleclass", "interfaceclass") \
+                    and i + 1 < len(t) and t[i + 1].val == name:
+                local.append((lib, PLURAL[tok.val[:-5]]))
+        if local:
+            lib, kind = local[0]
+            return (f"unknown type '{name}': it is a class of {lib} in this file, so import it at the top: "
+                    f"from {lib} import {kind} {name}")
+        libs = self.libraries
+        hits = sorted({p.split("/")[0] for p in libs.classes if p.rsplit("/", 1)[-1] == name}) if libs else []
+        if len(hits) == 1:
+            return f"unknown type '{name}': it is in {hits[0]}, so import it at the top: from {hits[0]} import {name}"
+        if hits:
+            return (f"unknown type '{name}': it is in {', '.join(hits)}; import it from one of them, "
+                    f"for example: from {hits[0]} import {name}")
+        close = difflib.get_close_matches(name, sorted(self.types), n=3)
+        if close:
+            return f"unknown type '{name}'. Did you mean {' or '.join(repr(x) for x in close)}?"
+        return (f"unknown type '{name}'. Import its class first, for example: from <library> import {name}. "
+                f"(An attribute without a value is written '{name}: string'.)")
+
     def lookup(self, parent: str, tok: Tok) -> tuple[str, str]:
         """Resolves 'from <library> import <Name>' in the installed libraries."""
         import difflib
@@ -1302,6 +1343,22 @@ class _Parser:
         if tok.kind == "lcomment":
             return Comment(tok.val + " ", tok.line)
         return Comment(tok.val, tok.line)
+
+    def layout_block(self) -> bool:
+        """Skips a top-level ``layout { ... }`` block: diagram positions that only editors use
+        (the AML Diagram writes it). It is not part of the model and not written to CAEX XML."""
+        if not (self.at_kw("layout") and self.t[self.p + 1].val == "{"):
+            return False
+        self.nxt()
+        self.nxt()
+        depth = 1
+        while depth:
+            if self.at("eof"):
+                raise self.err("missing '}' at the end of the layout block")
+            tok = self.nxt()
+            if tok.kind == "punct" and tok.val in "{}":
+                depth += 1 if tok.val == "{" else -1
+        return True
 
     def ids_table(self):
         self.nxt()
@@ -1348,9 +1405,7 @@ class _Parser:
                 nx.kind == "str" or (nx.kind == "ident" and nx.val not in ("default", "unit"))
                 or (nx.kind == "punct" and nx.val == "[")):
             if c.val not in self.types:
-                raise self.err(f"unknown type '{c.val}'. Import it first, for example: "
-                               f"from <library path> import roles {c.val}. "
-                               f"(An attribute without a value is written '{c.val}: string'.)")
+                raise self.err(self._unknown_type(c.val))
             typed = self.types[c.val]
             self.used.add(c.val)
         if typed and nx.val == "[" and typed[0] == "interfaces":

@@ -8,6 +8,7 @@
 const path = require('path');
 const vscode = require('vscode');
 const { fileOf } = require('./amlx-ext');
+const layout = require('./amlt-layout');
 
 const VIEW_TYPE = 'amlDiagram.editor';
 
@@ -39,6 +40,7 @@ class AmlDiagramProvider {
       if (notFound(res)) return;
       if (res.code === 0) {
         try {
+          sendLayout();
           panel.webview.postMessage({ type: 'model', model: JSON.parse(res.stdout) });
           return;
         } catch (e) { /* fall through */ }
@@ -52,9 +54,25 @@ class AmlDiagramProvider {
     });
     panel.onDidDispose(() => sub.dispose());
 
+    // Dragged positions are saved in the text, in the layout block at the end of the file
+    // (amlt-layout.js), so they travel with the model. .aml files stay read only.
+    const editable = path.extname(file).toLowerCase() === '.amlt';
+    const sendLayout = () => panel.webview.postMessage({ type: 'layout', positions: editable ? layout.read(document.getText()) : null });
+
     panel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg.type === 'ready') push();
-      else if (msg.type === 'edit') {
+      if (msg.type === 'ready') {
+        sendLayout();
+        push();
+      } else if (msg.type === 'layout') {
+        if (!editable) return;
+        const before = document.getText();
+        const after = layout.write(before, msg.positions || {});
+        if (after === before) return;
+        const [s, e, text] = minimalEdit(before, after);
+        const we = new vscode.WorkspaceEdit();
+        we.replace(document.uri, new vscode.Range(document.positionAt(s), document.positionAt(e)), text);
+        await vscode.workspace.applyEdit(we);
+      } else if (msg.type === 'edit') {
         const before = document.getText();
         const res = await run(['diagram', file, '--stdin', '--edit', JSON.stringify(msg.op)], cwd, before);
         if (notFound(res)) return;
