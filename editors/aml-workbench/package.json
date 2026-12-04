@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams (a general AML Diagram plus domain views), with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -24,6 +24,7 @@
   "main": "./extension.js",
   "activationEvents": [
     "onCommand:amlbridge.openExample",
+    "onFileSystem:aml-text",
     "onLanguage:aml",
     "onLanguage:amlt",
     "workspaceContains:**/*.aml",
@@ -115,6 +116,17 @@
         "icon": "$(symbol-text)"
       },
       {
+        "command": "amlbridge.openXml",
+        "title": "Show the CAEX XML",
+        "category": "AML",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "amlbridge.convertToAmlt",
+        "title": "Convert to an .amlt file (work in text files from now on)",
+        "category": "AML"
+      },
+      {
         "command": "amlbridge.toXml",
         "title": "Write CAEX XML (.aml) from text",
         "category": "AML",
@@ -173,7 +185,12 @@
         },
         {
           "command": "amlbridge.toXml",
-          "when": "editorLangId == amlt",
+          "when": "editorLangId == amlt && resourceScheme != aml-text",
+          "group": "navigation@3"
+        },
+        {
+          "command": "amlbridge.openXml",
+          "when": "resourceScheme == aml-text",
           "group": "navigation@3"
         },
         {
@@ -199,6 +216,11 @@
           "group": "aml@4"
         },
         {
+          "command": "amlbridge.convertToAmlt",
+          "when": "resourceExtname == .aml",
+          "group": "aml@5"
+        },
+        {
           "command": "amlbridge.toXml",
           "when": "resourceExtname == .amlt",
           "group": "aml@4"
@@ -212,6 +234,28 @@
           "command": "amlDiagram.open",
           "when": "resourceExtname =~ /^\\.amlt?$/",
           "group": "navigation@8"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "amlbridge.openXml",
+          "when": "resourceScheme == aml-text || editorLangId == aml"
+        },
+        {
+          "command": "amlbridge.convertToAmlt",
+          "when": "editorLangId == aml || resourceScheme == aml-text"
+        },
+        {
+          "command": "amlbridge.moveToFile",
+          "when": "editorLangId == amlt && resourceScheme != aml-text"
+        },
+        {
+          "command": "amlbridge.inlineFile",
+          "when": "editorLangId == amlt && resourceScheme != aml-text"
+        },
+        {
+          "command": "amlbridge.toXml",
+          "when": "editorLangId == amlt && resourceScheme != aml-text"
         }
       ]
     },
@@ -227,6 +271,19 @@
           "type": "string",
           "default": "",
           "description": "Where \"AML: Open an example...\" puts its copies. Empty: a folder \"AML Examples\" in your home folder."
+        },
+        "amlbridge.openAmlAs": {
+          "type": "string",
+          "enum": [
+            "xml",
+            "text"
+          ],
+          "default": "xml",
+          "enumDescriptions": [
+            "Open .aml files as CAEX XML. \"Open as text (AMLT)\" in the editor title shows the text.",
+            "Open .aml files as AMLT text right away. Saving the text writes the .aml file; \"Show the CAEX XML\" shows the XML."
+          ],
+          "description": "How an .aml file opens. Either way the .aml file is the only file: its text is a view on it, and saving the text writes the .aml file, leaving everything you did not change as it was."
         },
         "amlbridge.validateOnSave": {
           "type": "boolean",
@@ -262,9 +319,6 @@
         "selector": [
           {
             "filenamePattern": "*.amlt"
-          },
-          {
-            "filenamePattern": "*.aml"
           }
         ],
         "priority": "option"
@@ -355,7 +409,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js",
+    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js && node test/aml-view.test.js",
     "package": "vsce package --no-dependencies",
     "build:webviews": "cd webview && npm install && npm run build",
     "vscode:prepublish": "node tools/bundle-examples.cjs ."

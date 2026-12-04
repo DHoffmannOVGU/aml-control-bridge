@@ -1,0 +1,98 @@
+'use strict';
+// Editing an .aml file as AMLT text: the file system behind the text view, driven with the
+// real amlbridge CLI and just enough of the VS Code API. Skipped when amlbridge is not installed.
+const assert = require('assert');
+const cp = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Module = require('module');
+
+const AMLBRIDGE = process.env.AMLBRIDGE || 'amlbridge';
+if (cp.spawnSync(AMLBRIDGE, ['--version']).status !== 0) {
+  console.log('aml view tests skipped (amlbridge not found)');
+  process.exit(0);
+}
+
+class Uri {
+  constructor(scheme, p) { this.scheme = scheme; this.path = p; }
+  static file(p) { return new Uri('file', p); }
+  with(o) { return new Uri(o.scheme || this.scheme, o.path || this.path); }
+  get fsPath() { return this.path; }
+  toString() { return `${this.scheme}://${this.path}`; }
+}
+class FsError extends Error {}
+const warnings = [];
+const vscode = {
+  Uri,
+  EventEmitter: class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} },
+  FileType: { File: 1 },
+  FilePermission: { Readonly: 1 },
+  FileChangeType: { Changed: 1, Created: 2, Deleted: 3 },
+  FileSystemError: {
+    FileNotFound: (m) => new FsError(`not found: ${m}`), Unavailable: (m) => new FsError(m), NoPermissions: (m) => new FsError(m),
+  },
+  window: { showWarningMessage: (m) => { warnings.push(m); return Promise.resolve(undefined); } },
+};
+const load = Module._load;
+Module._load = function (req, ...rest) { return req === 'vscode' ? vscode : load.call(this, req, ...rest); };
+const view = require('../aml-view-ext');
+const { createRunner } = require('../amlbridge-cmd');
+Module._load = load;
+
+const run = createRunner(() => ({ get: (k) => (k === 'path' ? AMLBRIDGE : undefined) })).run;
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aml-view-'));
+const aml = path.join(dir, 'cell.aml');
+const original = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'tests', 'data', 'foreign-layout.aml'));
+fs.writeFileSync(aml, original);
+
+const lines = (b) => b.toString('utf8').split(/\r?\n/);
+function changedLines(a, b) {
+  const x = lines(a), y = lines(b);
+  return y.filter((l, i) => l !== x[i]);
+}
+
+(async () => {
+  const p = new view.AmlTextProvider({ run });
+  const uri = view.viewUri(Uri.file(aml));
+  assert.strictEqual(uri.scheme, 'aml-text');
+  assert.strictEqual(uri.fsPath, aml + '.amlt');
+  assert.strictEqual(view.amlUri(uri).fsPath, aml);
+
+  // open: the text of the .aml file, and no file next to it
+  const text = (await p.readFile(uri)).toString('utf8');
+  assert.match(text, /Robot Robot1 exact \{/);
+  assert.ok(!fs.existsSync(aml + '.amlt') && !fs.existsSync(path.join(dir, 'cell.amlt')));
+  assert.strictEqual(p.stat(uri).permissions, undefined);
+
+  // save unchanged: the .aml file keeps every byte
+  await p.writeFile(uri, Buffer.from(text));
+  assert.ok(fs.readFileSync(aml).equals(original));
+
+  // save one change: one line of the .aml file changes, in the file's own layout (CRLF, BOM)
+  const edited = text.replace('= 12.5', '= 15');
+  await p.writeFile(uri, Buffer.from(edited));
+  const now = fs.readFileSync(aml);
+  assert.deepStrictEqual(changedLines(original, now), ['        <Value>15</Value>']);
+  assert.ok(now.slice(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])));
+  // reading again gives the text as typed (not a fresh conversion)
+  assert.strictEqual((await p.readFile(uri)).toString('utf8'), edited);
+
+  // a text with errors is not saved, and the .aml file stays as it was
+  await assert.rejects(p.writeFile(uri, Buffer.from(edited.replace('Robot Robot1', 'Robot Robot1 {{'))), /text has errors.*line \d+/);
+  assert.ok(fs.readFileSync(aml).equals(now));
+
+  // part files are refused: an .aml file is one file
+  await assert.rejects(p.writeFile(uri, Buffer.from(edited.replace('element Conveyor1 {', 'element Conveyor1 from "conveyor.amlt"\nelement X {'))), /one file/);
+
+  // a change on disk from elsewhere is not overwritten
+  fs.writeFileSync(aml, Buffer.concat([now, Buffer.from('\r\n')]));
+  await assert.rejects(p.writeFile(uri, Buffer.from(edited.replace('= 15', '= 16'))), /changed on disk/);
+  // after reading again, it is fine
+  await p.readFile(uri);
+  await p.writeFile(uri, Buffer.from(edited.replace('= 15', '= 16')));
+  assert.ok(lines(fs.readFileSync(aml)).includes('        <Value>16</Value>'));
+
+  assert.strictEqual(view.firstError(`${aml}.amlt:12:5: error: expected '}'`, aml + '.amlt'), "line 12: expected '}'");
+  console.log('aml view: ok');
+})().catch((e) => { console.error(e); process.exit(1); });

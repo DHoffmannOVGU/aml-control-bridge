@@ -7,11 +7,13 @@ const canvasExt = require('./canvas-ext');
 const diagramExt = require('./diagram-ext');
 const { createRunner } = require('./amlbridge-cmd');
 const examplesExt = require('./examples-ext');
+const viewExt = require('./aml-view-ext');
 
 let diagnostics;
 let status;
 let output;
 let amltFeatures;
+let views;
 
 function cfg() {
   return vscode.workspace.getConfiguration('amlbridge');
@@ -46,7 +48,8 @@ const SEVERITY = {
 const validators = [];
 
 async function runValidators(doc, findRange) {
-  const file = doc.uri.fsPath;
+  // the text of an .aml file is checked through the .aml file (it is saved by then)
+  const file = views && views.isView(doc.uri) ? views.amlUri(doc.uri).fsPath : doc.uri.fsPath;
   const cwd = path.dirname(file);
   const items = [];
   const summaries = [];
@@ -83,7 +86,8 @@ function revalidateOpen() {
 }
 
 async function validate(doc, { reveal = false } = {}) {
-  if (!doc || !['aml', 'amlt'].includes(doc.languageId) || doc.uri.scheme !== 'file') return;
+  if (!doc || !['aml', 'amlt'].includes(doc.languageId)) return;
+  if (doc.uri.scheme !== 'file' && !(views && views.isView(doc.uri))) return;
   status.text = '$(sync~spin) AML';
   let r;
   if (doc.languageId === 'amlt') {
@@ -154,9 +158,10 @@ function activate(context) {
   status.text = '$(symbol-structure) AML';
   status.command = 'amlbridge.validate';
   status.show();
-  amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, runValidators });
+  views = viewExt.register(context, { run, cfg, output });
+  amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, runValidators, views });
   canvasExt.register(context);
-  diagramExt.register(context, { run, notFound });
+  diagramExt.register(context, { run, notFound, views });
   examplesExt.register(context);
 
   context.subscriptions.push(

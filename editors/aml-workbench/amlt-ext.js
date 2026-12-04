@@ -8,14 +8,18 @@ const os = require('os');
 const amlt = require('./amlt');
 
 function register(context, h) {
-  const { run, cfg, diagnostics, output, notFound, runValidators } = h;
+  const { run, cfg, diagnostics, output, notFound, runValidators, views } = h;
+  // the text of an .aml file (aml-view-ext.js): saving it writes the .aml file itself
+  const isView = (doc) => !!(views && doc && views.isView(doc.uri));
 
   async function validate(doc, { reveal = false } = {}) {
     const file = doc.uri.fsPath;
     const cwd = path.dirname(file);
     const text = doc.getText();
     // formulas are shown by the calculation pass below (all of them, not just the first error)
-    const check = await run(['xml', '--check', '--no-calc', file], cwd);
+    const check = isView(doc)
+      ? await run(['xml', '--check', '--no-calc', file, '--stdin'], cwd, text)
+      : await run(['xml', '--check', '--no-calc', file], cwd);
     if (notFound(check)) return { errs: 0, summary: 'amlbridge not found' };
     const syntax = amlt.parseSyntaxErrors(check.stderr);
     // a model can span several files: errors in the other files of the project go there
@@ -54,7 +58,7 @@ function register(context, h) {
     if (!r) return { errs: 0, summary: 'amlbridge not found' };
     diagnostics.set(doc.uri, r.items);
     const errs = r.items.filter((x) => x.severity === vscode.DiagnosticSeverity.Error).length;
-    if (!errs && cfg().get('amlt.syncXmlOnSave')) await writeXml(doc.uri, { quiet: true });
+    if (!errs && !isView(doc) && cfg().get('amlt.syncXmlOnSave')) await writeXml(doc.uri, { quiet: true });
     return { errs, summary: r.summary };
   }
 
@@ -71,6 +75,8 @@ function register(context, h) {
     // one CAEX file per project: next to the entry file, also when a part file is saved
     const target = sibling(vscode.Uri.file(await entryOf(uri.fsPath)), '.aml');
     const args = ['xml', uri.fsPath, '-o', target.fsPath];
+    // a twin that exists keeps its layout where the model did not change
+    if (fs.existsSync(target.fsPath)) args.push('--onto', target.fsPath);
     if (!cfg().get('amlt.keepIdsOnSave')) args.push('--no-pin');
     const res = await run(args, path.dirname(uri.fsPath));
     if (notFound(res)) return;
@@ -82,12 +88,17 @@ function register(context, h) {
     if (!quiet) vscode.window.showInformationMessage(`Wrote ${path.basename(target.fsPath)} (CAEX XML).`);
   }
 
-  async function openAsText(uri) {
+  // Converting is for working in .amlt files from now on; to edit an .aml file as text,
+  // "Open as text" shows its text without a second file (aml-view-ext.js).
+  async function convertToAmlt(uri) {
     if (!uri || !uri.fsPath) {
       const ed = vscode.window.activeTextEditor;
-      if (!ed || ed.document.languageId !== 'aml') return vscode.window.showWarningMessage('Open an .aml file first.');
+      if (ed && isView(ed.document)) uri = views.amlUri(ed.document.uri);
+      else if (!ed || ed.document.languageId !== 'aml') return vscode.window.showWarningMessage('Open an .aml file first.');
       await ed.document.save();
-      uri = ed.document.uri;
+      uri = uri || ed.document.uri;
+    } else if (views && views.isView(uri)) {
+      uri = views.amlUri(uri);
     }
     const target = sibling(uri, '.amlt');
     if (fs.existsSync(target.fsPath)) {
@@ -132,6 +143,7 @@ function register(context, h) {
     const ed = vscode.window.activeTextEditor;
     const doc = uri && uri.fsPath ? await vscode.workspace.openTextDocument(uri) : ed && ed.document;
     if (!isAmlt(doc)) return vscode.window.showWarningMessage('Open an .amlt file first.');
+    if (isView(doc)) return vscode.window.showWarningMessage('An .aml file is one file, so its text cannot be split into part files. Convert it to an .amlt file first (AML: Convert to an .amlt file).');
     if (offset === undefined) offset = doc.offsetAt(ed.selection.active);
     const to = await vscode.window.showInputBox({
       prompt: 'New file for the body of this element (relative to this file)',
@@ -147,6 +159,7 @@ function register(context, h) {
     const ed = vscode.window.activeTextEditor;
     const doc = uri && uri.fsPath ? await vscode.workspace.openTextDocument(uri) : ed && ed.document;
     if (!isAmlt(doc)) return vscode.window.showWarningMessage('Open an .amlt file first.');
+    if (isView(doc)) return vscode.window.showWarningMessage('An .aml file is one file, so its text cannot be split into part files. Convert it to an .amlt file first (AML: Convert to an .amlt file).');
     if (offset === undefined) offset = doc.offsetAt(ed.selection.active);
     return applyChange(await project(doc, ['join', '--at', String(offset)]));
   }
@@ -178,6 +191,7 @@ function register(context, h) {
       const line = doc.lineAt(range.start.line).text;
       const out = [];
       const offset = doc.offsetAt(range.start);
+      if (isView(doc)) return out;
       if (amlt.isPartHead(line)) {
         const a = new vscode.CodeAction('Write the body back into this file', vscode.CodeActionKind.RefactorInline);
         a.command = { command: 'amlbridge.inlineFile', title: a.title, arguments: [doc.uri, offset] };
@@ -464,7 +478,7 @@ function register(context, h) {
     vscode.commands.registerCommand('amlbridge.syncIds', syncIds),
     vscode.languages.registerRenameProvider({ language: 'amlt' }, renameProvider),
     vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, idFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
-    vscode.commands.registerCommand('amlbridge.toText', openAsText),
+    vscode.commands.registerCommand('amlbridge.convertToAmlt', convertToAmlt),
     vscode.commands.registerCommand('amlbridge.toXml', async (uri) => {
       if (!uri || !uri.fsPath) {
         const ed = vscode.window.activeTextEditor;
@@ -472,6 +486,7 @@ function register(context, h) {
         await ed.document.save();
         uri = ed.document.uri;
       }
+      if (views && views.isView(uri)) return; // saving the text has written the .aml file
       writeXml(uri);
     }),
     vscode.languages.registerDocumentSymbolProvider({ language: 'amlt' }, new Outline()),

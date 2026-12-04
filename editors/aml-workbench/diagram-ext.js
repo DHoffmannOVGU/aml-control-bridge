@@ -1,4 +1,5 @@
-// AML Diagram: a general visual modeling view for .amlt (and, read only, .aml) files.
+// AML Diagram: a general visual modeling view for .amlt files and for .aml files (through their
+// text, see aml-view-ext.js, so that saving writes the .aml file).
 // The webview (React Flow, media/diagram) shows the model that `amlbridge diagram` reads from
 // the document and sends back operations; `amlbridge diagram --edit` turns each operation into
 // new text, and only the changed range is replaced. The document stays the single source of
@@ -102,9 +103,16 @@ function register(context, api) {
   const provider = new AmlDiagramProvider(context, api);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.commands.registerCommand('amlDiagram.open', (uri) => {
-      const target = uri || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri);
-      if (target) vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
+    vscode.commands.registerCommand('amlDiagram.open', async (uri) => {
+      let target = uri || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri);
+      if (!target) return;
+      // an .aml file opens through its text (aml-view-ext.js): diagram edits are saved into the .aml file
+      if (api.views && target.scheme === 'file' && /\.aml$/i.test(target.path)) {
+        const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === target.toString());
+        if (open && open.isDirty) await open.save();
+        target = api.views.viewUri(target);
+      }
+      vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
     }),
   );
 }

@@ -14,6 +14,9 @@ def add_parsers(sub) -> None:
     t.add_argument("-o", "--output", type=Path, help="output file (default: stdout). If it is the entry of a "
                    "multi-file project, the project is written back into the same files")
     t.add_argument("--flat", action="store_true", help="write one file even if the output is a multi-file project")
+    t.add_argument("--verify", action="store_true", help="also check that writing the text back gives the same "
+                   "content; if not, the differences go to stderr and the exit code is 3 (the text is still written). "
+                   "Editors use this before they let an .aml file be edited as text")
     t.set_defaults(func=text_cmd)
 
     x = sub.add_parser("xml", help="convert AMLT text notation (.amlt) to CAEX XML")
@@ -24,6 +27,11 @@ def add_parsers(sub) -> None:
                    "(editors show them with 'calc')")
     x.add_argument("--no-pin", action="store_true",
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
+    x.add_argument("--onto", type=Path, metavar="BASE.aml",
+                   help="keep the layout of this CAEX file wherever the content did not change: unchanged elements "
+                        "are copied byte for byte, only changed ones are written anew (usually the same file as -o)")
+    x.add_argument("--stdin", action="store_true", help="read the text of INPUT from stdin (INPUT still names the "
+                   "file, for relative paths); nothing is written back into INPUT")
     x.set_defaults(func=xml_cmd)
 
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless (for an .amlt project: "
@@ -68,11 +76,17 @@ def text_cmd(a, libs, read, entry) -> int:
                 print(f"{f}: no longer part of the project (its element is gone); not deleted", file=sys.stderr)
             return 0
     out = to_text(xml, libs)
+    if a.verify:
+        from ..amlt import differences, parse_xml, to_xml
+
+        diffs = differences(parse_xml(xml), parse_xml(to_xml(out, libs)))
+        for d in diffs:
+            print(f"{a.input}: not kept in the text: {d}", file=sys.stderr)
     if a.output:
         a.output.write_text(out, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(out)
-    return 0
+    return 3 if a.verify and diffs else 0
 
 
 @model_command
@@ -85,11 +99,20 @@ def xml_cmd(a, libs, read, entry) -> int:
     if a.check:
         print(f"{a.input}: ok")
         return 0
+    if a.onto is not None and a.onto.exists():
+        from ..amlt import parse_xml
+        from ..amlt.layout import write_onto
+
+        base = a.onto.read_bytes()
+        data, kept = write_onto(base, parse_xml(data))
+        if not kept:
+            print(f"{a.onto}: could not keep its layout; written in the amlbridge layout", file=sys.stderr)
     if a.output:
-        a.output.write_bytes(data)
+        if not (a.output.exists() and a.output.read_bytes() == data):
+            a.output.write_bytes(data)
     else:
         sys.stdout.buffer.write(data)
-    if not a.no_pin and a.input.suffix.lower() == ".amlt":
+    if not a.no_pin and not a.stdin and a.input.suffix.lower() == ".amlt":
         # IDs derived from a path must not change when the element is renamed later:
         # once they have left the file as XML, they are pinned in its ids table.
         from ..amlt.ids import sync
