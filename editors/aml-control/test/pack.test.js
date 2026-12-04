@@ -41,6 +41,7 @@ const vscode = {
     onDidOpenTextDocument: () => ({}), onDidSaveTextDocument: () => ({}), onDidCloseTextDocument: () => ({}),
     onDidChangeConfiguration: () => ({}),
     onDidChangeTextDocument: () => ({}), onWillSaveTextDocument: () => ({}),
+    registerTextDocumentContentProvider: () => ({}),
   },
   extensions: { getExtension: () => coreExt },
 };
