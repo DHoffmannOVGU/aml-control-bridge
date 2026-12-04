@@ -1,0 +1,27 @@
+caex 2.15 file "" (xmlns:xsi = "http://www.w3.org/2001/XMLSchema-instance")
+
+using AutomationMLInterfaceClassLib      as amlIf
+using AutomationMLLogicInterfaceClassLib as amllicl
+
+automationml 2.0
+
+interfaceclasslib AutomationMLLogicInterfaceClassLib {
+  doc "AutomationMLLogicInterfaceClassLib specifies all logic related interface classes for referencing AML logic XML documents."
+  version "1.0.0"
+
+  interfaceclass LogicModelInterface : amlIf/AutomationMLBaseInterface/ExternalDataConnector
+
+  interfaceclass SequencingLogicModelInterface : amllicl/LogicModelInterface
+
+  interfaceclass BehaviourLogicModelInterface : amllicl/LogicModelInterface
+
+  interfaceclass InterlockingLogicModelInterface : amllicl/LogicModelInterface
+
+  interfaceclass LogicModelElementInterface : amlIf/AutomationMLBaseInterface/ExternalDataConnector
+
+  interfaceclass VariableInterface : amllicl/LogicModelElementInterface { Direction: string }
+
+  interfaceclass InterlockingVariableInterface : amllicl/VariableInterface {
+    SafeConditionEquals: boolean
+  }
+}

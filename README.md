@@ -58,6 +58,8 @@ amlbridge split station.amlt SortingStation/ControlApplication         # move a 
 amlbridge xml examples/split-station/control/application.amlt          # any file of a multi-file model
 amlbridge files examples/split-station/station.amlt                    # the files of that model
 amlbridge libs                                                         # installed libraries
+amlbridge library sources                                              # where each library came from, licence
+amlbridge library download ar-apc                                      # an association library, fetched on this machine
 amlbridge packs                                                        # installed domain packs
 pytest
 ```

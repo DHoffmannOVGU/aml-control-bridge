@@ -1,0 +1,177 @@
+{
+  "comment": "Library archives in the download archive of AutomationML e.V. (https://www.automationml.org/download-archive/, read 2026-12-04). The archive states no licence for them, so amlbridge does not ship them: `amlbridge library download <id>` fetches one on the user's machine.",
+  "page": "https://www.automationml.org/download-archive/",
+  "downloads": [
+    {
+      "id": "ar-apc",
+      "title": "AR Automation Project Configuration",
+      "kind": "AR",
+      "version": "1.4.0",
+      "published": "2023-07",
+      "url": "https://www.automationml.org/wp-content/uploads/2023/07/AR-APC-V1.4.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "are-apc-drive",
+      "title": "ARE Drive for Automation Project Configuration",
+      "kind": "AR",
+      "version": "1.2.0",
+      "published": "2020-04",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/ARE-APC-Drive.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "ar-drive-configurations",
+      "title": "AR Drive Configurations",
+      "kind": "AR",
+      "version": "1.0.0",
+      "published": "2020-04",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/04/AR_Drive-Configurations_v1_0_0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "ar-material-handling",
+      "title": "AR Modelling of Material Handling",
+      "kind": "AR",
+      "version": "1.0.0",
+      "published": "2020-03",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/05/AR_Modelling-of-Material-Handling-in-AutomationML_v1_0_0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "ar-mes-erp",
+      "title": "AR Provisioning for MES and ERP (IEC 62264 / B2MML), Edition 2",
+      "kind": "AR",
+      "version": "2.0.0",
+      "published": "2021-01",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/05/AR-Provisioning-for-MES-and-ERP-Edition-2.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "ar-aas-representation",
+      "title": "AR Asset Administration Shell Representation",
+      "kind": "AR",
+      "version": "1.0.0",
+      "published": "2019-11",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/04/Asset-Administration-Shell-Representation-V1_0_0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "ar-aml-in-aas",
+      "title": "AR AutomationML in Asset Administration Shells",
+      "kind": "AR",
+      "version": "1.0.0",
+      "published": "2024-05",
+      "url": "https://www.automationml.org/wp-content/uploads/2024/05/AR-Integrating-AML-projects-in-AAS.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "bpr-container",
+      "title": "BPR AutomationML Container",
+      "kind": "BPR",
+      "version": "1.0.0",
+      "published": "2017-10",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/BPR-008E_BPR_Container_V1.0.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "bpr-cc-link",
+      "title": "BPR CC-Link",
+      "kind": "BPR",
+      "version": "1.0.1",
+      "published": "2022-05",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/05/BPR_CC-Link_V1.0.1.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "bpr-data-variable",
+      "title": "BPR DataVariable",
+      "kind": "BPR",
+      "version": "1.0.0",
+      "published": "2017-05",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/05/BPR_007E_BPR_DataVariable_V1.0.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "bpr-external-data-reference",
+      "title": "BPR ExternalDataReference",
+      "kind": "BPR",
+      "version": "1.0.0",
+      "published": "2016-07",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/BPR_005E_ExternalDataReference_Jul2016.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "bpr-reference-designations",
+      "title": "BPR Modelling of Reference Designations",
+      "kind": "BPR",
+      "version": "1.0.0",
+      "published": "2017-09",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/04/BPR_009E_RefDes_V1.0.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp1-architecture",
+      "title": "Whitepaper Part 1, Edition 2.1 (base libraries)",
+      "kind": "Whitepaper",
+      "version": "2.1.0",
+      "published": "2021-11",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/11/Whitepaper-AutomationML-Edition-2.1.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp2-semantics",
+      "title": "Whitepaper Part 2, Semantics libraries, Edition 2",
+      "kind": "Whitepaper",
+      "version": "1.0.0",
+      "published": "2023-08",
+      "url": "https://www.automationml.org/wp-content/uploads/2023/08/AML_Whitepaper_Part2_Semantics-Libraries.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp3-geometry-kinematics",
+      "title": "Whitepaper Part 3, Geometry and Kinematics",
+      "kind": "Whitepaper",
+      "version": "2.0.0",
+      "published": "2021-06",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/AML_Whitepaper_GeometryKinematics_V2.0.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp4-logic",
+      "title": "Whitepaper Part 4, Logic",
+      "kind": "Whitepaper",
+      "version": "1.6.0",
+      "published": "2024-01",
+      "url": "https://www.automationml.org/wp-content/uploads/2024/01/AML_Whitepaper_Part4_Logic_V1.6.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp5-communication",
+      "title": "Whitepaper Part 5, Communication",
+      "kind": "Whitepaper",
+      "version": "1.0.0",
+      "published": "2021-06",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/WP_Communication_V1.0.0.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "communication-libraries",
+      "title": "Standard AutomationML communication libraries (Part 5)",
+      "kind": "Whitepaper",
+      "version": "",
+      "published": "2021-06",
+      "url": "https://www.automationml.org/wp-content/uploads/2021/06/AutomationML_Standard_Libraries_Communication.zip",
+      "licence": "not stated"
+    },
+    {
+      "id": "wp6-component",
+      "title": "Whitepaper Part 6, AutomationML Component",
+      "kind": "Whitepaper",
+      "version": "1.1.0",
+      "published": "2022-04",
+      "url": "https://www.automationml.org/wp-content/uploads/2022/04/WP6_AutomationML_Compo_V1.1.0.zip",
+      "licence": "not stated"
+    }
+  ]
+}
