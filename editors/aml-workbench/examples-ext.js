@@ -112,7 +112,7 @@ function register(context) {
   context.subscriptions.push(vscode.commands.registerCommand('amlbridge.openExample', openExample));
 
   // After "Open an example" switched folders: open the example's main file once.
-  const pending = context.globalState.get(PENDING);
+  const pending = context.globalState && context.globalState.get(PENDING);
   if (pending) {
     const folders = vscode.workspace.workspaceFolders || [];
     const here = folders.some((f) => f.uri.scheme === 'file' && samePath(f.uri.fsPath, pending.folder));
