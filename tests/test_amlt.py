@@ -149,6 +149,46 @@ def test_unknown_type_keyword_is_a_syntax_error():
         to_xml('caex 2.15\ninstances P { Sensor B1 }')
 
 
+def test_unknown_type_names_the_import_to_add():
+    head = 'caex 3.0 file "x.aml"\nfrom AutomationMLCSRoleClassLib import Sensor\n'
+    with pytest.raises(AmltError, match="from AutomationMLInterfaceClassLib import SignalInterface$"):
+        to_xml(head + 'instances P { Sensor B1 { SignalInterface Out } }')
+    with pytest.raises(AmltError, match="class of MyLib in this file.*from MyLib import units Barrier$"):
+        to_xml(head + 'unitclasslib MyLib { unitclass Barrier { supports Sensor } }\ninstances P { Barrier B1 }')
+    with pytest.raises(AmltError, match="Did you mean 'Sensor'"):
+        to_xml(head + 'instances P { Sensr B1 }')
+
+
+def test_links_between_sibling_interface_classes_are_compatible():
+    """ComponentOutput -> ComponentInput (both a VariablePort) is fine; SignalInterface ->
+    PPRConnector only share the library root and stays an error."""
+    from amlbridge.amlt import check, installed, parse_text
+
+    ex = Path(__file__).resolve().parents[1] / "examples"
+    station = ex / "sorting-station" / "station.amlt"
+    libs = installed(station)
+    if "APCBridgeExtInterfaceClassLib" in libs.libs:
+        found = check(parse_text(station.read_text(encoding="utf-8"), libs), libs)
+        assert not [f for f in found if f.code == "link-incompatible"]
+    src = ('caex 3.0 file "x.aml"\nfrom AutomationMLInterfaceClassLib import SignalInterface, PPRConnector\n'
+           'from AutomationMLBaseRoleClassLib import Resource\n'
+           'instances P { Resource A { SignalInterface S }\n Resource B { PPRConnector C }\n link A.S -> B.C "x" }')
+    libs = installed(None)
+    found = check(parse_text(src, libs), libs)
+    assert [f.code for f in found if f.code == "link-incompatible"] == ["link-incompatible"]
+
+
+def test_libs_json_lists_classes_for_editors(capsys):
+    import json
+
+    from amlbridge.cli import main
+
+    assert main(["libs", "--json"]) == 0
+    libs = {lib["name"]: lib for lib in json.loads(capsys.readouterr().out)}
+    names = {c["name"]: c["kind"] for c in libs["AutomationMLInterfaceClassLib"]["classes"]}
+    assert names["SignalInterface"] == "interfaces"
+
+
 def test_standard_libraries_are_pre_installed():
     from amlbridge.amlt import parse_xml as px, stdlib
     assert "AutomationMLCSRoleClassLib" in stdlib().libs

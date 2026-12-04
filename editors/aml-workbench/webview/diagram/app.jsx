@@ -130,7 +130,7 @@ const nodeTypes = { element: ElementNode, cls: ClassNode };
 
 // ------------------------------------------------------------------ palette
 
-function Palette({ model, mode, onPick, selectedName }) {
+function Palette({ model, mode, onPick, selectedName, toClasses }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState({});
   const groups = useMemo(() => {
@@ -160,7 +160,9 @@ function Palette({ model, mode, onPick, selectedName }) {
         <section key={g.key}>
           <h3 title={g.hint}>{g.title}</h3>
           <p className="hint">{g.hint}</p>
-          {g.libs.length === 0 && <p className="hint">Nothing {q ? 'matches' : 'available'}.</p>}
+          {g.libs.length === 0 && (q || g.key !== 'units' || mode !== 'instances'
+            ? <p className="hint">Nothing {q ? 'matches' : 'available'}.</p>
+            : <p className="hint">No system unit classes yet. <a href="#" onClick={(e) => { e.preventDefault(); toClasses(); }}>Create one in Classes</a> from a library role, then drag it here.</p>)}
           {g.libs.map(([lib, items]) => {
             const k = g.key + lib;
             const isOpen = open[k] ?? (q !== '' || lib.startsWith('this file') || lib.startsWith('project'));
@@ -386,6 +388,12 @@ function Diagram({ host }) {
   const wrap = useRef(null);
 
   useEffect(() => { host.setState({ mode, hierarchy: hid, positions: saved }); }, [mode, hid, saved]);
+  // Dragged positions also go to the host, which keeps them per file, so they survive closing
+  // the diagram. The first layout message restores them when this webview starts empty.
+  const layoutLoaded = useRef(!!st.positions);
+  useEffect(() => {
+    if (layoutLoaded.current && host.saveLayout) host.saveLayout(saved);
+  }, [saved]);
 
   const send = useCallback((op) => {
     setBusy(true);
@@ -393,7 +401,10 @@ function Diagram({ host }) {
   }, [host]);
 
   useEffect(() => host.listen((msg) => {
-    if (msg.type === 'model') {
+    if (msg.type === 'layout') {
+      if (!layoutLoaded.current && msg.positions) setSaved(msg.positions);
+      layoutLoaded.current = true;
+    } else if (msg.type === 'model') {
       if (msg.model) {
         setModel(msg.model);
         setError(null);
@@ -436,7 +447,7 @@ function Diagram({ host }) {
     setModeRaw(m);
     if (focus) setSel({ kind: 'class', id: focus });
     else setSel(null);
-    setTimeout(() => rf.fitView({ padding: 0.15, duration: 200 }), 60);
+    setTimeout(() => rf.fitView({ padding: 0.15, duration: 200, maxZoom: 1 }), 60);
   };
 
   const { nodes, edges, layout } = useMemo(() => {
@@ -496,7 +507,7 @@ function Diagram({ host }) {
     const key = mode + ':' + (hierarchy && hierarchy.id);
     if (model && fitted.current !== key && nodes.length) {
       fitted.current = key;
-      setTimeout(() => rf.fitView({ padding: 0.15 }), 30);
+      setTimeout(() => rf.fitView({ padding: 0.15, maxZoom: 1 }), 30);
     }
   }, [model, nodes.length, mode, hierarchy]);
 
@@ -660,11 +671,11 @@ function Diagram({ host }) {
         {busy && <span className="busy">updating…</span>}
         {error && <span className="note error" title={error}>The text has an error; showing the last good model.</span>}
         {!error && notes.map((n, i) => <span key={i} className={'note' + (n.error ? ' error' : '')}>{n.text}</span>)}
-        <button title="Arrange automatically (forget dragged positions)" onClick={() => { setSaved({}); setTimeout(() => rf.fitView({ padding: 0.15, duration: 200 }), 60); }}>Arrange</button>
+        <button title="Arrange automatically (forget dragged positions)" onClick={() => { setSaved({}); setTimeout(() => rf.fitView({ padding: 0.15, duration: 200, maxZoom: 1 }), 60); }}>Arrange</button>
         <button onClick={() => host.openText()}>Text</button>
       </header>
       <div className="body">
-        <Palette model={model} mode={mode} selectedName={selName} onPick={(kind, c) => {
+        <Palette model={model} mode={mode} selectedName={selName} toClasses={() => setMode('classes')} onPick={(kind, c) => {
           const target = sel && (sel.kind === 'element' || sel.kind === 'class') ? sel.id : null;
           addFromPalette({ path: c.path, kind, name: c.name }, target, null);
         }} />
@@ -679,7 +690,18 @@ function Diagram({ host }) {
             <MiniMap pannable zoomable nodeStrokeWidth={2} />
           </ReactFlow>
           {mode === 'instances' && hierarchy && !hierarchy.children.length && (
-            <div className="empty-hint">Drag a system unit class from the left onto the canvas to create the first instance.</div>
+            <div className="empty-hint">{model.classes.length || model.palette.units.length
+              ? 'Drag a system unit class from the left onto the canvas to create the first instance.'
+              : <>Instances are made from system unit classes, and this file has none yet. <button onClick={() => setMode('classes')}>Create a class</button></>}</div>
+          )}
+          {mode === 'instances' && !hierarchy && model.editable && (
+            <div className="empty-hint">
+              A model has system unit classes (your types, built from library roles) and instances of them.
+              <div className="hint-actions">
+                <button onClick={() => setMode('classes')}>Start with a class</button>
+                <button onClick={() => send({ op: 'addHierarchy', name: 'Plant' })}>New instance hierarchy</button>
+              </div>
+            </div>
           )}
           {mode === 'classes' && !model.classes.length && (
             <div className="empty-hint">No system unit classes in this file yet. Drag a role from the left (for example Actuator or Sensor) to create one.</div>

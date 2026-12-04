@@ -52,9 +52,18 @@ class AmlDiagramProvider {
     });
     panel.onDidDispose(() => sub.dispose());
 
+    // Dragged positions are kept per file in the workspace state (not in the model), so the
+    // diagram looks the same when it is opened again.
+    const layoutKey = 'amlDiagram.layout:' + document.uri.toString();
+    const state = this.context.workspaceState;
+
     panel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg.type === 'ready') push();
-      else if (msg.type === 'edit') {
+      if (msg.type === 'ready') {
+        panel.webview.postMessage({ type: 'layout', positions: (state && state.get(layoutKey)) || null });
+        push();
+      } else if (msg.type === 'layout') {
+        if (state) await state.update(layoutKey, msg.positions && Object.keys(msg.positions).length ? msg.positions : undefined);
+      } else if (msg.type === 'edit') {
         const before = document.getText();
         const res = await run(['diagram', file, '--stdin', '--edit', JSON.stringify(msg.op)], cwd, before);
         if (notFound(res)) return;

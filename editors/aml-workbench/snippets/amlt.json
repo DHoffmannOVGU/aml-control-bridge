@@ -2,19 +2,26 @@
   "New AMLT file": {
     "prefix": "caex",
     "body": [
-      "caex 3.0 file \"${1:plant}.aml\" (xmlns = \"http://www.dke.de/CAEX\")",
+      "caex 3.0 file \"${1:model}.aml\"",
       "",
-      "using AutomationProjectConfigurationRoleClassLib      as apcRole",
-      "using AutomationProjectConfigurationInterfaceClassLib as apcIf",
+      "from AutomationMLBaseRoleClassLib import Resource",
+      "from AutomationMLInterfaceClassLib import SignalInterface",
+      "from ${2:MyClasses} import units ${3:Machine}",
       "",
-      "instances \"APC Instance Hierarchy\" {",
-      "  element ${2:Station} {",
-      "    $0",
+      "unitclasslib ${2:MyClasses} {",
+      "  unitclass ${3:Machine} {",
+      "    supports Resource",
+      "    SignalInterface Start",
       "  }",
+      "}",
+      "",
+      "instances ${4:Plant} {",
+      "  ${3:Machine} ${5:Machine1}",
+      "  $0",
       "}",
       ""
     ],
-    "description": "A new AutomationML file in text notation"
+    "description": "A new AutomationML model in text: a system unit class from library roles and an instance of it"
   },
   "Element": {
     "prefix": "element",
@@ -22,7 +29,8 @@
       "element ${1:Name} {",
       "  $0",
       "}"
-    ]
+    ],
+    "description": "An untyped element (prefer a class name: Ctrl+Space lists them)"
   },
   "Tag table": {
     "prefix": "tags",
@@ -31,7 +39,7 @@
       "  ${1:S1_Start}  \"${2:Bool}\"  \"${3:Input}\"  ${4:0.0}  \"${5:Start push button}\"",
       "}"
     ],
-    "description": "AR APC tag table (one ExternalInterface per row)"
+    "description": "AR APC tag table, one ExternalInterface per row (control pack, experimental)"
   },
   "Link": {
     "prefix": "link",
