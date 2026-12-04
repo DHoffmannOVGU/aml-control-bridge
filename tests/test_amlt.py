@@ -178,6 +178,18 @@ def test_links_between_sibling_interface_classes_are_compatible():
     assert [f.code for f in found if f.code == "link-incompatible"] == ["link-incompatible"]
 
 
+def test_layout_block_is_skipped_and_not_written_to_xml():
+    src = ('caex 3.0 file "x.aml"\nfrom AutomationMLBaseRoleClassLib import Resource\n'
+           'instances P { Resource A }\n'
+           'layout {\n  "P/A" = 10, -20\n  class "Lib/C" = 0, 0\n}\n')
+    xml = to_xml(src)
+    assert b"layout" not in xml and b'Name="A"' in xml
+    with_ids = src.replace("layout {", 'ids {\n  P/A = "6e5c0a0e-6d0f-5b0c-9d3f-1a2b3c4d5e6f"\n}\nlayout {')
+    assert b"6e5c0a0e" in to_xml(with_ids)
+    with pytest.raises(AmltError, match="must be last"):
+        to_xml(with_ids + "instances Q { }\n")
+
+
 def test_libs_json_lists_classes_for_editors(capsys):
     import json
 
