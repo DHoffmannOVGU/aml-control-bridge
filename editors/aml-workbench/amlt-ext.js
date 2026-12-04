@@ -525,6 +525,22 @@ function register(context, h) {
   }
 
   for (const d of vscode.workspace.textDocuments || []) { remember(d); calculate(d); }
+  // Imported class names are coloured wherever they are used (semantic tokens): system unit
+  // classes as 'class', roles as 'struct' (Theia colours 'type' like keywords), interfaces as 'interface'.
+  if (vscode.languages.registerDocumentSemanticTokensProvider && vscode.SemanticTokensLegend) {
+    const legend = new vscode.SemanticTokensLegend(['class', 'struct', 'interface'], []);
+    const index = { unit: 0, role: 1, interface: 2 };
+    context.subscriptions.push(vscode.languages.registerDocumentSemanticTokensProvider({ language: 'amlt' }, {
+      async provideDocumentSemanticTokens(doc) {
+        const kinds = new Map();
+        const kindOf = { units: 'unit', roles: 'role', interfaces: 'interface' };
+        for (const l of await catalogue(doc)) for (const c of l.classes || []) kinds.set(c.name, kindOf[c.kind] || 'unit');
+        const b = new vscode.SemanticTokensBuilder(legend);
+        for (const u of complete.typeUses(doc.getText(), kinds)) b.push(u.line, u.char, u.length, index[u.kind], 0);
+        return b.build();
+      },
+    }, legend));
+  }
   if (vscode.languages.registerCompletionItemProvider) {
     context.subscriptions.push(vscode.languages.registerCompletionItemProvider({ language: 'amlt' }, completion, ' ', ','));
   }

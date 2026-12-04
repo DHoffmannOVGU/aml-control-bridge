@@ -73,4 +73,9 @@ assert.deepStrictEqual(c.importFix("unknown type 'SignalInterface': it is in Aut
   { lib: 'AutomationMLInterfaceClassLib', kind: null, name: 'SignalInterface' });
 assert.deepStrictEqual(c.didYouMean("unknown type 'Sensr'. Did you mean 'Sensor' or 'Sender'?"), ['Sensor', 'Sender']);
 
+// imported class names are highlighted where they are used as types
+const uses = c.typeUses(TEXT + 'Sensor S1\n  link S1.Out -> X.In "x"\n}\n', new Map([['Sensor', 'role']]));
+assert.deepStrictEqual(uses.map((u) => [u.line, u.kind]), [[2, 'role'], [6, 'role'], [13, 'role']]);
+assert.deepStrictEqual(c.typeUses('from L import units Machine\ninstances P { Machine M1 }\n', null).map((u) => u.kind), ['unit', 'unit']);
+
 console.log('complete: ok');

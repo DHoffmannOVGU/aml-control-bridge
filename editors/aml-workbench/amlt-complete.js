@@ -183,6 +183,38 @@ function didYouMean(message) {
   return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
 }
 
+// Where imported class names are used: [{ line, char, length, kind }] with kind unit, role or
+// interface. `kinds` maps a class name to its kind (from the libraries); the import line's own
+// kind word ("import units X") wins. Names after a '.' (link ends) are element names, not types.
+function typeUses(text, kinds) {
+  const s = blank(text);
+  const names = new Map();
+  const re = /^[ \t]*from[ \t]+\S+[ \t]+import[ \t]+(?:(roles|units|interfaces)[ \t]+)?([^\n]*)$/gm;
+  let m;
+  while ((m = re.exec(s))) {
+    for (const n of m[2].split(',').map((x) => x.trim()).filter(Boolean)) {
+      const k = m[1] ? { roles: 'role', units: 'unit', interfaces: 'interface' }[m[1]] : (kinds && kinds.get(n)) || 'unit';
+      names.set(n, k);
+    }
+  }
+  if (!names.size) return [];
+  const out = [];
+  const lines = s.split('\n');
+  const word = /[A-Za-z_]\w*/g;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    word.lastIndex = 0;
+    while ((m = word.exec(l))) {
+      const k = names.get(m[0]);
+      if (!k) continue;
+      const prev = l[m.index - 1], next = l[m.index + m[0].length];
+      if (prev === '.' || next === '.' || next === '/' || prev === '/') continue;
+      out.push({ line: i, char: m.index, length: m[0].length, kind: k });
+    }
+  }
+  return out;
+}
+
 const NEW_MODEL = `// Roles and interfaces come from the libraries; this file defines system unit classes and
 // instances of them. Ctrl+Space at the start of a line lists the classes you can use.
 caex 3.0 file "\${1:model}.aml"
@@ -205,4 +237,4 @@ instances \${4:Plant} {
 }
 `;
 
-module.exports = { blank, openBlocks, imported, localClasses, context, importEdit, items, importFix, didYouMean, NEW_MODEL };
+module.exports = { typeUses, blank, openBlocks, imported, localClasses, context, importEdit, items, importFix, didYouMean, NEW_MODEL };

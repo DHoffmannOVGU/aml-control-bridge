@@ -342,7 +342,8 @@
           "other": true,
           "comments": false,
           "strings": false
-        }
+        },
+        "editor.semanticHighlighting.enabled": true
       }
     }
   },
