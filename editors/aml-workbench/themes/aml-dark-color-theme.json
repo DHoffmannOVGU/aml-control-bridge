@@ -29,6 +29,12 @@
     "button.foreground": "#14324a",
     "textLink.foreground": "#5cc8d6"
   },
+  "semanticHighlighting": true,
+  "semanticTokenColors": {
+    "class": "#7fd1b9",
+    "struct": "#5cc8d6",
+    "interface": "#c49ce4"
+  },
   "tokenColors": [
     { "scope": ["comment"], "settings": { "foreground": "#5f7a8e", "fontStyle": "italic" } },
     { "scope": ["string", "string.quoted"], "settings": { "foreground": "#a5d6a7" } },
@@ -39,6 +45,9 @@
     { "scope": ["entity.name.type.caex.structure"], "settings": { "foreground": "#f29a2e", "fontStyle": "bold" } },
     { "scope": ["entity.name.function.caex.link"], "settings": { "foreground": "#5cc8d6" } },
     { "scope": ["keyword.other.caex.reference", "keyword.other.caex.id"], "settings": { "foreground": "#c49ce4" } },
-    { "scope": ["entity.other.attribute-name"], "settings": { "foreground": "#9fc3d9" } }
+    { "scope": ["entity.other.attribute-name"], "settings": { "foreground": "#9fc3d9" } },
+    { "scope": ["class", "entity.name.type.class"], "settings": { "foreground": "#7fd1b9" } },
+    { "scope": ["interface", "entity.name.type.interface"], "settings": { "foreground": "#c49ce4" } },
+    { "scope": ["struct", "entity.name.type.struct"], "settings": { "foreground": "#5cc8d6" } }
   ]
 }
