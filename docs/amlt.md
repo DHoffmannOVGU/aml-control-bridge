@@ -160,7 +160,7 @@ to work with it, and they can be mixed in one team:
 | | The `.aml` file is the truth | `.amlt` files are the truth |
 |---|---|---|
 | Files | only `station.aml` | `station.amlt` (and part files); `station.aml` is written from it on save |
-| How | open the `.aml` file, "Open as text (AMLT)" or "Open in AML Diagram", edit, save | "Convert to an .amlt file", then work in the `.amlt` files |
+| How | open the `.aml` file (it opens as text) or "Open in AML Diagram", edit, save | "Convert to an .amlt file", then work in the `.amlt` files |
 | What gets saved | `station.aml`, changed only where the model changed | `station.amlt`; the `.aml` twin follows |
 | Best for | files exchanged with other tools (AutomationML Editor, EPLAN, TIA Portal), reviews of other people's files | models written by hand, split into files, kept in Git as text |
 
@@ -199,8 +199,9 @@ Imports work as in any AMLT text: `from AutomationMLCSRoleClassLib import Sensor
 class a keyword. The `.aml` file then refers to the class by its path, as CAEX does; whether
 the library itself is written into the file is the business of the libraries, not of the view.
 
-The setting `amlbridge.openAmlAs` decides how an `.aml` file opens: as XML (default), with the
-text one click away, or as text right away, with "Show the CAEX XML" one click away.
+An `.aml` file opens as its text right away, with "Show the CAEX XML" one click away (David's
+call, 2026-12-04). The setting `amlbridge.openAmlAs: "xml"` opens the XML instead, with the text
+one click away.
 
 On the command line the same is:
 

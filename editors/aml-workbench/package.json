@@ -281,10 +281,10 @@
             "xml",
             "text"
           ],
-          "default": "xml",
+          "default": "text",
           "enumDescriptions": [
             "Open .aml files as CAEX XML. \"Open as text (AMLT)\" in the editor title shows the text.",
-            "Open .aml files as AMLT text right away. Saving the text writes the .aml file; \"Show the CAEX XML\" shows the XML."
+            "Open .aml files as AMLT text right away (the default). Saving the text writes the .aml file; \"Show the CAEX XML\" shows the XML."
           ],
           "description": "How an .aml file opens. Either way the .aml file is the only file: its text is a view on it, and saving the text writes the .aml file, leaving everything you did not change as it was."
         },
