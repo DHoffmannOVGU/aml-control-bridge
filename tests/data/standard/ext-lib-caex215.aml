@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An external library, referenced by features-caex215.aml through the alias "ext". -->
+<CAEXFile FileName="ext-lib-caex215.aml" SchemaVersion="2.15">
+	<AdditionalInformation AutomationMLVersion="2.0" />
+	<InterfaceClassLib Name="ExtInterfaces">
+		<InterfaceClass Name="ExtSignal" />
+	</InterfaceClassLib>
+</CAEXFile>

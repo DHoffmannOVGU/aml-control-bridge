@@ -110,4 +110,37 @@ function parseDiagnostics(stdout) {
   return out;
 }
 
-module.exports = { outline, findById, parseDiagnostics, attrs };
+// Parses `amlbridge check --json` output: { profile, summary, findings: [{ file, line, severity,
+// code, rule, message }] }. Returns null when the output is not that JSON (an old amlbridge).
+function parseCheck(stdout) {
+  let data;
+  try {
+    data = JSON.parse(String(stdout).trim().split(/\r?\n/).pop() || '');
+  } catch (e) {
+    return null;
+  }
+  if (!data || !Array.isArray(data.findings)) return null;
+  return {
+    profile: data.profile || '',
+    summary: data.summary || '',
+    findings: data.findings.map((f) => ({
+      file: f.file || null,
+      line: Math.max(0, (Number(f.line) || 1) - 1), // 0-based for the editor
+      severity: ['error', 'warning', 'info'].includes(f.severity) ? f.severity : 'error',
+      code: f.code || '',
+      rule: f.rule || '',
+      message: f.message || '',
+    })),
+  };
+}
+
+// The words a rule set goes by in the Problems panel.
+const RULE_SOURCES = {
+  schema: 'CAEX schema',
+  aml: 'AutomationML',
+  data: 'AutomationML values',
+  typed: 'typed AML',
+  calc: 'AMLT calc',
+};
+
+module.exports = { outline, findById, parseDiagnostics, parseCheck, RULE_SOURCES, attrs };

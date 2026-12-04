@@ -107,6 +107,12 @@ def parse(data: bytes | str) -> Document:
     def pi(target, data):
         raise XmlError(f"line {p.CurrentLineNumber}: processing instructions are not supported")
 
+    def doctype(*_):
+        # like the AutomationML engine: a DTD can define entities that expand to huge or
+        # external content, and CAEX never needs one
+        raise XmlError(f"line {p.CurrentLineNumber}: a DOCTYPE (DTD) is not allowed in a CAEX file")
+
+    p.StartDoctypeDeclHandler = doctype
     p.StartElementHandler = start
     p.EndElementHandler = end
     p.CharacterDataHandler = chars

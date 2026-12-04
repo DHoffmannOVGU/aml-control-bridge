@@ -45,8 +45,8 @@ function register(context, h) {
       if (reveal) vscode.commands.executeCommand('workbench.actions.view.problems');
       return { errs: items.length, summary: `${items.length} syntax error(s)` };
     }
-    // Semantic checks come from the installed packs (for example the control pack's
-    // "amlbridge validate"); the core itself only checks the syntax here.
+    // Then the core check (the AutomationML standard plus typed AML, "amlbridge check") and
+    // the checks of the installed packs (for example the control pack's "amlbridge validate").
     const tree = amlt.outline(text);
     const r = await runValidators(doc, (id) => {
       const hit = id && amlt.findById(text, id, tree);

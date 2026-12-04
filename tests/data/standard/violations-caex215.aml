@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CAEX 2.15 violations; see violations-caex3.aml. -->
+<CAEXFile FileName="violations-caex215.aml" SchemaVersion="2.15">
+	<InstanceHierarchy Name="Plant">
+		<InternalElement Name="A" ID="a">
+			<ExternalInterface Name="Out" RefBaseClassPath="Ifs/Signal" />
+		</InternalElement>
+		<!-- link-end: no interface Missing on A; no element zzz -->
+		<InternalElement Name="Holder" ID="holder">
+			<InternalLink Name="to nothing" RefPartnerSideA="a:Missing" RefPartnerSideB="a:Out" />
+			<InternalLink Name="to nobody" RefPartnerSideA="zzz:Out" RefPartnerSideB="a:Out" />
+		</InternalElement>
+		<!-- mapping-interface: the element has no interface Gone -->
+		<InternalElement Name="M" ID="m">
+			<ExternalInterface Name="Here" RefBaseClassPath="Ifs/Signal" />
+			<RoleRequirements RefBaseRoleClassPath="Roles/R" />
+			<MappingObject>
+				<InterfaceNameMapping SystemUnitInterfaceName="Gone" RoleInterfaceName="Port" />
+			</MappingObject>
+		</InternalElement>
+		<!-- library-not-loaded: nothing anywhere called NoLib -->
+		<InternalElement Name="Elsewhere" ID="elsewhere" RefBaseSystemUnitPath="NoLib/Thing" />
+		<!-- schema: Value before DefaultValue -->
+		<InternalElement Name="Order" ID="order">
+			<Attribute Name="V" AttributeDataType="xs:int">
+				<Value>1</Value>
+				<DefaultValue>0</DefaultValue>
+			</Attribute>
+		</InternalElement>
+	</InstanceHierarchy>
+	<InterfaceClassLib Name="Ifs">
+		<InterfaceClass Name="Signal" />
+	</InterfaceClassLib>
+	<RoleClassLib Name="Roles">
+		<RoleClass Name="R">
+			<ExternalInterface Name="Port" RefBaseClassPath="Ifs/Signal" />
+		</RoleClass>
+	</RoleClassLib>
+</CAEXFile>

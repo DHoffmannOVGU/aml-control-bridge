@@ -76,6 +76,14 @@ def test_add_instance_imports_its_class_and_link_it(model_file):
     assert strict(model_file) == []
 
 
+def test_link_between_top_level_elements_goes_into_an_element(model_file):
+    """CAEX keeps links inside an element; with no common element the link goes into the
+    top-level element of its first end, not into the instance hierarchy (schema error)."""
+    apply(model_file, {"op": "addElement", "parent": "Plant", "cls": "DeviceLib/Motor", "name": "M9"})
+    apply(model_file, {"op": "addLink", "a": "Plant/M9.Fault", "b": "Plant/Sorting/Cabinet/A1.DI3"})
+    assert strict(model_file) == []
+
+
 def test_role_typed_element_and_new_hierarchy(model_file):
     apply(model_file, {"op": "addElement", "parent": "Plant/Sorting", "cls": CS + "Sensor", "kind": "role", "name": "S9"})
     apply(model_file, {"op": "addHierarchy", "name": "Line2"})

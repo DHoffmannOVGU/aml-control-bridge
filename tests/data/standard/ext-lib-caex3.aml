@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An external library, referenced by features-caex3.aml through the alias "ext". -->
+<CAEXFile SchemaVersion="3.0" FileName="ext-lib-caex3.aml" xmlns="http://www.dke.de/CAEX">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<SourceDocumentInformation OriginName="amlbridge tests" OriginID="ext" OriginVersion="1" LastWritingDateTime="2026-12-04T00:00:00" />
+	<InterfaceClassLib Name="ExtInterfaces">
+		<InterfaceClass Name="ExtSignal" />
+	</InterfaceClassLib>
+	<RoleClassLib Name="ExtRoles">
+		<RoleClass Name="Conveyor" />
+	</RoleClassLib>
+</CAEXFile>

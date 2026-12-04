@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One CAEX 3.0 file with one violation per rule. The comment above each element says what is
+     wrong; tests/test_standard.py expects exactly these findings, and the AutomationML engine
+     reports the ones it checks (see reference.jsonl). -->
+<CAEXFile SchemaVersion="3.0" FileName="violations-caex3.aml" xmlns="http://www.dke.de/CAEX">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<SourceDocumentInformation OriginName="amlbridge tests" OriginID="violations" OriginVersion="1" LastWritingDateTime="2026-12-04T00:00:00" />
+	<!-- external-file: the referenced file is not there -->
+	<ExternalReference Path="missing-lib.aml" Alias="gone" />
+	<InstanceHierarchy Name="Plant">
+		<InternalElement Name="A" ID="a">
+			<ExternalInterface Name="Out" ID="a-out" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+				<Attribute Name="Direction" AttributeDataType="xs:string"><Value>In</Value></Attribute>
+				<Attribute Name="Category" AttributeDataType="xs:string"><Value>Material</Value></Attribute>
+				<Attribute Name="Cardinality">
+					<Attribute Name="MinOccur" AttributeDataType="xs:unsignedInt"><Value>0</Value></Attribute>
+					<Attribute Name="MaxOccur" AttributeDataType="xs:unsignedInt"><Value>1</Value></Attribute>
+				</Attribute>
+			</ExternalInterface>
+			<!-- duplicate-name: two interfaces called Sig -->
+			<ExternalInterface Name="Sig" ID="a-sig" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+			<ExternalInterface Name="Sig" ID="a-sig-2" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+			<!-- attribute-value: not a number -->
+			<Attribute Name="Length" AttributeDataType="xs:double"><Value>long</Value></Attribute>
+		</InternalElement>
+		<InternalElement Name="B" ID="b">
+			<ExternalInterface Name="In" ID="b-in" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+				<Attribute Name="Direction" AttributeDataType="xs:string"><Value>In</Value></Attribute>
+				<Attribute Name="Category" AttributeDataType="xs:string"><Value>Energy</Value></Attribute>
+			</ExternalInterface>
+			<!-- unknown-alias: no ExternalReference defines "nope" -->
+			<ExternalInterface Name="X" ID="b-x" RefBaseClassPath="nope@Lib/If" />
+			<!-- unknown-class: the library is here, the class is not -->
+			<ExternalInterface Name="Y" ID="b-y" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/NoSuchInterface" />
+			<!-- wrong-kind: a system unit class where a role class belongs -->
+			<RoleRequirements RefBaseRoleClassPath="Units/Cell" />
+		</InternalElement>
+		<InternalElement Name="C" ID="c">
+			<ExternalInterface Name="In" ID="c-in" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+				<Attribute Name="Direction" AttributeDataType="xs:string"><Value>Out</Value></Attribute>
+				<Attribute Name="Category" AttributeDataType="xs:string"><Value>Material</Value></Attribute>
+			</ExternalInterface>
+			<!-- link-direction, link-category: In to In, Material to Energy -->
+			<InternalLink Name="in to in" RefPartnerSideA="a-out" RefPartnerSideB="b-in" />
+			<!-- link-cardinality: a second link on a-out, which allows one -->
+			<InternalLink Name="second" RefPartnerSideA="a-out" RefPartnerSideB="c-in" />
+			<!-- link-end: the CAEX 2.15 form in a CAEX 3.0 file, and an ID that does not exist -->
+			<InternalLink Name="old form" RefPartnerSideA="a:Sig" RefPartnerSideB="c-in" />
+			<InternalLink Name="dangling" RefPartnerSideA="nowhere" RefPartnerSideB="c-in" />
+		</InternalElement>
+		<!-- mirror-target: no element has this ID -->
+		<InternalElement Name="BadMirror" ID="bad-mirror" RefBaseSystemUnitPath="00000000-0000-0000-0000-000000000000" />
+		<!-- duplicate-id: "a" again -->
+		<InternalElement Name="Again" ID="a" />
+		<!-- missing-id -->
+		<InternalElement Name="NoId" />
+		<InternalElement Name="Typed" ID="typed">
+			<Attribute Name="Width" AttributeDataType="xs:double" RefAttributeType="AutomationMLBaseAttributeTypeLib/NoSuchType" />
+			<RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource">
+				<!-- mapping-attribute: neither the element nor the role has these attributes -->
+				<MappingObject>
+					<AttributeNameMapping SystemUnitAttributeName="NoAttr" RoleAttributeName="NoRoleAttr" />
+				</MappingObject>
+			</RoleRequirements>
+		</InternalElement>
+	</InstanceHierarchy>
+	<InterfaceClassLib Name="AutomationMLInterfaceClassLib">
+	<Description>Standard Automation Markup Language Interface Class Library</Description>
+	<Version>2.10.0</Version>
+	<InterfaceClass Name="AutomationMLBaseInterface">
+	<InterfaceClass Name="Order" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="Direction" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Direction" />
+	</InterfaceClass>
+	<InterfaceClass Name="Port" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="Direction" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Direction">
+	<Constraint Name="AllowedValues">
+	<NominalScaledType>
+	<RequiredValue>In</RequiredValue>
+	<RequiredValue>Out</RequiredValue>
+	<RequiredValue>InOut</RequiredValue>
+	</NominalScaledType>
+	</Constraint>
+	</Attribute>
+	<Attribute Name="Cardinality" RefAttributeType="AutomationMLBaseAttributeTypeLib/Cardinality">
+	<Attribute Name="MinOccur" AttributeDataType="xs:unsignedInt" />
+	<Attribute Name="MaxOccur" AttributeDataType="xs:unsignedInt" />
+	</Attribute>
+	<Attribute Name="Category" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Category" />
+	</InterfaceClass>
+	<InterfaceClass Name="PPRConnector" RefBaseClassPath="AutomationMLBaseInterface" />
+	<InterfaceClass Name="ExternalDataConnector" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="refURI" AttributeDataType="xs:anyURI" RefAttributeType="AutomationMLBaseAttributeTypeLib/refURI" />
+	<InterfaceClass Name="COLLADAInterface" RefBaseClassPath="ExternalDataConnector" />
+	<InterfaceClass Name="PLCopenXMLInterface" RefBaseClassPath="ExternalDataConnector" />
+	<InterfaceClass Name="ExternalDataReference" RefBaseClassPath="ExternalDataConnector">
+	<Attribute Name="MIMEType" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/MIMEType" />
+	</InterfaceClass>
+	</InterfaceClass>
+	<InterfaceClass Name="Communication" RefBaseClassPath="AutomationMLBaseInterface">
+	<InterfaceClass Name="SignalInterface" RefBaseClassPath="Communication" />
+	</InterfaceClass>
+	</InterfaceClass>
+	</InterfaceClassLib>
+	<!-- ambiguous-path: two classes called Twin; cyclic-inheritance: Ping and Pong -->
+	<InterfaceClassLib Name="Mine">
+		<InterfaceClass Name="Twin" />
+		<InterfaceClass Name="Twin" />
+		<InterfaceClass Name="Ping" RefBaseClassPath="Mine/Pong" />
+		<InterfaceClass Name="Pong" RefBaseClassPath="Mine/Ping" />
+	</InterfaceClassLib>
+	<RoleClassLib Name="AutomationMLBaseRoleClassLib">
+	<Description>Automation Markup Language base role class library</Description>
+	<Version>2.10.0</Version>
+	<RoleClass Name="AutomationMLBaseRole">
+	<RoleClass Name="Group" RefBaseClassPath="AutomationMLBaseRole">
+	<Attribute Name="AssociatedFacet" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/AssociatedFacet" />
+	</RoleClass>
+	<RoleClass Name="Facet" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Resource" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Product" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Process" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Structure" RefBaseClassPath="AutomationMLBaseRole">
+	<RoleClass Name="ProductStructure" RefBaseClassPath="Structure" />
+	<RoleClass Name="ProcessStructure" RefBaseClassPath="Structure" />
+	<RoleClass Name="ResourceStructure" RefBaseClassPath="Structure" />
+	</RoleClass>
+	<RoleClass Name="ExternalData" RefBaseClassPath="AutomationMLBaseRole" />
+	</RoleClass>
+	</RoleClassLib>
+	<SystemUnitClassLib Name="Units">
+		<SystemUnitClass Name="Cell" />
+	</SystemUnitClassLib>
+	<AttributeTypeLib Name="AutomationMLBaseAttributeTypeLib">
+		<AttributeType Name="Direction" AttributeDataType="xs:string" />
+	</AttributeTypeLib>
+</CAEXFile>

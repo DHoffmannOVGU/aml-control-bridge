@@ -2,7 +2,9 @@
 <!-- A value out of date: Length was changed to 1500 by a tool that does not know formulas. -->
 <!-- TransitTime still says 4 s; its formula gives 5 s. 'amlbridge check' warns, and the text keeps -->
 <!-- the value as it is (with the formula as a nested attribute), so nothing changes by itself. -->
-<CAEXFile FileName="09-stale-value.aml" SchemaVersion="3.0">
+<CAEXFile FileName="09-stale-value.aml" SchemaVersion="3.0" xmlns="http://www.dke.de/CAEX">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<SourceDocumentInformation OriginName="hand" OriginID="calc-example" OriginVersion="1" LastWritingDateTime="2026-12-02T00:00:00" />
 	<InstanceHierarchy Name="Plant">
 		<InternalElement Name="Belt1" ID="92d65209-acaf-5d43-8174-b5a39b91fe25" RefBaseSystemUnitPath="ConveyorLib/BeltConveyor">
 			<Attribute Name="Length" AttributeDataType="xs:double" Unit="mm">

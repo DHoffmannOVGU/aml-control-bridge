@@ -1884,7 +1884,12 @@ def parse_text(src: str, libraries=STDLIB, path=None, read=None) -> Document:
     """Parses AMLT text. ``path`` is where the text lives; it is needed when the model
     includes part files (``element X from "x.amlt"``), which are read with ``read``
     (default: from disk)."""
-    return _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read).document()
+    doc = _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read).document()
+    from .schema import normalize
+
+    normalize(doc)    # CAEX namespace and the child order the schema requires
+    doc.amlt = True   # read from text: links may name interfaces an element gets from its class
+    return doc
 
 
 def to_xml(src: str, libraries=STDLIB, path=None, read=None, calc: bool = True) -> bytes:
@@ -1895,4 +1900,6 @@ def to_xml(src: str, libraries=STDLIB, path=None, read=None, calc: bool = True) 
     doc = p.document()
     if calc:
         calc_errors(p)
-    return serialize(doc)
+    from .schema import normalize
+
+    return serialize(normalize(doc))
