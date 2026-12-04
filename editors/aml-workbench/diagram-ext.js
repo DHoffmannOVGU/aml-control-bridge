@@ -1,4 +1,5 @@
-// AML Diagram: a general visual modeling view for .amlt (and, read only, .aml) files.
+// AML Diagram: a general visual modeling view for .amlt files and for .aml files (through their
+// text, see aml-view-ext.js, so that saving writes the .aml file).
 // The webview (React Flow, media/diagram) shows the model that `amlbridge diagram` reads from
 // the document and sends back operations; `amlbridge diagram --edit` turns each operation into
 // new text, and only the changed range is replaced. The document stays the single source of
@@ -7,6 +8,7 @@
 'use strict';
 const path = require('path');
 const vscode = require('vscode');
+const { fileOf } = require('./amlx-ext');
 const layout = require('./amlt-layout');
 
 const VIEW_TYPE = 'amlDiagram.editor';
@@ -29,8 +31,7 @@ class AmlDiagramProvider {
     const media = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'diagram');
     panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
     panel.webview.html = this.html(panel.webview, media);
-    const file = document.uri.fsPath;
-    const cwd = path.dirname(file);
+    const { file, cwd } = fileOf(document.uri); // a part of an .amlx: its container
 
     let pending = null, seq = 0;
     const push = async () => {
@@ -41,7 +42,10 @@ class AmlDiagramProvider {
       if (res.code === 0) {
         try {
           sendLayout();
-          panel.webview.postMessage({ type: 'model', model: JSON.parse(res.stdout) });
+          const model = JSON.parse(res.stdout);
+          // the text of an .aml file: name the .aml file, which is what gets saved
+          if (this.api.views && this.api.views.isView(document.uri) && typeof model.file === 'string') model.file = model.file.replace(/\.amlt$/, '');
+          panel.webview.postMessage({ type: 'model', model });
           return;
         } catch (e) { /* fall through */ }
       }
@@ -56,7 +60,9 @@ class AmlDiagramProvider {
 
     // Dragged positions are saved in the text, in the layout block at the end of the file
     // (amlt-layout.js), so they travel with the model. .aml files stay read only.
-    const editable = path.extname(file).toLowerCase() === '.amlt';
+    // The text of an .aml file (aml-view-ext.js) keeps no positions: the .aml file has no place
+    // for them, and a drag must not make the .aml file look changed.
+    const editable = path.extname(file).toLowerCase() === '.amlt' && !(this.api.views && this.api.views.isView(document.uri));
     const sendLayout = () => panel.webview.postMessage({ type: 'layout', positions: editable ? layout.read(document.getText()) : null });
 
     panel.webview.onDidReceiveMessage(async (msg) => {
@@ -120,9 +126,17 @@ function register(context, api) {
   const provider = new AmlDiagramProvider(context, api);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.commands.registerCommand('amlDiagram.open', (uri) => {
-      const target = uri || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri);
-      if (target) vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
+    vscode.commands.registerCommand('amlDiagram.open', async (uri) => {
+      let target = uri || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri);
+      if (!target) return;
+      // an .aml file (or the root document of an .amlx) opens through its text (aml-view-ext.js): diagram edits are saved into the .aml file
+      if (api.views && target.scheme === 'amlx') target = api.views.containerOf(target) || target;
+      if (api.views && api.views.isAml(target)) {
+        const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === target.toString());
+        if (open && open.isDirty) await open.save();
+        target = api.views.viewUri(target);
+      }
+      vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
     }),
   );
 }

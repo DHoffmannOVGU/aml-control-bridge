@@ -17,6 +17,10 @@ def _load(path, libraries) -> Document:
     """Load a library from a path or an importlib.resources traversable (pack libraries)."""
     from .notation import parse_text
 
+    if isinstance(path, tuple):  # (container, part): a CAEX document inside an .amlx
+        from ..container import read_part
+
+        return parse_xml(read_part(*path))
     f = path if hasattr(path, "read_bytes") else Path(path)
     if f.name.lower().endswith(".amlt"):
         return parse_text(f.read_bytes().decode("utf-8-sig"), libraries)
@@ -71,10 +75,31 @@ def installed(model: Path | None = None, extra: list[Path] = ()) -> Libraries:
     sources = list(extra)
     if model is not None and (Path(model).parent / "libs").is_dir():
         sources.append(Path(model).parent / "libs")
-    files: list[Path] = []
+    files: list = []
     for s in sources:
         s = Path(s)
-        files += sorted(p for p in s.iterdir() if p.suffix.lower() in (".aml", ".amlt")) if s.is_dir() else [s]
+        files += sorted(p for p in s.iterdir() if p.suffix.lower() in (".aml", ".amlt", ".amlx")) if s.is_dir() else [s]
+    if model is not None:
+        # the libraries inside a container belong to its root document, and to the
+        # .amlt text of it next to the container (model.amlt for model.amlx)
+        box = Path(model) if Path(model).suffix.lower() == ".amlx" else Path(model).with_suffix(".amlx")
+        if box.is_file():
+            files.append(("own", box))
     libs = pack_libraries().copy()
-    _add_all([(f, str(f)) for f in files], libs)
+    _add_all([item for f in files for item in _sources(f)], libs)
     return libs
+
+
+def _sources(f) -> list:
+    """(loadable, origin) for a library file. A container gives its CAEX parts: all of them,
+    or, for the container of the model itself, all but the root document."""
+    own = isinstance(f, tuple)
+    if own:
+        f = f[1]
+    if Path(f).suffix.lower() != ".amlx":
+        return [(f, str(f))]
+    from ..container import open_container
+
+    c = open_container(f)
+    names = c.caex_parts if own else [c.root] + c.caex_parts
+    return [((f, n), f"{f}/{n}") for n in names]

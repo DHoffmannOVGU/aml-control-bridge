@@ -20,6 +20,7 @@ const vscode = {
   Range,
   Position: class {},
   Disposable: class { constructor(fn) { this.dispose = fn; } },
+  EventEmitter: class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} },
   Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
   Uri: { joinPath: () => ({}), file: (p) => ({ fsPath: p }) },
   languages: {
@@ -32,6 +33,7 @@ const vscode = {
     createOutputChannel: () => ({ append() {}, appendLine() {}, show() {}, dispose() {} }),
     createStatusBarItem: () => ({ show() {}, dispose() {} }),
     registerCustomEditorProvider: () => ({}),
+    onDidChangeActiveTextEditor: () => ({}),
     showInformationMessage: async () => {}, showErrorMessage: async () => {}, showWarningMessage: async () => {},
   },
   commands: { registerCommand: (id, fn) => { assert(!commands.has(id), `command ${id} registered twice`); commands.set(id, fn); return {}; }, executeCommand() {} },
@@ -41,6 +43,7 @@ const vscode = {
     onDidOpenTextDocument: () => ({}), onDidSaveTextDocument: () => ({}), onDidCloseTextDocument: () => ({}),
     onDidChangeConfiguration: () => ({}),
     onDidChangeTextDocument: () => ({}), onWillSaveTextDocument: () => ({}),
+    registerFileSystemProvider: () => ({}),
   },
   extensions: { getExtension: () => coreExt },
 };
