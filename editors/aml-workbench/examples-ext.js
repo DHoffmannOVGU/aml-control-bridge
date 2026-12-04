@@ -17,9 +17,11 @@ const PENDING = 'amlbridge.pendingExample';
 const SKIP = new Set(['__pycache__', '.pytest_cache', 'node_modules', 'out']);
 
 // The examples the given extensions offer: [{ id, title, description, dir, open, view, pack }].
+// The core's own examples come first, then those of the packs.
 function collect(extensions) {
   const out = [];
-  for (const ext of extensions) {
+  const core = (e) => ((e.packageJSON || {}).name === 'aml-workbench' ? 0 : 1);
+  for (const ext of [...extensions].sort((a, b) => core(a) - core(b))) {
     const pj = ext.packageJSON || {};
     const list = (pj.amlWorkbench && pj.amlWorkbench.examples) || [];
     for (const e of list) {

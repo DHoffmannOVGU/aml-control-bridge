@@ -11,6 +11,7 @@ const { bundleExamples } = require('../tools/bundle-examples.cjs');
 const editors = path.join(__dirname, '..', '..');
 const ext = (name) => ({ extensionPath: path.join(editors, name), packageJSON: require(path.join(editors, name, 'package.json')) });
 const exts = [ext('aml-workbench'), ext('aml-control')];
+assert.deepStrictEqual(collect([exts[1], exts[0]]).map((e) => e.id)[0], 'packaging-cell'); // core first, whatever the load order
 
 const all = collect(exts);
 const ids = all.map((e) => e.id);
