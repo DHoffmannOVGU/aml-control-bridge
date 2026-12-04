@@ -65,12 +65,11 @@ const TARGETS = [
 
 function register(context, { amlbridge, run, output }) {
   const vscode = require('vscode');
-  const changed = new vscode.EventEmitter();
-  context.subscriptions.push(changed);
-
   if (vscode.lm && typeof vscode.lm.registerMcpServerDefinitionProvider === 'function' && vscode.McpStdioServerDefinition) {
     try {
+      const changed = new vscode.EventEmitter();
       context.subscriptions.push(
+        changed,
         vscode.lm.registerMcpServerDefinitionProvider(PROVIDER_ID, {
           onDidChangeMcpServerDefinitions: changed.event,
           provideMcpServerDefinitions: async () => {
