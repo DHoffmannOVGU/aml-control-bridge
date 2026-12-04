@@ -33,6 +33,7 @@ def add_parsers(sub) -> None:
 
     c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
     c.add_argument("input", type=Path)
+    c.add_argument("--json", action="store_true", help="print the findings as JSON (for agents and scripts)")
     c.set_defaults(func=check_cmd)
 
     for cmd in (t, x, r, c):
@@ -42,6 +43,7 @@ def add_parsers(sub) -> None:
 def add_libs_parser(sub) -> None:
     lb = sub.add_parser("libs", help="list the installed libraries, or the classes of one library")
     lb.add_argument("name", nargs="?")
+    lb.add_argument("--json", action="store_true", help="print as JSON (for agents and scripts)")
     lb.set_defaults(func=libs_cmd)
     add_lib_option(lb)
 
@@ -148,9 +150,18 @@ def check_cmd(a, libs, read, entry) -> int:
     else:
         doc = parse_xml(a.input.read_bytes())
     findings = check(doc, libs)
+    n_err = sum(1 for f in findings if f.severity == "error")
+    if getattr(a, "json", False):
+        import json
+
+        print(json.dumps({"file": str(a.input), "ok": n_err == 0, "errors": n_err,
+                          "warnings": len(findings) - n_err,
+                          "findings": [{"file": shown(f.file, entry, a.input), "line": f.line,
+                                        "severity": f.severity, "code": f.code, "message": f.message}
+                                       for f in findings]}, ensure_ascii=False))
+        return 1 if n_err else 0
     for f in findings:
         print(f"{shown(f.file, entry, a.input)}:{f.line}: {f.severity}: {f.code}: {f.message}")
-    n_err = sum(1 for f in findings if f.severity == "error")
     print(f"{a.input}: {n_err} error(s), {len(findings) - n_err} warning(s), "
           f"{len(libs.libs)} libraries installed")
     return 1 if n_err else 0
@@ -158,6 +169,19 @@ def check_cmd(a, libs, read, entry) -> int:
 
 @model_command
 def libs_cmd(a, libs, read, entry) -> int:
+    if a.json:
+        import json
+
+        from ..agent.tools import ToolError, Workspace, t_library_classes, t_list_libraries
+
+        ws = Workspace(libs=a.lib)
+        try:
+            res = t_library_classes(ws, {"library": a.name}) if a.name else t_list_libraries(ws, {})
+        except ToolError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
     if not a.name:
         for name in sorted(libs.libs):
             n = sum(1 for p in libs.classes if p.startswith(name + "/"))

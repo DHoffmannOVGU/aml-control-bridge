@@ -1,3 +1,6 @@
+# 0.0.11
+AI assistants: the AML tools (read, check and edit models, look up library classes) are offered to the editor's AI assistants through an MCP server per workspace folder (`amlbridge mcp`), so VS Code's agent mode finds them without setup (setting `amlbridge.ai.mcpServer`). "AML: Connect an AI assistant..." writes the configuration for Claude Code (`.mcp.json`), Cursor and VS Code, and `AGENTS.md` with the guide for assistants, or copies it for any other MCP client. No model provider or key is included. Needs amlbridge with the `mcp` and `guide` commands.
+
 # 0.0.10
 Starter examples: "AML: Open an example..." (also on the welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. An existing copy is opened as it is, never overwritten. Shipped: a packaging cell (opens in the AML Diagram), a gearbox assembly (product, process, resource), calculations and typed AML. Domain packs list their own examples in their package.json (`amlWorkbench.examples`). A walkthrough "Get started with AML Workbench" (open an example, text and diagram, check). AML Diagram no longer fails on files with formulas.
 

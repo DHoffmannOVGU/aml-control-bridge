@@ -7,6 +7,7 @@ const canvasExt = require('./canvas-ext');
 const diagramExt = require('./diagram-ext');
 const { createRunner } = require('./amlbridge-cmd');
 const examplesExt = require('./examples-ext');
+const aiExt = require('./ai-ext');
 
 let diagnostics;
 let status;
@@ -158,6 +159,7 @@ function activate(context) {
   canvasExt.register(context);
   diagramExt.register(context, { run, notFound });
   examplesExt.register(context);
+  aiExt.register(context, { amlbridge, run, output });
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('amlbridge.path') && amlbridge.reset()),
