@@ -43,7 +43,9 @@ def add_parsers(sub) -> None:
 def add_libs_parser(sub) -> None:
     lb = sub.add_parser("libs", help="list the installed libraries, or the classes of one library")
     lb.add_argument("name", nargs="?")
-    lb.add_argument("--json", action="store_true", help="print as JSON (for agents and scripts)")
+    lb.add_argument("--json", action="store_true", help="all libraries and their classes as JSON (for editors)")
+    lb.add_argument("--for", dest="model", type=Path, help="a model file: also list the libraries of the "
+                    "'libs' folder next to it")
     lb.set_defaults(func=libs_cmd)
     add_lib_option(lb)
 
@@ -169,18 +171,19 @@ def check_cmd(a, libs, read, entry) -> int:
 
 @model_command
 def libs_cmd(a, libs, read, entry) -> int:
+    if a.model is not None:
+        from ..amlt import installed
+
+        libs = installed(a.model, a.lib)
     if a.json:
         import json
 
-        from ..agent.tools import ToolError, Workspace, t_library_classes, t_list_libraries
-
-        ws = Workspace(libs=a.lib)
-        try:
-            res = t_library_classes(ws, {"library": a.name}) if a.name else t_list_libraries(ws, {})
-        except ToolError as e:
-            print(f"error: {e}", file=sys.stderr)
-            return 1
-        print(json.dumps(res, ensure_ascii=False))
+        kinds = {"role": "roles", "unit": "units", "interface": "interfaces", "attribute": "attributes"}
+        out = [{"name": name, "origin": origin,
+                "classes": [{"name": p.rsplit("/", 1)[-1], "path": p, "kind": kinds.get(c.kind, c.kind)}
+                            for p, c in libs.classes.items() if p.startswith(name + "/")]}
+               for name, origin in sorted(libs.libs.items())]
+        print(json.dumps(out))
         return 0
     if not a.name:
         for name in sorted(libs.libs):

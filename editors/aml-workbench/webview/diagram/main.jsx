@@ -18,6 +18,7 @@ function vscodeHost() {
     edit: (op) => vscode.postMessage({ type: 'edit', op }),
     reveal: (line) => vscode.postMessage({ type: 'reveal', line }),
     openText: () => vscode.postMessage({ type: 'openText' }),
+    saveLayout: (positions) => vscode.postMessage({ type: 'layout', positions }),
     listen: (f) => { listeners.add(f); return () => listeners.delete(f); },
     ready: () => vscode.postMessage({ type: 'ready' }),
   };
