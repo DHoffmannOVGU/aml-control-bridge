@@ -83,6 +83,41 @@ function register(context, h) {
     if (!quiet) vscode.window.showInformationMessage(`Wrote ${path.basename(target.fsPath)} (CAEX XML).`);
   }
 
+  // Export for other tools: one .aml that needs nothing beside it (libraries embedded,
+  // instances complete, writer header). The .aml written on save stays as the text says.
+  async function exportForTools(uri) {
+    if (!uri || !uri.fsPath) {
+      const ed = vscode.window.activeTextEditor;
+      if (!ed || ed.document.languageId !== 'amlt') return vscode.window.showWarningMessage('Open an .amlt file first.');
+      await ed.document.save();
+      uri = ed.document.uri;
+    }
+    const entry = vscode.Uri.file(await entryOf(uri.fsPath));
+    const base = path.basename(entry.fsPath, path.extname(entry.fsPath));
+    const target = await vscode.window.showSaveDialog({
+      defaultUri: vscode.Uri.file(path.join(path.dirname(entry.fsPath), `${base}.export.aml`)),
+      filters: { 'AutomationML (CAEX)': ['aml'] },
+      saveLabel: 'Export',
+      title: 'Export for other tools (AutomationML Editor, vendor tools)',
+    });
+    if (!target) return;
+    const res = await run(['xml', entry.fsPath, '--self-contained', '--no-pin', '-o', target.fsPath], path.dirname(entry.fsPath));
+    if (notFound(res)) return;
+    output.append(res.stderr);
+    if (res.code !== 0) {
+      output.show();
+      return vscode.window.showErrorMessage('The text has errors; nothing was exported. See Problems.');
+    }
+    const warnings = res.stderr.split('\n').filter((l) => l.includes('warning:')).length;
+    const msg = `Exported ${path.basename(target.fsPath)}: the libraries it uses are inside the file.`;
+    if (warnings) {
+      output.show();
+      vscode.window.showWarningMessage(`${msg} ${warnings} librar${warnings === 1 ? 'y is' : 'ies are'} not installed; see the output.`);
+    } else {
+      vscode.window.showInformationMessage(msg);
+    }
+  }
+
   async function openAsText(uri) {
     if (!uri || !uri.fsPath) {
       const ed = vscode.window.activeTextEditor;
@@ -564,6 +599,7 @@ function register(context, h) {
     vscode.languages.registerRenameProvider({ language: 'amlt' }, renameProvider),
     vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, idFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
     vscode.commands.registerCommand('amlbridge.toText', openAsText),
+    vscode.commands.registerCommand('amlbridge.exportForTools', exportForTools),
     vscode.commands.registerCommand('amlbridge.toXml', async (uri) => {
       if (!uri || !uri.fsPath) {
         const ed = vscode.window.activeTextEditor;

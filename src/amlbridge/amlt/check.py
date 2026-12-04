@@ -57,16 +57,21 @@ class Libraries:
     def __init__(self):
         self.classes: dict[str, _Class] = {}
         self.libs: dict[str, str] = {}   # library name -> where it comes from
+        self.nodes: dict[str, Node] = {}  # library name -> library element
+        self.caex_versions: dict[str, str | None] = {}  # library name -> CAEX version of its file
 
     def copy(self) -> "Libraries":
         c = Libraries()
-        c.classes, c.libs = dict(self.classes), dict(self.libs)
+        c.classes, c.libs, c.nodes = dict(self.classes), dict(self.libs), dict(self.nodes)
+        c.caex_versions = dict(self.caex_versions)
         return c
 
     def add(self, doc: Document, origin: str = "this file") -> None:
         for lib in doc.root.elements:
             if lib.tag in LIB_TAGS and lib.get("Name"):
                 self.libs[lib.get("Name")] = origin
+                self.nodes[lib.get("Name")] = lib
+                self.caex_versions[lib.get("Name")] = doc.root.get("SchemaVersion")
                 self._walk(lib, lib.get("Name"), None)
 
     def library(self, name: str) -> str | None:
@@ -271,7 +276,9 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
                 ends = []
                 for side in ("RefPartnerSideA", "RefPartnerSideB"):
                     ref = c.get(side) or ""
-                    id_, _, name = ref.partition(":")
+                    id_, sep, name = ref.partition(":")
+                    if not sep and ref in by_iface_id:  # CAEX 3.0: the ID of the interface itself
+                        id_, name = by_iface_id[ref]
                     el = elements.get(id_)
                     if el is None:
                         out.append(_F(c, "link-end", f"link '{c.get('Name')}': no element with ID '{id_}'"))
@@ -291,6 +298,7 @@ def check(doc: Document, libraries: "Libraries | None" = None) -> list[Finding]:
             links(c)
 
     visit(doc.root, False)
+    by_iface_id = {i.get("ID"): key for key, (i, _) in iface_class.items() if i.get("ID")}
     links(doc.root)
     out += calc_findings(doc)
     return sorted(set(out), key=lambda f: (f.file or "", f.line, f.code, f.message))
