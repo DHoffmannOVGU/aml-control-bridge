@@ -20,8 +20,15 @@ export class AmlGettingStartedWidget extends GettingStartedWidget {
     // The ids are the examples AML Workbench ships (package.json "amlWorkbench.examples");
     // "All examples..." also lists the ones domain packs bring.
     protected override renderStart(): React.ReactNode {
+        const newModel = () => this.commandRegistry.executeCommand('amlbridge.newModel');
         return <>
             {super.renderStart()}
+            <div className='gs-section aml-new-model'>
+                <div className='gs-action-container'>
+                    <a role='button' tabIndex={0} onClick={newModel} onKeyDown={e => e.key === 'Enter' && newModel()}>New AML model...</a>
+                    <span className='aml-example-detail'>a typed model in text, from a template</span>
+                </div>
+            </div>
             {this.renderExamples()}
         </>;
     }

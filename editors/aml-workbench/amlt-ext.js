@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const amlt = require('./amlt');
+const complete = require('./amlt-complete');
 
 function register(context, h) {
   const { run, cfg, diagnostics, output, notFound, runValidators } = h;
@@ -481,7 +482,103 @@ function register(context, h) {
     },
   };
 
+  // ---- completion: class names from the installed libraries and from this file
+  const catalogues = new Map(); // folder -> { at, libs }
+  async function catalogue(doc) {
+    const dir = path.dirname(doc.uri.fsPath);
+    const hit = catalogues.get(dir);
+    if (hit && Date.now() - hit.at < 60000) return hit.libs;
+    const res = await run(['libs', '--json', '--for', doc.uri.fsPath], dir);
+    let libs = [];
+    try { libs = JSON.parse(res.stdout); } catch (e) { /* amlbridge missing or old: local classes only */ }
+    catalogues.set(dir, { at: Date.now(), libs });
+    return libs;
+  }
+
+  function importTextEdit(doc, lib, name, kind) {
+    const e = complete.importEdit(doc.getText(), lib, name, kind);
+    if (e.append) return vscode.TextEdit.insert(new vscode.Position(e.line, e.column), e.append);
+    return vscode.TextEdit.insert(new vscode.Position(e.line, 0), e.text);
+  }
+
+  const itemKind = (k) => {
+    const K = vscode.CompletionItemKind;
+    return { library: K.Module, unit: K.Class, role: K.Interface, interface: K.Field, keyword: K.Keyword }[k];
+  };
+  const completion = {
+    async provideCompletionItems(doc, pos, token, cctx) {
+      const line = doc.lineAt(pos.line).text.slice(0, pos.character);
+      const before = doc.getText(new vscode.Range(new vscode.Position(0, 0), pos));
+      const ctx = complete.context(line, before);
+      if (!ctx || ctx.kind === 'top') return [];
+      // a space only opens the list after "from", "import" and "supports", not while indenting
+      if (cctx && cctx.triggerCharacter && ctx.kind === 'statement') return [];
+      const list = complete.items(ctx, await catalogue(doc), doc.getText());
+      return list.map((x) => {
+        const it = new vscode.CompletionItem(x.label, itemKind(x.kind));
+        it.detail = x.detail;
+        it.sortText = x.sort + x.label;
+        if (x.importFrom) it.additionalTextEdits = [importTextEdit(doc, x.importFrom, x.label, x.importKind)];
+        if (x.kind !== 'keyword' && x.kind !== 'library' && ctx.kind === 'statement') it.insertText = new vscode.SnippetString(`${x.label} \${1:Name}`);
+        return it;
+      });
+    },
+  };
+
+  // Quick fixes for unknown types: add the import the message names, or take a close match.
+  const typeFixes = {
+    provideCodeActions(doc, range, ctx) {
+      const out = [];
+      for (const d of ctx.diagnostics) {
+        const fix = complete.importFix(d.message);
+        if (fix) {
+          const a = new vscode.CodeAction(`Add: from ${fix.lib} import ${fix.kind ? fix.kind + ' ' : ''}${fix.name}`, vscode.CodeActionKind.QuickFix);
+          a.edit = new vscode.WorkspaceEdit();
+          a.edit.set(doc.uri, [importTextEdit(doc, fix.lib, fix.name, fix.kind)]);
+          a.diagnostics = [d];
+          a.isPreferred = true;
+          out.push(a);
+        }
+        for (const name of complete.didYouMean(d.message)) {
+          const word = doc.getWordRangeAtPosition(d.range.start);
+          if (!word) continue;
+          const a = new vscode.CodeAction(`Change to ${name}`, vscode.CodeActionKind.QuickFix);
+          a.edit = new vscode.WorkspaceEdit();
+          a.edit.replace(doc.uri, word, name);
+          a.diagnostics = [d];
+          out.push(a);
+        }
+      }
+      return out;
+    },
+  };
+
+  async function newModel() {
+    const doc = await vscode.workspace.openTextDocument({ language: 'amlt', content: '' });
+    const ed = await vscode.window.showTextDocument(doc);
+    await ed.insertSnippet(new vscode.SnippetString(complete.NEW_MODEL));
+  }
+
   for (const d of vscode.workspace.textDocuments || []) { remember(d); calculate(d); }
+  // Imported class names are coloured wherever they are used (semantic tokens): system unit
+  // classes as 'class', roles as 'struct' (Theia colours 'type' like keywords), interfaces as 'interface'.
+  if (vscode.languages.registerDocumentSemanticTokensProvider && vscode.SemanticTokensLegend) {
+    const legend = new vscode.SemanticTokensLegend(['class', 'struct', 'interface'], []);
+    const index = { unit: 0, role: 1, interface: 2 };
+    context.subscriptions.push(vscode.languages.registerDocumentSemanticTokensProvider({ language: 'amlt' }, {
+      async provideDocumentSemanticTokens(doc) {
+        const kinds = new Map();
+        const kindOf = { units: 'unit', roles: 'role', interfaces: 'interface' };
+        for (const l of await catalogue(doc)) for (const c of l.classes || []) kinds.set(c.name, kindOf[c.kind] || 'unit');
+        const b = new vscode.SemanticTokensBuilder(legend);
+        for (const u of complete.typeUses(doc.getText(), kinds)) b.push(u.line, u.char, u.length, index[u.kind], 0);
+        return b.build();
+      },
+    }, legend));
+  }
+  if (vscode.languages.registerCompletionItemProvider) {
+    context.subscriptions.push(vscode.languages.registerCompletionItemProvider({ language: 'amlt' }, completion, ' ', ','));
+  }
   if (vscode.languages.registerInlayHintsProvider) {
     context.subscriptions.push(vscode.languages.registerInlayHintsProvider({ language: 'amlt' }, inlayHints));
   }
@@ -497,6 +594,8 @@ function register(context, h) {
     names,
     calcProblems,
     vscode.commands.registerCommand('amlbridge.syncIds', syncIds),
+    vscode.commands.registerCommand('amlbridge.newModel', newModel),
+    vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, typeFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
     vscode.languages.registerRenameProvider({ language: 'amlt' }, renameProvider),
     vscode.languages.registerCodeActionsProvider({ language: 'amlt' }, idFixes, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
     vscode.commands.registerCommand('amlbridge.toText', openAsText),
