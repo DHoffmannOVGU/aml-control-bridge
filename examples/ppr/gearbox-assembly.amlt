@@ -32,6 +32,22 @@ instances GearboxAssembly {
     AssemblyStep MountGear  { Duration = 15 }
     AssemblyStep ScrewCover { Duration = 20 }
     AssemblyStep Inspect    { Duration = 6 }
+
+    // The links of the steps live here, in the element that holds the steps:
+    // CAEX keeps every link inside an element, never directly in a hierarchy.
+
+    // Product -> process: which parts each step uses.
+    link Housing.ppr -> PressShaft.ppr "housing takes the shaft"
+    link Shaft.ppr   -> PressShaft.ppr "shaft is pressed in"
+    link Gear.ppr    -> MountGear.ppr  "gear goes onto the shaft"
+    link Cover.ppr   -> ScrewCover.ppr "cover closes the housing"
+    link Gearbox.ppr -> Inspect.ppr    "finished gearbox is checked"
+
+    // Process -> resource: what each step runs on.
+    link PressShaft.ppr -> ShaftPress.ppr      "pressing"
+    link MountGear.ppr  -> Robot1.ppr          "handling"
+    link ScrewCover.ppr -> Robot1.ppr          "screwdriving"
+    link Inspect.ppr    -> EndOfLineCamera.ppr "vision check"
   }
 
   // What it is made with.
@@ -40,19 +56,6 @@ instances GearboxAssembly {
     ScrewdrivingRobot Robot1 { Payload = 5 }
     Camera EndOfLineCamera
   }
-
-  // Product -> process: which parts each step uses.
-  link Housing.ppr -> PressShaft.ppr "housing takes the shaft"
-  link Shaft.ppr   -> PressShaft.ppr "shaft is pressed in"
-  link Gear.ppr    -> MountGear.ppr  "gear goes onto the shaft"
-  link Cover.ppr   -> ScrewCover.ppr "cover closes the housing"
-  link Gearbox.ppr -> Inspect.ppr    "finished gearbox is checked"
-
-  // Process -> resource: what each step runs on.
-  link PressShaft.ppr -> ShaftPress.ppr      "pressing"
-  link MountGear.ppr  -> Robot1.ppr          "handling"
-  link ScrewCover.ppr -> Robot1.ppr          "screwdriving"
-  link Inspect.ppr    -> EndOfLineCamera.ppr "vision check"
 }
 
 // The classes of this model. Each one supports a standard role.

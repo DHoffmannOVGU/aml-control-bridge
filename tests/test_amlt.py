@@ -19,6 +19,8 @@ def test_round_trip_is_lossless(path):
     xml = path.read_bytes()
     text = to_text(xml)
     back = to_xml(text)
+    # Text made from a CAEX file is written back as that file, even where it breaks the schema's
+    # child order (the edge-case file does: Value before DefaultValue, links after mapping objects).
     assert differences(parse_xml(xml), parse_xml(back)) == []
     assert to_text(back) == text  # the text form is stable
 
@@ -140,7 +142,7 @@ def test_strict_check_finds_the_five_mistakes():
     from amlbridge.amlt import check
     found = check(_load(TYPED / "03-strict-checking.amlt"), _libs())
     assert [(f.line, f.code) for f in found] == [
-        (7, "untyped-element"), (9, "attribute-type"), (10, "attribute-value"),
+        (7, "untyped-element"), (9, "attribute-type"), (9, "attribute-value"), (10, "attribute-value"),
         (11, "undeclared-attribute"), (15, "link-end")]
 
 

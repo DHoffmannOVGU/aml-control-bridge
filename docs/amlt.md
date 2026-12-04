@@ -9,7 +9,7 @@ review.
 amlbridge text station.aml -o station.amlt     # XML -> text
 amlbridge xml  station.amlt -o station.aml     # text -> XML
 amlbridge roundtrip station.aml                # proves XML -> text -> XML loses nothing
-amlbridge check station.amlt                   # strict type check; every command reads .aml and .amlt
+amlbridge check station.amlt                   # typed check (--standard: the standard's rules only); every command reads .aml and .amlt
 ```
 
 The sorting station example is in both forms:
@@ -459,7 +459,7 @@ details.
 | `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split |
 | `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table |
 | `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
-| `check FILE` | strict type check, formulas, requirements and CAEX constraints |
+| `check FILE [--standard\|--strict] [--json]` | the AutomationML standard (CAEX schema, IDs, references, aliases, mapping objects; default for .aml) or that plus typed AML, formulas and requirements (default for .amlt). Every rule: [standard-coverage.md](standard-coverage.md) |
 | `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
 | `libs [NAME]` | the installed libraries, or the classes of one |
 | `ids check\|sync\|rename FILE ...` | keeps element IDs through renames, moves and merges (`--since REV`, `--fix-swaps`, `--drop-deleted`) |

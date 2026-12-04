@@ -38,6 +38,24 @@ jobs:
       - name: AML Control extension tests (control pack)
         run: npm test
         working-directory: editors/aml-control
+  automationml-engine:
+    # amlbridge's standard check against the official AutomationML engine (Aml.Engine,
+    # Aml.Engine.Services from NuGet): a fresh verdict on the reference files, not the recorded one
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: "8.0.x"}
+      - run: pip install -e .
+      - name: Engine verdict on the reference files
+        run: |
+          cp tests/data/standard/reference.jsonl /tmp/recorded.jsonl
+          ./tools/aml-reference/record.sh
+          python tools/aml-reference/compare.py tests/data/standard/reference.jsonl --show
+          diff /tmp/recorded.jsonl tests/data/standard/reference.jsonl \
+            || (echo "the engine's verdict changed: run tools/aml-reference/record.sh and commit reference.jsonl"; exit 1)
   forte-runtime:
     runs-on: ubuntu-24.04
     steps:

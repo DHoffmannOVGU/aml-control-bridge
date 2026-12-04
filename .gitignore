@@ -9,3 +9,7 @@ node_modules/
 *.vsix
 .env
 .env.*
+
+# the AutomationML engine (tools/aml-reference) writes the CAEX schema next to a file it validates
+/examples/**/CAEX_ClassModel_*.xsd
+/tests/data/**/CAEX_ClassModel_*.xsd

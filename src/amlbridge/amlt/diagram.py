@@ -615,6 +615,13 @@ class _Editor:
         if not scope:
             raise EditError("both ends must be in the same instance hierarchy")
         owner = self.by_key[fmt_key(scope)].node
+        if owner.tag == "InstanceHierarchy":
+            # CAEX keeps links inside an element, never directly in a hierarchy: with no common
+            # element, the link goes into the top-level element of its first end
+            top = next((e for e in self.p.entries if e.is_container and e.segs == ea.segs[:len(scope) + 1]
+                        and _editable(e.node)), None)
+            if top is not None:
+                scope, owner = top.segs, top.node
         if owner.tag not in ("InstanceHierarchy", "InternalElement", "SystemUnitClass"):
             raise EditError("a link must be written in an element")
         n_links = sum(1 for _ in _walk_links(self.p.doc_root))

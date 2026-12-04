@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every less common CAEX 3.0 feature amlbridge claims to support, in a file that is valid:
+     the AutomationML engine reports nothing and amlbridge's standard check reports nothing. -->
+<CAEXFile SchemaVersion="3.0" FileName="features-caex3.aml" xmlns="http://www.dke.de/CAEX" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+	<SourceDocumentInformation OriginName="amlbridge tests" OriginID="features" OriginVersion="1" LastWritingDateTime="2026-12-04T00:00:00" />
+	<ExternalReference Path="ext-lib-caex3.aml" Alias="ext" />
+	<InstanceHierarchy Name="Plant">
+		<Version>1.2</Version>
+		<Revision ChangeMode="create">
+			<RevisionDate>2026-12-04T00:00:00</RevisionDate>
+			<OldVersion>1.1</OldVersion>
+			<NewVersion>1.2</NewVersion>
+			<AuthorName>tests</AuthorName>
+			<Comment>revision history is kept</Comment>
+		</Revision>
+		<InternalElement Name="Cell" ID="cell" ChangeMode="change">
+			<Description ChangeMode="state">A cell with every feature</Description>
+			<Attribute Name="Speed" AttributeDataType="xs:double" Unit="m/s">
+				<DefaultValue>0.5</DefaultValue>
+				<Value>0.8</Value>
+				<RefSemantic CorrespondingAttributePath="ECLASS:0173-1#02-AAB713#005" />
+				<Constraint Name="range">
+					<OrdinalScaledType>
+						<RequiredMaxValue>2</RequiredMaxValue>
+						<RequiredMinValue>0</RequiredMinValue>
+					</OrdinalScaledType>
+				</Constraint>
+				<Constraint Name="mode">
+					<NominalScaledType>
+						<RequiredValue>0.8</RequiredValue>
+						<RequiredValue>1.6</RequiredValue>
+					</NominalScaledType>
+				</Constraint>
+			</Attribute>
+			<Attribute Name="Mode" AttributeDataType="xs:string">
+				<Value>auto</Value>
+				<Constraint Name="free text">
+					<UnknownType>
+						<Requirements>one of the documented modes</Requirements>
+					</UnknownType>
+				</Constraint>
+			</Attribute>
+			<ExternalInterface Name="Out" ID="cell-out" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+				<Attribute Name="Direction" AttributeDataType="xs:string"><Value>Out</Value></Attribute>
+				<Attribute Name="Category" AttributeDataType="xs:string"><Value>Material</Value></Attribute>
+				<ExternalInterface Name="Signal" ID="cell-out-signal" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+			</ExternalInterface>
+			<ExternalInterface Name="Geometry" ID="cell-geo" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/COLLADAInterface">
+				<Attribute Name="refURI" AttributeDataType="xs:anyURI"><Value>cell.dae#cell</Value></Attribute>
+			</ExternalInterface>
+			<ExternalInterface Name="Logic" ID="cell-logic" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector/PLCopenXMLInterface">
+				<Attribute Name="refURI" AttributeDataType="xs:anyURI" RefAttributeType="AutomationMLBaseAttributeTypeLib/refURI"><Value>logic.xml</Value></Attribute>
+			</ExternalInterface>
+			<InternalElement Name="Feeder" ID="feeder" RefBaseSystemUnitPath="Units/Feeder">
+				<ExternalInterface Name="In" ID="feeder-in" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port">
+					<Attribute Name="Direction" AttributeDataType="xs:string"><Value>In</Value></Attribute>
+					<Attribute Name="Category" AttributeDataType="xs:string"><Value>Material</Value></Attribute>
+				</ExternalInterface>
+				<ExternalInterface Name="Signal" ID="feeder-signal" RefBaseClassPath="ext@ExtInterfaces/ExtSignal" />
+				<InternalElement Name="Belt" ID="belt" RefBaseSystemUnitPath="Units/Feeder/Belt" />
+				<SupportedRoleClass RefRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource" />
+				<SupportedRoleClass RefRoleClassPath="ext@ExtRoles/Conveyor" />
+			</InternalElement>
+			<InternalElement Name="Drive" ID="drive">
+				<Attribute Name="Rpm" AttributeDataType="xs:int"><Value>1500</Value></Attribute>
+				<ExternalInterface Name="Power" ID="drive-power" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+				<RoleRequirements RefBaseRoleClassPath="Roles/Drive">
+					<Attribute Name="Speed" AttributeDataType="xs:int" />
+					<ExternalInterface Name="Supply" ID="drive-role-supply" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+					<MappingObject>
+						<AttributeNameMapping SystemUnitAttributeName="Rpm" RoleAttributeName="Speed" />
+						<InterfaceIDMapping SystemUnitInterfaceID="drive-power" RoleInterfaceID="drive-role-supply" />
+					</MappingObject>
+				</RoleRequirements>
+			</InternalElement>
+			<InternalElement Name="FeederMirror" ID="feeder-mirror" RefBaseSystemUnitPath="feeder" />
+			<InternalElement Name="Safety" ID="safety-facet">
+				<ExternalInterface Name="Signal" ID="safety-signal" RefBaseClassPath="feeder-signal" />
+				<RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Facet" />
+			</InternalElement>
+			<InternalElement Name="Maintenance" ID="maintenance-group">
+				<Attribute Name="AssociatedFacet" AttributeDataType="xs:string"><Value>Safety</Value></Attribute>
+				<InternalElement Name="Belt" ID="belt-mirror" RefBaseSystemUnitPath="belt" />
+				<RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Group" />
+			</InternalElement>
+			<InternalLink Name="material" RefPartnerSideA="cell-out" RefPartnerSideB="feeder-in" />
+			<InternalLink Name="nested signal" RefPartnerSideA="cell-out-signal" RefPartnerSideB="feeder-signal" />
+			<RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource" />
+		</InternalElement>
+	</InstanceHierarchy>
+	<InterfaceClassLib Name="AutomationMLInterfaceClassLib">
+	<Description>Standard Automation Markup Language Interface Class Library</Description>
+	<Version>2.10.0</Version>
+	<InterfaceClass Name="AutomationMLBaseInterface">
+	<InterfaceClass Name="Order" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="Direction" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Direction" />
+	</InterfaceClass>
+	<InterfaceClass Name="Port" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="Direction" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Direction">
+	<Constraint Name="AllowedValues">
+	<NominalScaledType>
+	<RequiredValue>In</RequiredValue>
+	<RequiredValue>Out</RequiredValue>
+	<RequiredValue>InOut</RequiredValue>
+	</NominalScaledType>
+	</Constraint>
+	</Attribute>
+	<Attribute Name="Cardinality" RefAttributeType="AutomationMLBaseAttributeTypeLib/Cardinality">
+	<Attribute Name="MinOccur" AttributeDataType="xs:unsignedInt" />
+	<Attribute Name="MaxOccur" AttributeDataType="xs:unsignedInt" />
+	</Attribute>
+	<Attribute Name="Category" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/Category" />
+	</InterfaceClass>
+	<InterfaceClass Name="PPRConnector" RefBaseClassPath="AutomationMLBaseInterface" />
+	<InterfaceClass Name="ExternalDataConnector" RefBaseClassPath="AutomationMLBaseInterface">
+	<Attribute Name="refURI" AttributeDataType="xs:anyURI" RefAttributeType="AutomationMLBaseAttributeTypeLib/refURI" />
+	<InterfaceClass Name="COLLADAInterface" RefBaseClassPath="ExternalDataConnector" />
+	<InterfaceClass Name="PLCopenXMLInterface" RefBaseClassPath="ExternalDataConnector" />
+	<InterfaceClass Name="ExternalDataReference" RefBaseClassPath="ExternalDataConnector">
+	<Attribute Name="MIMEType" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/MIMEType" />
+	</InterfaceClass>
+	</InterfaceClass>
+	<InterfaceClass Name="Communication" RefBaseClassPath="AutomationMLBaseInterface">
+	<InterfaceClass Name="SignalInterface" RefBaseClassPath="Communication" />
+	</InterfaceClass>
+	</InterfaceClass>
+	</InterfaceClassLib>
+	<RoleClassLib Name="Roles">
+		<RoleClass Name="Drive" RefBaseClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource">
+			<Attribute Name="Speed" AttributeDataType="xs:int" />
+		</RoleClass>
+	</RoleClassLib>
+	<RoleClassLib Name="AutomationMLBaseRoleClassLib">
+	<Description>Automation Markup Language base role class library</Description>
+	<Version>2.10.0</Version>
+	<RoleClass Name="AutomationMLBaseRole">
+	<RoleClass Name="Group" RefBaseClassPath="AutomationMLBaseRole">
+	<Attribute Name="AssociatedFacet" AttributeDataType="xs:string" RefAttributeType="AutomationMLBaseAttributeTypeLib/AssociatedFacet" />
+	</RoleClass>
+	<RoleClass Name="Facet" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Resource" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Product" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Process" RefBaseClassPath="AutomationMLBaseRole" />
+	<RoleClass Name="Structure" RefBaseClassPath="AutomationMLBaseRole">
+	<RoleClass Name="ProductStructure" RefBaseClassPath="Structure" />
+	<RoleClass Name="ProcessStructure" RefBaseClassPath="Structure" />
+	<RoleClass Name="ResourceStructure" RefBaseClassPath="Structure" />
+	</RoleClass>
+	<RoleClass Name="ExternalData" RefBaseClassPath="AutomationMLBaseRole" />
+	</RoleClass>
+	</RoleClassLib>
+	<SystemUnitClassLib Name="Units">
+		<SystemUnitClass Name="Feeder" ID="feeder-class">
+			<Attribute Name="Length" AttributeDataType="xs:double" Unit="mm" />
+			<ExternalInterface Name="In" ID="feeder-class-in" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Port" />
+			<InternalElement Name="Belt" ID="feeder-class-belt">
+				<ExternalInterface Name="Drive" ID="feeder-class-belt-drive" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface" />
+			</InternalElement>
+			<SupportedRoleClass RefRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource" />
+			<SupportedRoleClass RefRoleClassPath="Roles/Drive">
+				<MappingObject>
+					<AttributeNameMapping SystemUnitAttributeName="Length" RoleAttributeName="Speed" />
+				</MappingObject>
+			</SupportedRoleClass>
+			<InternalLink Name="delegate" RefPartnerSideA="feeder-class-in" RefPartnerSideB="feeder-class-belt-drive" />
+			<SystemUnitClass Name="Belt" ID="belt-class" RefBaseClassPath="Units/Feeder" />
+		</SystemUnitClass>
+	</SystemUnitClassLib>
+	<AttributeTypeLib Name="AutomationMLBaseAttributeTypeLib">
+	<Description>Standard Automation Markup Language Attribute Type Library</Description>
+	<Version>2.10.0</Version>
+	<AttributeType Name="Direction" AttributeDataType="xs:string">
+	<Constraint Name="AllowedValues">
+	<NominalScaledType>
+	<RequiredValue>In</RequiredValue>
+	<RequiredValue>Out</RequiredValue>
+	<RequiredValue>InOut</RequiredValue>
+	</NominalScaledType>
+	</Constraint>
+	</AttributeType>
+	<AttributeType Name="Cardinality">
+	<Attribute Name="MinOccur" AttributeDataType="xs:unsignedInt" />
+	<Attribute Name="MaxOccur" AttributeDataType="xs:unsignedInt" />
+	</AttributeType>
+	<AttributeType Name="Category" AttributeDataType="xs:string" />
+	<AttributeType Name="refURI" AttributeDataType="xs:anyURI" />
+	<AttributeType Name="AssociatedFacet" AttributeDataType="xs:string" />
+	<AttributeType Name="ListType" />
+	<AttributeType Name="OrderedListType" />
+	<AttributeType Name="LocalizedAttribute" AttributeDataType="xs:string" />
+	<AttributeType Name="AssociatedExternalValue">
+	<Attribute Name="refCAEXAttribute" />
+	<Attribute Name="refURI" RefAttributeType="AutomationMLBaseAttributeTypeLib/refURI" />
+	<Attribute Name="Direction" RefAttributeType="AutomationMLBaseAttributeTypeLib/Direction" />
+	</AttributeType>
+	<AttributeType Name="MIMEType" AttributeDataType="xs:string" />
+	<AttributeType Name="DocLang" AttributeDataType="xs:string" />
+	</AttributeTypeLib>
+</CAEXFile>

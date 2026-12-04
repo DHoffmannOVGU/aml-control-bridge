@@ -42,7 +42,8 @@ def test_formula_errors_stop_the_conversion(name):
 
 def test_stale_value_is_warned_and_kept():
     path = CALC / "09-stale-value.aml"
-    assert _findings(path) == [("warning", "stale-value")]
+    # ConveyorLib comes from the libs folder, which a plain .aml file cannot name
+    assert _findings(path) == [("warning", "library-not-in-file"), ("warning", "stale-value")]
     xml = path.read_bytes()
     assert to_xml(to_text(xml, installed(path)), installed(path)) == xml
 

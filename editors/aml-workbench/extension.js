@@ -45,11 +45,58 @@ const SEVERITY = {
 // "severity: code: message [sourceId]"; the core runs it and places the findings.
 const validators = [];
 
+// The core check of the AutomationML standard (and, in the strict profile, typed AML):
+// "amlbridge check --json". .aml files get the standard profile and .amlt files the strict
+// one unless "amlbridge.check.profile" says otherwise.
+async function coreCheck(doc) {
+  const file = doc.uri.fsPath;
+  const profile = cfg().get('check.profile') || 'auto';
+  const args = ['check', '--json'];
+  if (profile === 'standard' || profile === 'strict') args.push(`--${profile}`);
+  if (doc.languageId === 'amlt') args.push('--no-calc'); // the calculation pass shows formulas
+  args.push(file);
+  const res = await run(args, path.dirname(file));
+  if (notFound(res)) return null;
+  const parsed = caex.parseCheck(res.stdout);
+  if (!parsed) {
+    // an amlbridge without "check --json", or a file it cannot read
+    const msg = (res.stderr || '').trim();
+    if (!msg) return { items: [], summary: '' };
+    output.appendLine(`$ amlbridge ${args.join(' ')}`);
+    output.append(res.stderr);
+    return { items: [new vscode.Diagnostic(new vscode.Range(0, 0, 0, 0), msg.split(/\r?\n/)[0], vscode.DiagnosticSeverity.Error)], summary: msg };
+  }
+  const items = [];
+  for (const f of parsed.findings) {
+    if (f.severity === 'info' && !cfg().get('showInfo')) continue;
+    let line = f.line;
+    let message = f.message;
+    if (f.file && path.resolve(path.dirname(file), f.file) !== path.resolve(file)) {
+      message = `${f.file}:${f.line + 1}: ${message}`; // a part file of a multi-file model
+      line = 0;
+    }
+    const at = Math.min(line, Math.max(0, doc.lineCount - 1));
+    const text = doc.lineAt(at).text;
+    const start = text.length - text.trimStart().length;
+    const d = new vscode.Diagnostic(new vscode.Range(at, start, at, text.length), message, SEVERITY[f.severity]);
+    d.code = f.code;
+    d.source = caex.RULE_SOURCES[f.rule] || 'amlbridge';
+    items.push(d);
+  }
+  return { items, summary: parsed.summary };
+}
+
 async function runValidators(doc, findRange) {
   const file = doc.uri.fsPath;
   const cwd = path.dirname(file);
   const items = [];
   const summaries = [];
+  if (cfg().get('check.enabled') !== false) {
+    const core = await coreCheck(doc);
+    if (!core) return null;
+    items.push(...core.items);
+    if (core.summary) summaries.push(core.summary);
+  }
   for (const v of validators) {
     if (v.languages && !v.languages.includes(doc.languageId)) continue;
     const args = v.args(file);
@@ -66,7 +113,7 @@ async function runValidators(doc, findRange) {
     }
     summaries.push((res.stdout.trim().split(/\r?\n/).pop() || '').replace(/^.*?: /, ''));
   }
-  return { items, summary: summaries.join('; ') || 'no checks installed (add a domain pack such as AML Control)' };
+  return { items, summary: summaries.join('; ') || 'no checks ran' };
 }
 
 function registerValidator(v) {

@@ -15,16 +15,18 @@ instances SortingPPR {
   ProcessStructure Processes {
     Process Transport { PPRConnector ppr }
     Process SortOut   { PPRConnector ppr }
+
+    // The links of the steps live here, in the element that holds the steps:
+    // CAEX keeps every link inside an element, never directly in a hierarchy.
+    link MetalPart.ppr   -> Transport.ppr "metal part is transported"
+    link PlasticPart.ppr -> Transport.ppr "plastic part is transported"
+    link MetalPart.ppr   -> SortOut.ppr   "metal part is sorted out"
+    link Transport.ppr   -> Conveyor.ppr  "transport runs on the conveyor"
+    link SortOut.ppr     -> Pusher.ppr    "sorting uses the pusher"
   }
 
   ResourceStructure Resources {
     Resource Conveyor { PPRConnector ppr }
     Resource Pusher   { PPRConnector ppr }
   }
-
-  link MetalPart.ppr   -> Transport.ppr "metal part is transported"
-  link PlasticPart.ppr -> Transport.ppr "plastic part is transported"
-  link MetalPart.ppr   -> SortOut.ppr   "metal part is sorted out"
-  link Transport.ppr   -> Conveyor.ppr  "transport runs on the conveyor"
-  link SortOut.ppr     -> Pusher.ppr    "sorting uses the pusher"
 }

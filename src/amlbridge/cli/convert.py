@@ -31,9 +31,20 @@ def add_parsers(sub) -> None:
     r.add_argument("input", type=Path)
     r.set_defaults(func=roundtrip_cmd)
 
-    c = sub.add_parser("check", help="strict type check of an .aml or .amlt file")
+    c = sub.add_parser("check", help="check an .aml or .amlt file against the AutomationML standard "
+                       "(and, with --strict, the typed AML rules)")
     c.add_argument("input", type=Path)
-    c.set_defaults(func=check_cmd)
+    prof = c.add_mutually_exclusive_group()
+    prof.add_argument("--standard", dest="profile", action="store_const", const="standard",
+                      help="only the rules of the standard: CAEX schema, IDs, references, aliases, mapping objects, "
+                           "metadata, values (default for .aml)")
+    prof.add_argument("--strict", dest="profile", action="store_const", const="strict",
+                      help="the standard rules plus typed AML: every element typed, only declared attributes, "
+                           "compatible links (default for .amlt)")
+    c.add_argument("--json", action="store_true", help="findings as JSON (for editors)")
+    c.add_argument("--no-calc", action="store_true", help="leave formulas and requirements out (editors show them "
+                   "with 'calc')")
+    c.set_defaults(func=check_cmd, profile=None)
 
     for cmd in (t, x, r, c):
         add_lib_option(cmd)
@@ -150,12 +161,24 @@ def check_cmd(a, libs, read, entry) -> int:
         doc = parse_text(read(entry), libs, path=entry, read=read)
     else:
         doc = parse_xml(a.input.read_bytes())
-    findings = check(doc, libs)
+    profile = a.profile or ("strict" if read is not None else "standard")
+    findings = check(doc, libs, profile=profile, path=entry, amlt=read is not None, calc=not a.no_calc)
+    n_err = sum(1 for f in findings if f.severity == "error")
+    n_warn = sum(1 for f in findings if f.severity == "warning")
+    summary = f"{n_err} error(s), {n_warn} warning(s) ({profile} profile)"
+    if a.json:
+        import json
+
+        print(json.dumps({"profile": profile, "summary": summary, "findings": [
+            {"file": shown(f.file, entry, a.input) if f.file else None, "line": f.line, "severity": f.severity,
+             "code": f.code, "rule": f.rule, "message": f.message} for f in findings]}))
+        return 1 if n_err else 0
     for f in findings:
         print(f"{shown(f.file, entry, a.input)}:{f.line}: {f.severity}: {f.code}: {f.message}")
-    n_err = sum(1 for f in findings if f.severity == "error")
-    print(f"{a.input}: {n_err} error(s), {len(findings) - n_err} warning(s), "
-          f"{len(libs.libs)} libraries installed")
+    print(f"{a.input}: {summary}")
+    if not a.profile and not a.json:
+        other = "--strict for the typed AML rules too" if profile == "standard" else "--standard for the standard's rules only"
+        print(f"  (rules: docs/standard-coverage.md; {other})")
     return 1 if n_err else 0
 
 
