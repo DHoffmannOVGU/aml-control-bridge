@@ -153,3 +153,20 @@ def test_written_caex_is_in_schema_order():
                                            "RoleRequirements"]
     assert doc.root.get("xmlns") == "http://www.dke.de/CAEX"
     assert [m for _, m in validate(doc) if "SourceDocumentInformation" not in m] == []
+
+
+def test_text_of_an_existing_file_is_written_back_as_that_file():
+    """Text made from a CAEX file (header lists its root attributes) is not normalized: a file
+    without xmlns or with children out of schema order comes back unchanged. Hand-written
+    AMLT (no root attributes in the header) still gets both."""
+    from amlbridge.amlt.xmlmodel import serialize
+
+    doc = parse_xml((DATA / "features-caex3.aml").read_bytes())
+    doc.root.attrs = [(k, v) for k, v in doc.root.attrs if k != "xmlns"]
+    doc.root.children.reverse()  # header elements after the hierarchies: not schema order
+    odd = serialize(doc)
+    back = to_xml(to_text(odd))
+    assert differences(parse_xml(odd), parse_xml(back)) == []
+    assert b'xmlns="http://www.dke.de/CAEX"' not in back
+    hand = 'caex 3.0 file "x.aml"\n\nelement A\n'
+    assert b'xmlns="http://www.dke.de/CAEX"' in to_xml(hand)

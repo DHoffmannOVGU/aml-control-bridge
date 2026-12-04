@@ -16,18 +16,12 @@ SAMPLES = [
 
 @pytest.mark.parametrize("path", SAMPLES, ids=lambda p: p.name)
 def test_round_trip_is_lossless(path):
-    from amlbridge.amlt.schema import normalize
-
     xml = path.read_bytes()
     text = to_text(xml)
     back = to_xml(text)
-    # Written CAEX is always in the child order the schema requires; the edge-case file breaks
-    # it on purpose (Value before DefaultValue, links after mapping objects), and only that changes.
-    assert differences(normalize(parse_xml(xml)), parse_xml(back)) == []
-    if path.name == "caex3-edge-cases.aml":
-        assert differences(parse_xml(xml), parse_xml(back)) != []
-        text = to_text(back)
-        back = to_xml(text)
+    # Text made from a CAEX file is written back as that file, even where it breaks the schema's
+    # child order (the edge-case file does: Value before DefaultValue, links after mapping objects).
+    assert differences(parse_xml(xml), parse_xml(back)) == []
     assert to_text(back) == text  # the text form is stable
 
 

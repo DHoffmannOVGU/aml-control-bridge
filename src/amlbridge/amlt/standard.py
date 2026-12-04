@@ -236,7 +236,7 @@ def _schema(doc: Document, amlt: bool = False) -> list[Finding]:
     out = []
     if amlt and (doc.root.get("SchemaVersion") or "").strip() == "3.0" and not any(
             n.tag == "SourceDocumentInformation" for n in doc.root.elements):
-        # The text has no place for it yet; the written CAEX gets it from the writer.
+        # The text has no place for it yet; a self-contained export adds it.
         # Check the rest of the file as if it were there.
         import copy
 

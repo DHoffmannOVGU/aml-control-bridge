@@ -1106,7 +1106,11 @@ class _Parser:
         if self.at_kw("file"):
             self.nxt()
             root.set("FileName", self.string(), ROOT_ORDER)
+        n_attrs = len(root.attrs)
         self.extras(root, ROOT_ORDER)
+        # Root attributes written out in the header mean the text was made from an existing
+        # CAEX file (to_text writes them; hand-written AMLT has none): keep that file as it is.
+        self.keeps_file = len(root.attrs) > n_attrs
         if self is self.root:
             self.libraries = self._project_libraries()
         self.header(root)
@@ -1884,10 +1888,9 @@ def parse_text(src: str, libraries=STDLIB, path=None, read=None) -> Document:
     """Parses AMLT text. ``path`` is where the text lives; it is needed when the model
     includes part files (``element X from "x.amlt"``), which are read with ``read``
     (default: from disk)."""
-    doc = _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read).document()
-    from .schema import normalize
-
-    normalize(doc)    # CAEX namespace and the child order the schema requires
+    p = _Parser(src, _libraries(libraries), path=_norm(path) if path is not None else None, read=read)
+    doc = p.document()
+    _normalize(p, doc)
     doc.amlt = True   # read from text: links may name interfaces an element gets from its class
     return doc
 
@@ -1900,6 +1903,15 @@ def to_xml(src: str, libraries=STDLIB, path=None, read=None, calc: bool = True) 
     doc = p.document()
     if calc:
         calc_errors(p)
+    return serialize(_normalize(p, doc))
+
+
+def _normalize(p, doc: Document) -> Document:
+    """Hand-written AMLT gets the CAEX namespace and the child order the schema requires.
+    Text made from an existing CAEX file (its header lists the file's root attributes) is
+    left as that file had it, so saving unchanged text gives the same file."""
+    if getattr(p, "keeps_file", False):
+        return doc
     from .schema import normalize
 
-    return serialize(normalize(doc))
+    return normalize(doc)

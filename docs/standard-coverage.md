@@ -60,6 +60,14 @@ panel). "Engine" says whether the AutomationML engine checks the same thing.
 A file with a DOCTYPE (DTD) is refused when it is read, as the engine does: entities can
 expand to huge or external content, and CAEX never needs them.
 
+### What writing CAEX changes
+
+Hand-written AMLT is written in the child order the CAEX schema requires, and CAEX 3.0
+gets its namespace (`xmlns="http://www.dke.de/CAEX"`). Text made from an existing CAEX
+file (its `caex` header lists the file's root attributes) is written back as that file
+had it, even where the file breaks the schema, so saving unchanged text gives the same
+file; `amlbridge check` reports what is wrong with it instead.
+
 ## The less common CAEX features
 
 "Kept" means `.aml -> .amlt -> .aml` gives the same content (tested on
