@@ -40,7 +40,10 @@ class AmlDiagramProvider {
       if (notFound(res)) return;
       if (res.code === 0) {
         try {
-          panel.webview.postMessage({ type: 'model', model: JSON.parse(res.stdout) });
+          const model = JSON.parse(res.stdout);
+          // the text of an .aml file: name the .aml file, which is what gets saved
+          if (this.api.views && this.api.views.isView(document.uri) && typeof model.file === 'string') model.file = model.file.replace(/\.amlt$/, '');
+          panel.webview.postMessage({ type: 'model', model });
           return;
         } catch (e) { /* fall through */ }
       }
