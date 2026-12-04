@@ -221,7 +221,7 @@
         "amlbridge.path": {
           "type": "string",
           "default": "amlbridge",
-          "description": "Path to the amlbridge executable (for example a virtual environment's bin/amlbridge)."
+          "description": "Path to the amlbridge executable (for example a virtual environment's bin/amlbridge). Leave empty to use the amlbridge that comes with the desktop app, or else amlbridge on PATH or python -m amlbridge."
         },
         "amlbridge.examplesFolder": {
           "type": "string",
@@ -355,7 +355,7 @@
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js",
+    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js",
     "package": "vsce package --no-dependencies",
     "build:webviews": "cd webview && npm install && npm run build",
     "vscode:prepublish": "node tools/bundle-examples.cjs ."

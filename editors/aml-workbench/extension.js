@@ -1,11 +1,11 @@
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
-const cp = require('child_process');
 const caex = require('./caex');
 const amltExt = require('./amlt-ext');
 const canvasExt = require('./canvas-ext');
 const diagramExt = require('./diagram-ext');
+const { createRunner } = require('./amlbridge-cmd');
 const examplesExt = require('./examples-ext');
 
 let diagnostics;
@@ -17,22 +17,17 @@ function cfg() {
   return vscode.workspace.getConfiguration('amlbridge');
 }
 
-function run(args, cwd, input) {
-  return new Promise((resolve) => {
-    const child = cp.execFile(cfg().get('path'), args, { cwd, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => {
-      resolve({ code: err && typeof err.code === 'number' ? err.code : err ? -1 : 0, stdout, stderr, err });
-    });
-    if (input !== undefined && child.stdin) {
-      child.stdin.on('error', () => {}); // amlbridge missing: the callback reports it
-      child.stdin.end(input, 'utf8');
-    }
-  });
-}
+// Finds and runs amlbridge (see amlbridge-cmd.js); reset when "amlbridge.path" changes.
+const amlbridge = createRunner(() => cfg());
+const run = amlbridge.run;
 
 function notFound(res) {
   if (res.err && res.err.code === 'ENOENT') {
     vscode.window
-      .showErrorMessage('amlbridge was not found. Set "amlbridge.path" to the executable.', 'Open settings')
+      .showErrorMessage(
+        'amlbridge was not found. Install it with pip (see the README), or set "amlbridge.path" to the executable.',
+        'Open settings'
+      )
       .then((c) => c && vscode.commands.executeCommand('workbench.action.openSettings', 'amlbridge.path'));
     return true;
   }
@@ -165,6 +160,7 @@ function activate(context) {
   examplesExt.register(context);
 
   context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('amlbridge.path') && amlbridge.reset()),
     diagnostics, output, status,
     vscode.commands.registerCommand('amlbridge.validate', async (uri) => {
       uri = await targetAml(uri);

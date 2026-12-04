@@ -20,7 +20,7 @@ npm run build:browser
 npm run start:browser    # http://localhost:3000
 ```
 
-Install amlbridge (`pip install -e .` from the repository root) and set `amlbridge.path` in the settings if it is not on PATH.
+Install amlbridge (`pip install -e .` from the repository root). The extension finds it on PATH or through `python -m amlbridge`; set `amlbridge.path` only for another one.
 
 ## Host it
 
@@ -38,10 +38,13 @@ Put it behind a reverse proxy with TLS and a login. A Theia server gives every v
 ## Build the desktop app
 
 ```
+npm run python                               # Python with amlbridge (core and control pack) into python/
 npm run rebuild -w aml-workbench-electron   # native modules for Electron
 npm run build:electron
 npm run start:electron                       # run from source
 npm run package:electron                     # installers in applications/electron/dist
 ```
+
+The desktop app ships its own Python (a relocatable build from python-build-standalone, pinned in `scripts/bundle-python.cjs`) with amlbridge and the control pack installed, so a fresh install works without Python, pip or PATH changes. The extension finds it through `AMLBRIDGE_PYTHON`, which the app sets at start. A user-set `amlbridge.path` takes precedence, for example to use a development checkout.
 
 `.github/workflows/desktop.yml` (at the repository root) builds Windows, macOS and Linux installers on GitHub Actions: run it from the Actions tab, or push a `v*` tag. Builds are unsigned until a Windows code-signing certificate and an Apple developer account are added.

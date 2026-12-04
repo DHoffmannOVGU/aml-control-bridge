@@ -39,6 +39,7 @@ const vscode = {
     getConfiguration: () => ({ get: (k) => settings[k] }),
     textDocuments: [],
     onDidOpenTextDocument: () => ({}), onDidSaveTextDocument: () => ({}), onDidCloseTextDocument: () => ({}),
+    onDidChangeConfiguration: () => ({}),
     onDidChangeTextDocument: () => ({}), onWillSaveTextDocument: () => ({}),
   },
   extensions: { getExtension: () => coreExt },
