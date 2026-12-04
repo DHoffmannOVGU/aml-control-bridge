@@ -11,7 +11,7 @@ const cp = require('child_process');
 const MODULE = ['-m', 'amlbridge'];
 
 function candidates(cfg, env = process.env, platform = process.platform) {
-  const set = cfg.inspect('path') || {};
+  const set = (cfg.inspect && cfg.inspect('path')) || { globalValue: cfg.get('path') !== 'amlbridge' ? cfg.get('path') : undefined };
   const own = set.workspaceFolderValue ?? set.workspaceValue ?? set.globalValue;
   if (own) return [{ file: own, pre: [] }];
   const list = [];
