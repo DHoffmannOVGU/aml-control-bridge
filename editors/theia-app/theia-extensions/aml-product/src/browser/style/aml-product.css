@@ -5,3 +5,5 @@
 .aml-about { text-align: center; min-width: 360px; }
 .aml-about .aml-logo { width: 64px; height: 64px; }
 .aml-version { color: var(--theia-descriptionForeground); }
+.aml-example a { margin-right: 8px; }
+.aml-example-detail { color: var(--theia-descriptionForeground); }

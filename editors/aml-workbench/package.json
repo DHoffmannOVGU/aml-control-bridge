@@ -2,7 +2,7 @@
   "name": "aml-workbench",
   "displayName": "AML Workbench (prototype)",
   "description": "AutomationML as code: edit .aml as XML, as AMLT text or as diagrams (a general AML Diagram plus domain views), with inline checks. Domain packs such as AML Control add generators.",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -23,6 +23,7 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
+    "onCommand:amlbridge.openExample",
     "onLanguage:aml",
     "onLanguage:amlt",
     "workspaceContains:**/*.aml",
@@ -95,6 +96,12 @@
       }
     ],
     "commands": [
+      {
+        "command": "amlbridge.openExample",
+        "title": "Open an example...",
+        "category": "AML",
+        "icon": "$(book)"
+      },
       {
         "command": "amlbridge.validate",
         "title": "Validate",
@@ -216,6 +223,11 @@
           "default": "amlbridge",
           "description": "Path to the amlbridge executable (for example a virtual environment's bin/amlbridge). Leave empty to use the amlbridge that comes with the desktop app, or else amlbridge on PATH or python -m amlbridge."
         },
+        "amlbridge.examplesFolder": {
+          "type": "string",
+          "default": "",
+          "description": "Where \"AML: Open an example...\" puts its copies. Empty: a folder \"AML Examples\" in your home folder."
+        },
         "amlbridge.validateOnSave": {
           "type": "boolean",
           "default": true,
@@ -267,11 +279,85 @@
         ],
         "priority": "option"
       }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "explorer",
+        "contents": "New to AutomationML? Start from an example: it is copied to your examples folder and opened.\n[Open an AML example](command:amlbridge.openExample)",
+        "when": "workbenchState == empty"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "aml-workbench-start",
+        "title": "Get started with AML Workbench",
+        "description": "Open an example model, look at it as text and as a diagram, and check it.",
+        "steps": [
+          {
+            "id": "example",
+            "title": "Open an example",
+            "description": "Start from a model that ships with the editor: a packaging cell, a gearbox assembly (product, process, resource), calculations or typed AML. It is copied to your examples folder, so you can change it.\n[Open an example](command:amlbridge.openExample)",
+            "media": {
+              "markdown": "walkthrough/example.md"
+            }
+          },
+          {
+            "id": "views",
+            "title": "Text and diagram",
+            "description": "An .amlt file is AutomationML as readable text. The same model opens as a diagram, where you create system unit classes from library roles and instances of them.\n[Open in AML Diagram](command:amlDiagram.open)",
+            "media": {
+              "markdown": "walkthrough/views.md"
+            }
+          },
+          {
+            "id": "check",
+            "title": "Check the model",
+            "description": "Errors show on the line they are about and in Problems, formulas show their results while you type, and saving writes the CAEX XML (.aml) next to the text.\n[Validate](command:amlbridge.validate)",
+            "media": {
+              "markdown": "walkthrough/check.md"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "amlWorkbench": {
+    "examples": [
+      {
+        "id": "packaging-cell",
+        "title": "Packaging cell: classes and instances",
+        "description": "System unit classes that support AutomationML roles, instances of them in a work cell and signal links. Opens in the AML Diagram.",
+        "source": "../../examples/diagram",
+        "open": "packaging-cell.amlt",
+        "view": "amlDiagram.editor"
+      },
+      {
+        "id": "gearbox-ppr",
+        "title": "Gearbox assembly: product, process, resource",
+        "description": "What is made, how and with what: parts, assembly steps and station equipment connected by PPR links, with a cycle time that has to fit the takt.",
+        "source": "../../examples/ppr",
+        "open": "gearbox-assembly.amlt"
+      },
+      {
+        "id": "calculations",
+        "title": "Calculations: formulas, units and requirements",
+        "description": "One feature per file: formulas, units, sums over children, requirements, class formulas, and the errors you get when something is wrong.",
+        "source": "../../examples/calc",
+        "open": "01-formula.amlt"
+      },
+      {
+        "id": "typed-aml",
+        "title": "Typed AML: one feature per file",
+        "description": "Library classes as keywords, a device library, the strict check, signals and links, product/process/resource.",
+        "source": "../../examples/typed",
+        "open": "01-typed-elements.amlt"
+      }
     ]
   },
   "scripts": {
-    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js",
+    "test": "node test/outline.test.js && node test/amlbridge-cmd.test.js && node test/amlt.test.js && node test/canvas-model.test.js && node test/ids-flow.test.js && node test/calc-flow.test.js && node test/diagram.test.js && node test/examples.test.js",
     "package": "vsce package --no-dependencies",
-    "build:webviews": "cd webview && npm install && npm run build"
+    "build:webviews": "cd webview && npm install && npm run build",
+    "vscode:prepublish": "node tools/bundle-examples.cjs ."
   }
 }

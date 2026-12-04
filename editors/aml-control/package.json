@@ -2,7 +2,7 @@
   "name": "aml-control",
   "displayName": "AML Control (prototype)",
   "description": "Control pack for AML Workbench: validate AR APC 1.4.0 baselines, show the build plan, generate 4diac (IEC 61499) and IEC 61131-3 projects, run the headless FORTE test, Structured Text support.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -113,13 +113,13 @@
     "walkthroughs": [
       {
         "id": "aml-getting-started",
-        "title": "Get started with AML Workbench",
-        "description": "From an AutomationML baseline to a running control project.",
+        "title": "Control code with AML Control (experimental)",
+        "description": "From an AR APC baseline to a running control project.",
         "steps": [
           {
             "id": "open",
             "title": "Open a baseline",
-            "description": "Open an AR APC 1.4.0 .aml file. The Outline shows its instance hierarchy and classes.\n[Open file](command:workbench.action.files.openFile)",
+            "description": "Open an AR APC 1.4.0 .aml file, or start from the sorting station example. The Outline shows its instance hierarchy and classes.\n[Open the sorting station example](command:amlbridge.openExample?%5B%22sorting-station%22%5D)\n[Open file](command:workbench.action.files.openFile)",
             "media": {
               "markdown": "walkthrough/open.md"
             }
@@ -144,8 +144,28 @@
       }
     ]
   },
+  "amlWorkbench": {
+    "examples": [
+      {
+        "id": "sorting-station",
+        "title": "Sorting station: AR APC control (experimental)",
+        "description": "A sorting station with hardware, IO tags, control components and a sequence, as CAEX XML. Opens in the AML Canvas (wiring, hardware, sequence); the control pack generates 4diac and IEC 61131-3 projects from it.",
+        "source": "../../examples/sorting-station",
+        "open": "station.aml",
+        "view": "amlCanvas.editor"
+      },
+      {
+        "id": "split-station",
+        "title": "Sorting station in several files (experimental)",
+        "description": "The same station as one model in six AMLT files: types, hardware and control each in a file of their own.",
+        "source": "../../examples/split-station",
+        "open": "station.amlt"
+      }
+    ]
+  },
   "scripts": {
     "test": "node test/pack.test.js",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "node ../aml-workbench/tools/bundle-examples.cjs ."
   }
 }

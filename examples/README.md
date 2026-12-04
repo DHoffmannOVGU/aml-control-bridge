@@ -6,7 +6,12 @@
 | [split-station](split-station) | The same station as one model in six AMLT files | `amlbridge xml split-station/control/application.amlt` |
 | [typed](typed) | Typed AML: library classes as keywords, a device library, the strict check, signals and links, product/process/resource | `amlbridge check typed/03-strict-checking.amlt` |
 | [diagram](diagram) | A packaging cell built in the AML Diagram view: system unit classes that support AutomationML roles, instances of them in a work cell, signal links | `node editors/aml-workbench/tools/diagram-preview/serve.js examples/diagram/packaging-cell.amlt` |
+| [ppr](ppr) | Product, process, resource: a gearbox assembly with parts, assembly steps and station equipment linked by PPR connectors, and a cycle time checked against the takt | `amlbridge calc ppr/gearbox-assembly.amlt` |
 | [calc](calc) | Calculations: formulas, units, `children`, requirements, class formulas, and the errors you get when something is wrong | `amlbridge calc calc/05-class-instances.amlt` |
+
+The editor ships `diagram`, `ppr`, `calc` and `typed` as starter examples ("AML: Open an
+example...", the welcome page and the empty Explorer); the control pack adds `sorting-station`
+and `split-station`. The list is in each extension's package.json (`amlWorkbench.examples`).
 
 Each file in `typed` and `calc` shows one feature; `03-strict-checking`, `04-requirement` and
 the `0x-error-*` files show errors on purpose. `tests/test_examples.py` and

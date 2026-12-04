@@ -1,0 +1,91 @@
+// Product, process, resource (PPR): assembling a small gearbox.
+//
+// What is made (product), how it is made (process) and what it is made with (resource),
+// connected by PPR links. Roles and the PPRConnector interface come from the AutomationML
+// standard libraries. This file only defines system unit classes (AssemblyLib, at the end)
+// and instances of them.
+//
+// Try: change a Duration and watch CycleTime and the takt requirement update; hover a link
+// end; rename a step with F2; or open the file in the AML Diagram (icon at the top right).
+caex 3.0 file "gearbox-assembly.aml"
+
+from AutomationMLBaseRoleClassLib import Product, Process, Resource, ProductStructure, ProcessStructure, ResourceStructure
+from AutomationMLInterfaceClassLib import PPRConnector
+from AssemblyLib import units Part, AssemblySequence, AssemblyStep, Press, ScrewdrivingRobot, Camera
+
+instances GearboxAssembly {
+  // What is made: the gearbox and its parts.
+  ProductStructure Products {
+    Part Gearbox {
+      Part Housing { Material = "aluminium" }
+      Part Shaft
+      Part Gear
+      Part Cover { Material = "aluminium" }
+    }
+  }
+
+  // How it is made: four steps. CycleTime adds up their durations and has to fit the takt.
+  AssemblySequence Processes {
+    CycleTime = sum(children.Duration)
+    require CycleTime <= TaktTime "the line keeps its takt"
+    AssemblyStep PressShaft { Duration = 12 }
+    AssemblyStep MountGear  { Duration = 15 }
+    AssemblyStep ScrewCover { Duration = 20 }
+    AssemblyStep Inspect    { Duration = 6 }
+  }
+
+  // What it is made with.
+  ResourceStructure Resources {
+    Press ShaftPress
+    ScrewdrivingRobot Robot1 { Payload = 5 }
+    Camera EndOfLineCamera
+  }
+
+  // Product -> process: which parts each step uses.
+  link Housing.ppr -> PressShaft.ppr "housing takes the shaft"
+  link Shaft.ppr   -> PressShaft.ppr "shaft is pressed in"
+  link Gear.ppr    -> MountGear.ppr  "gear goes onto the shaft"
+  link Cover.ppr   -> ScrewCover.ppr "cover closes the housing"
+  link Gearbox.ppr -> Inspect.ppr    "finished gearbox is checked"
+
+  // Process -> resource: what each step runs on.
+  link PressShaft.ppr -> ShaftPress.ppr      "pressing"
+  link MountGear.ppr  -> Robot1.ppr          "handling"
+  link ScrewCover.ppr -> Robot1.ppr          "screwdriving"
+  link Inspect.ppr    -> EndOfLineCamera.ppr "vision check"
+}
+
+// The classes of this model. Each one supports a standard role.
+unitclasslib AssemblyLib {
+  unitclass Part {
+    supports Product
+    PPRConnector ppr
+    Material: string = "steel"
+  }
+  unitclass AssemblySequence {
+    supports ProcessStructure
+    TaktTime: double = 60 unit "s"
+    CycleTime: double unit "s"
+  }
+  unitclass AssemblyStep {
+    supports Process
+    PPRConnector ppr
+    Duration: double unit "s"
+  }
+  unitclass Press {
+    supports Resource
+    PPRConnector ppr
+    Force: double = 20 unit "kN"
+  }
+  unitclass ScrewdrivingRobot {
+    supports Resource
+    PPRConnector ppr
+    Payload: double = 6 unit "kg"
+    Reach: double = 900 unit "mm"
+  }
+  unitclass Camera {
+    supports Resource
+    PPRConnector ppr
+    Resolution: string = "2448x2048"
+  }
+}

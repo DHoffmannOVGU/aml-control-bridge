@@ -1,0 +1,1 @@
+Syntax errors, unknown names and broken links are marked as you go. Formulas (`CycleTime = sum(children.Duration)`) show their result next to them and requirements (`require ...`) show whether they hold. On save, the lossless CAEX XML twin (`.aml`) is written next to the `.amlt` file.

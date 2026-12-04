@@ -1,0 +1,1 @@
+Roles, interface classes and attribute types come from libraries (the AutomationML standard libraries are built in) and are imported with `from ... import ...`. A model defines system unit classes and instances of them. **Open in AML Diagram** shows the same file with a Classes and an Instances tab; every change in the diagram is a small edit of the text.
