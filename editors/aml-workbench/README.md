@@ -26,7 +26,7 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 
 **Both**
 - Inline diagnostics on open and save: AMLT syntax and reference errors (`amlbridge xml --check`) plus the checks of installed packs (for example AML Control's `amlbridge validate`), placed on the element they name. The strict type check (`amlbridge check`) is command-line only for now.
-- AML Workbench Dark colour theme.
+- AML Workbench Dark and AML Workbench Light (orange and white) colour themes.
 - **Starter examples**: "AML: Open an example..." (also on the AML Workbench welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` and opens it: a packaging cell (in the AML Diagram), a gearbox assembly (product, process, resource), calculations, typed AML. Packs add theirs (AML Control: the sorting station). An existing copy is reopened as it is, never overwritten.
 - **Pack API** for domain packs: `registerValidator`, `run` and helpers, see `docs/packs.md` in the repository.
 
