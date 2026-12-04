@@ -172,3 +172,11 @@ def test_diagram_example_passes_the_strict_check():
     assert {c["name"] for c in m["classes"]} == {"Conveyor", "Gripper", "VacuumGripper", "Camera", "IOModule"}
     assert all(c["supports"] or c["base"] for c in m["classes"])  # every class plays a library role
     assert len(m["links"]) == 6
+
+
+def test_model_of_a_file_with_formulas_is_json():
+    # the view gets the formula text, not the CAEX node it is stored in
+    f = ROOT / "examples" / "calc" / "05-class-instances.amlt"
+    m = json.loads(json.dumps(diagram.model(f.read_text(), libs_for(f), path=f)))
+    formulas = {a["name"]: a["formula"] for c in m["classes"] for a in c["attributes"] if "formula" in a}
+    assert formulas["TransitTime"] == "Length / Speed"

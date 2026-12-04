@@ -17,6 +17,7 @@
     "start:browser": "npm run start -w aml-workbench-browser",
     "start:electron": "npm run start -w aml-workbench-electron",
     "package:electron": "npm run package -w aml-workbench-electron",
-    "plugins": "node scripts/copy-plugins.cjs"
+    "plugins": "node scripts/copy-plugins.cjs",
+    "python": "node scripts/bundle-python.cjs"
   }
 }

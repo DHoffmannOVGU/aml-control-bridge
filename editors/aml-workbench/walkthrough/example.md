@@ -1,0 +1,1 @@
+**AML: Open an example...** copies an example to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. Your copy is never overwritten: delete the folder to start again from the original. Domain packs add their own examples, such as the sorting station of AML Control.

@@ -1,4 +1,8 @@
 # 0.0.10
+Starter examples: "AML: Open an example..." (also on the welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. An existing copy is opened as it is, never overwritten. Shipped: a packaging cell (opens in the AML Diagram), a gearbox assembly (product, process, resource), calculations and typed AML. Domain packs list their own examples in their package.json (`amlWorkbench.examples`). A walkthrough "Get started with AML Workbench" (open an example, text and diagram, check). AML Diagram no longer fails on files with formulas.
+
+amlbridge is found without PATH setup: the desktop app ships its own Python with amlbridge in it and the extension uses it (`AMLBRIDGE_PYTHON`); outside the app the extension tries `amlbridge` on PATH and then `python -m amlbridge` (`py -3` on Windows). `amlbridge.path` is only needed for another amlbridge and wins when set.
+
 AML Workbench Light: a light colour theme in the orange and white of the AutomationML identity (orange title bar, status bar, buttons and accents on white; syntax colours for AMLT, CAEX XML and Structured Text chosen to read on white). Pick it with "Preferences: Color Theme". AML Canvas and AML Diagram follow it: their signal, port and class-kind colours switch to darker shades on light themes.
 
 # 0.0.9

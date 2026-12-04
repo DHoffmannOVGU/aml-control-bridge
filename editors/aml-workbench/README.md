@@ -27,19 +27,22 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 **Both**
 - Inline diagnostics on open and save: AMLT syntax and reference errors (`amlbridge xml --check`) plus the checks of installed packs (for example AML Control's `amlbridge validate`), placed on the element they name. The strict type check (`amlbridge check`) is command-line only for now.
 - AML Workbench Dark and AML Workbench Light (orange and white) colour themes.
+- **Starter examples**: "AML: Open an example..." (also on the AML Workbench welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` and opens it: a packaging cell (in the AML Diagram), a gearbox assembly (product, process, resource), calculations, typed AML. Packs add theirs (AML Control: the sorting station). An existing copy is reopened as it is, never overwritten.
 - **Pack API** for domain packs: `registerValidator`, `run` and helpers, see `docs/packs.md` in the repository.
 
-Settings: `amlbridge.path`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.showInfo`.
+Settings: `amlbridge.path`, `amlbridge.examplesFolder`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.showInfo`.
 
 ## Setup
 
-1. Install amlbridge from the repository root (`pip install -e .`, plus `pip install -e packs/control` for the control pack) and set `amlbridge.path` if it is not on `PATH`.
+1. Install amlbridge from the repository root (`pip install -e .`, plus `pip install -e packs/control` for the control pack) The extension looks for it in this order: `amlbridge.path` if you set it, the amlbridge that comes with the desktop app, `amlbridge` on `PATH`, then `python -m amlbridge` (`py -3 -m amlbridge` on Windows), which also finds a pip install whose Scripts folder is not on `PATH`.
 2. Build and install the extension: `npm run package`, then `code --install-extension aml-workbench-<version>.vsix` (or `codium`, or Theia's "Install from VSIX").
-3. Open `examples/sorting-station/station.amlt` or one of the files in `examples/calc`.
+3. Run "AML: Open an example...", or open any file in the repository's `examples` folder.
 
 ## Develop
 
-`npm test` runs the scanner, AMLT, canvas model, ID, calculation flow and diagram tests (the last two drive the real `amlbridge` CLI, so install it first). `node tools/canvas-preview/build.js` builds a self-contained AML Canvas page from an `.aml` file, for showing the diagrams without an editor.
+Starter examples are listed in `package.json` under `amlWorkbench.examples`, each with its `source` folder in the repository. `vscode:prepublish` (and the Theia app's `npm run plugins`) copies them into `examples/` inside the extension with `tools/bundle-examples.cjs`; run from the repository, the source folders are used directly.
+
+`npm test` runs the scanner, AMLT, canvas model, ID, calculation flow, diagram and starter example tests (the last two drive the real `amlbridge` CLI, so install it first). `node tools/canvas-preview/build.js` builds a self-contained AML Canvas page from an `.aml` file, for showing the diagrams without an editor.
 
 The AML Diagram webview is a React Flow app in `webview/` (bundled with esbuild; the bundle in `media/diagram` is committed, so packaging the extension needs no build step). After changing it: `npm run build:webviews`. `node tools/diagram-preview/serve.js FILE.amlt` serves the view in a plain browser next to the AMLT text, with amlbridge as the backend (edits stay in memory unless `--write` is given).
 

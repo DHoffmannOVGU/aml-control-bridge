@@ -159,6 +159,12 @@
     "terminal.ansiYellow": "#b35900",
     "terminal.ansiBrightYellow": "#ef7d00"
   },
+  "semanticHighlighting": true,
+  "semanticTokenColors": {
+    "class": "#1f8a5c",
+    "struct": "#0e6f86",
+    "interface": "#7a3e9d"
+  },
   "tokenColors": [
     { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#8a8f96", "fontStyle": "italic" } },
     { "scope": ["string", "string.quoted"], "settings": { "foreground": "#2e7d32" } },
