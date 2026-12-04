@@ -33,7 +33,7 @@ Settings: `amlbridge.path`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlO
 
 ## Setup
 
-1. Install amlbridge from the repository root (`pip install -e .`, plus `pip install -e packs/control` for the control pack) and set `amlbridge.path` if it is not on `PATH`.
+1. Install amlbridge from the repository root (`pip install -e .`, plus `pip install -e packs/control` for the control pack) The extension looks for it in this order: `amlbridge.path` if you set it, the amlbridge that comes with the desktop app, `amlbridge` on `PATH`, then `python -m amlbridge` (`py -3 -m amlbridge` on Windows), which also finds a pip install whose Scripts folder is not on `PATH`.
 2. Build and install the extension: `npm run package`, then `code --install-extension aml-workbench-<version>.vsix` (or `codium`, or Theia's "Install from VSIX").
 3. Open `examples/sorting-station/station.amlt` or one of the files in `examples/calc`.
 

@@ -17,6 +17,9 @@ extraResources:
     to: app/plugins
   - from: ../../LICENSE
     to: LICENSE.txt
+  # Python with amlbridge in it, from npm run python (scripts/bundle-python.cjs)
+  - from: ../../python
+    to: python
 asar: false
 npmRebuild: false
 linux:

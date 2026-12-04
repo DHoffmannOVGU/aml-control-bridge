@@ -1,3 +1,6 @@
+# Unreleased
+amlbridge is found without PATH setup: the desktop app ships its own Python with amlbridge in it and the extension uses it (`AMLBRIDGE_PYTHON`); outside the app the extension tries `amlbridge` on PATH and then `python -m amlbridge` (`py -3` on Windows). `amlbridge.path` is only needed for another amlbridge and wins when set.
+
 # 0.0.9
 AML Diagram: a general visual modeling view for `.amlt` files ("Open in AML Diagram"), built with React Flow, next to the domain views (AML Canvas for control, the PPR Behaviour view). Two tabs: **Classes** (create a system unit class by dragging a role from a library, add interfaces by dragging an interface class onto it, add attributes, derive from another class) and **Instances** (drag a class into the canvas or into an element, connect two ports to link them, set attribute values, rename, delete). Role classes, interface classes and attribute types are only picked from libraries, never created. Every change is a small edit of the AMLT text (needed imports are added), so undo, save and diffs work as usual. `.aml` files open read only. Needs amlbridge with the `diagram` command.
 
