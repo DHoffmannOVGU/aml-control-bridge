@@ -145,3 +145,20 @@ input:disabled { opacity: .6; }
 .attr.inherited .attr-val { color: var(--d-muted); }
 .attr.more { color: var(--d-muted); justify-content: flex-start; }
 .attr.part .attr-name { color: var(--d-fg); }
+
+.empty-hint button, .empty-hint a { pointer-events: auto; }
+.empty-hint .hint-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.palette .hint a { color: var(--d-accent); }
+
+/* narrow editors (a diagram beside the text): the side panels give the canvas room */
+@media (max-width: 900px) {
+  .palette { width: 190px; }
+  .inspector { width: 220px; }
+}
+@media (max-width: 680px) {
+  .inspector { display: none; }
+}
+/* in a short or narrow editor the minimap would sit on top of the model */
+@media (max-height: 620px), (max-width: 1000px) {
+  .react-flow__minimap { display: none; }
+}
