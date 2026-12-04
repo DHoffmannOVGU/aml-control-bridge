@@ -6,3 +6,4 @@ dist/
 plugins/
 *.log
 *.tsbuildinfo
+python/
