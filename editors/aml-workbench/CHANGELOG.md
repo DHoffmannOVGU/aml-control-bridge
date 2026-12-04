@@ -1,3 +1,6 @@
+# Unreleased
+Files from other tools: `.amlx` containers open in a container view (root document, libraries, attachments) instead of the "binary file" notice. "Edit the root document" opens its XML inside the container; saving writes only that part back and keeps every other part as it was. "Open in AML Diagram" and "Open as text (AMLT)" work on a container's root document, and "Write CAEX XML" writes into `model.amlx` when there is no `model.aml`. Writing CAEX XML into an existing file keeps that file's layout (encoding, BOM, line endings, indentation): only the changed lines change. Needs amlbridge with the `amlx` command.
+
 # 0.0.10
 Starter examples: "AML: Open an example..." (also on the welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. An existing copy is opened as it is, never overwritten. Shipped: a packaging cell (opens in the AML Diagram), a gearbox assembly (product, process, resource), calculations and typed AML. Domain packs list their own examples in their package.json (`amlWorkbench.examples`). A walkthrough "Get started with AML Workbench" (open an example, text and diagram, check). AML Diagram no longer fails on files with formulas.
 

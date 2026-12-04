@@ -2,6 +2,7 @@
 // Editor features for the AMLT text notation (.amlt). Kept apart from extension.js so the
 // AutomationML XML features and the text notation can evolve separately.
 const vscode = require('vscode');
+const amlxExt = require('./amlx-ext');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -68,8 +69,11 @@ function register(context, h) {
       if (!quiet) vscode.window.showWarningMessage('Two elements swapped names by typing; give the IDs back first (quick fix), then write the XML.');
       return;
     }
-    // one CAEX file per project: next to the entry file, also when a part file is saved
-    const target = sibling(vscode.Uri.file(await entryOf(uri.fsPath)), '.aml');
+    // one CAEX file per project: next to the entry file, also when a part file is saved.
+    // An existing model.aml (or else model.amlx) is written into, in its own layout.
+    const entry = vscode.Uri.file(await entryOf(uri.fsPath));
+    let target = sibling(entry, '.aml');
+    if (!fs.existsSync(target.fsPath) && fs.existsSync(sibling(entry, '.amlx').fsPath)) target = sibling(entry, '.amlx');
     const args = ['xml', uri.fsPath, '-o', target.fsPath];
     if (!cfg().get('amlt.keepIdsOnSave')) args.push('--no-pin');
     const res = await run(args, path.dirname(uri.fsPath));
@@ -89,6 +93,7 @@ function register(context, h) {
       await ed.document.save();
       uri = ed.document.uri;
     }
+    if (uri.scheme === amlxExt.SCHEME) uri = vscode.Uri.file(amlxExt.fileOf(uri).file); // the root document of a container
     const target = sibling(uri, '.amlt');
     if (fs.existsSync(target.fsPath)) {
       const c = await vscode.window.showWarningMessage(`${path.basename(target.fsPath)} exists. Replace it with a fresh conversion?`, 'Replace', 'Open existing');

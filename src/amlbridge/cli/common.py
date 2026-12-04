@@ -23,6 +23,7 @@ def model_command(func):
     are printed as ``file:line:col: error: ...`` and give exit code 1.
     """
     from ..amlt import AmltError, XmlError, installed
+    from ..container import ContainerError
 
     @functools.wraps(func)
     def run(a) -> int:
@@ -40,6 +41,9 @@ def model_command(func):
             return 1
         except XmlError as e:
             print(f"{a.input}: error: {e}", file=sys.stderr)
+            return 1
+        except ContainerError as e:
+            print(f"error: {e}", file=sys.stderr)
             return 1
         except FileNotFoundError as e:
             given = getattr(a, "input", None)
