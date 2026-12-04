@@ -422,7 +422,21 @@ starts with (`require TotalPower <= Supply` goes to `TotalPower`); inside an att
 block it is stored with that attribute. A requirement that does not hold is an error of
 `amlbridge check` with the values it compared; it does not stop `amlbridge xml`.
 
-### Commands and editor
+### Diagram layout
+
+Where the AML Diagram shows an element or class is saved in the text, in a `layout` block at the end of the entry file (after the `ids` table when there is one), keyed by path like the ids table:
+
+```
+// Diagram positions (AML Diagram), keyed by path. Not part of the CAEX XML.
+layout {
+  "PackagingLine/Cell1/Inspection" = 420, 310
+  class "PackagingCellClasses/Conveyor" = 40, 60
+}
+```
+
+Positions are relative to the containing element, in diagram pixels. The block is written by the diagram when you drag something (and removed by "Arrange"); it travels with the model through git, but it is not part of the model: `amlbridge xml` leaves it out and `amlbridge text` from CAEX XML does not write one. An entry whose path no longer exists is ignored and dropped on the next write, so an element renamed in the text goes back to automatic placement.
+
+## Commands and editor
 
 * `amlbridge calc FILE` lists every formula with its result (per instance for class formulas)
   and every requirement with its outcome; `--json` is for editors.

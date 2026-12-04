@@ -1113,12 +1113,17 @@ class _Parser:
         self.used = set()  # usage in the model, not in the import lines
         epilog: list[Comment] = []
         while not self.at("eof"):
+            if self.layout_block():
+                continue
             if self.at_kw("ids"):
                 self.ids_table()
-                while self.at("lcomment") or self.at("bcomment"):
-                    epilog.append(self.comment())
+                while True:
+                    while self.at("lcomment") or self.at("bcomment"):
+                        epilog.append(self.comment())
+                    if not self.layout_block():
+                        break
                 if not self.at("eof"):
-                    raise self.err("the ids table must be last in the file")
+                    raise self.err("the ids table must be last in the file (only a layout block may follow it)")
                 break
             self.statement(root, generic=False)
         # Comments directly before 'ids' were written as part of the table header.
@@ -1226,6 +1231,8 @@ class _Parser:
         self.used = set()
         self.body_at = self.p  # first token of the body
         while not self.at("eof"):
+            if self.layout_block():
+                continue
             if self.at_kw("ids"):
                 raise self.err("the ids table lives in the entry file of the project, not in a part file")
             if self.at_kw("caex"):
@@ -1336,6 +1343,22 @@ class _Parser:
         if tok.kind == "lcomment":
             return Comment(tok.val + " ", tok.line)
         return Comment(tok.val, tok.line)
+
+    def layout_block(self) -> bool:
+        """Skips a top-level ``layout { ... }`` block: diagram positions that only editors use
+        (the AML Diagram writes it). It is not part of the model and not written to CAEX XML."""
+        if not (self.at_kw("layout") and self.t[self.p + 1].val == "{"):
+            return False
+        self.nxt()
+        self.nxt()
+        depth = 1
+        while depth:
+            if self.at("eof"):
+                raise self.err("missing '}' at the end of the layout block")
+            tok = self.nxt()
+            if tok.kind == "punct" and tok.val in "{}":
+                depth += 1 if tok.val == "{" else -1
+        return True
 
     def ids_table(self):
         self.nxt()

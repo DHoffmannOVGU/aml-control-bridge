@@ -388,12 +388,38 @@ function Diagram({ host }) {
   const wrap = useRef(null);
 
   useEffect(() => { host.setState({ mode, hierarchy: hid, positions: saved }); }, [mode, hid, saved]);
-  // Dragged positions also go to the host, which keeps them per file, so they survive closing
-  // the diagram. The first layout message restores them when this webview starts empty.
-  const layoutLoaded = useRef(!!st.positions);
+  // Dragged positions are saved in the text (the layout block, keyed by path), so they travel
+  // with the model. The host sends the block's positions with every model; changes go back.
+  const hostLayout = useRef(null);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
   useEffect(() => {
-    if (layoutLoaded.current && host.saveLayout) host.saveLayout(saved);
+    if (!model || !hostLayout.current || !host.saveLayout) return;
+    const out = {};
+    for (const [k, p] of Object.entries(saved)) {
+      const path = k.startsWith('class:') ? k : model.elements[k] && model.elements[k].path;
+      if (path) out[path] = p;
+    }
+    host.saveLayout(out);
   }, [saved]);
+  const prevPaths = useRef(new Map());
+  const adoptLayout = (m) => {
+    const byPath = hostLayout.current;
+    if (!m || !byPath) return;
+    const idOf = new Map(Object.values(m.elements).map((e) => [e.path, e.id]));
+    const next = {};
+    for (const [k, p] of Object.entries(byPath)) {
+      const id = k.startsWith('class:') ? k : idOf.get(k);
+      if (id) next[id] = p;
+    }
+    // an element renamed or moved since the last model keeps its place (its new path is written back)
+    for (const e of Object.values(m.elements)) {
+      const was = prevPaths.current.get(e.id);
+      if (was && was !== e.path && !(e.id in next) && savedRef.current[e.id]) next[e.id] = savedRef.current[e.id];
+    }
+    prevPaths.current = new Map(Object.values(m.elements).map((e) => [e.id, e.path]));
+    if (JSON.stringify(next) !== JSON.stringify(savedRef.current)) setSaved(next);
+  };
 
   const send = useCallback((op) => {
     setBusy(true);
@@ -402,11 +428,11 @@ function Diagram({ host }) {
 
   useEffect(() => host.listen((msg) => {
     if (msg.type === 'layout') {
-      if (!layoutLoaded.current && msg.positions) setSaved(msg.positions);
-      layoutLoaded.current = true;
+      hostLayout.current = msg.positions || null;
     } else if (msg.type === 'model') {
       if (msg.model) {
         setModel(msg.model);
+        adoptLayout(msg.model);
         setError(null);
       } else setError(msg.error);
     } else if (msg.type === 'editResult') {
