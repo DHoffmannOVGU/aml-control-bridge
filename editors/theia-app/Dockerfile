@@ -5,6 +5,7 @@
 FROM node:22-bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends libx11-dev libxkbfile-dev libsecret-1-dev python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
+COPY examples examples
 COPY editors/aml-workbench editors/aml-workbench
 COPY editors/aml-control editors/aml-control
 COPY editors/theia-app editors/theia-app

@@ -5,7 +5,7 @@ A branded Theia application around the AML Workbench extension. One code base, t
 - `applications/browser`: a Node server plus web front end, for hosting (for example behind the AML website).
 - `applications/electron`: a desktop app for Windows, macOS and Linux.
 
-`theia-extensions/aml-product` holds the branding: welcome page with AML toolchain actions, about dialog, logo. The name, logo and colours are placeholders; using the AutomationML name or logo needs permission from AutomationML e.V.
+`theia-extensions/aml-product` holds the branding: welcome page with starter examples and AML toolchain actions, about dialog, logo. The name, logo and colours are placeholders; using the AutomationML name or logo needs permission from AutomationML e.V.
 
 Licences: our code is MIT. Theia is EPL-2.0 (or GPL-2.0 with Classpath exception); ship its notices with any binary.
 

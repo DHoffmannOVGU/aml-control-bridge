@@ -2,7 +2,7 @@
   "name": "aml-control",
   "displayName": "AML Control (prototype)",
   "description": "Control pack for AML Workbench: validate AR APC 1.4.0 baselines, show the build plan, generate 4diac (IEC 61499) and IEC 61131-3 projects, run the headless FORTE test, Structured Text support.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "amlbridge",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -144,8 +144,28 @@
       }
     ]
   },
+  "amlWorkbench": {
+    "examples": [
+      {
+        "id": "sorting-station",
+        "title": "Sorting station: AR APC control (experimental)",
+        "description": "A sorting station with hardware, IO tags, control components and a sequence, as CAEX XML. Opens in the AML Canvas (wiring, hardware, sequence); the control pack generates 4diac and IEC 61131-3 projects from it.",
+        "source": "../../examples/sorting-station",
+        "open": "station.aml",
+        "view": "amlCanvas.editor"
+      },
+      {
+        "id": "split-station",
+        "title": "Sorting station in several files (experimental)",
+        "description": "The same station as one model in six AMLT files: types, hardware and control each in a file of their own.",
+        "source": "../../examples/split-station",
+        "open": "station.amlt"
+      }
+    ]
+  },
   "scripts": {
     "test": "node test/pack.test.js",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "node ../aml-workbench/tools/bundle-examples.cjs ."
   }
 }

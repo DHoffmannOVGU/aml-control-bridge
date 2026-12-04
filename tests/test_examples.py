@@ -54,3 +54,17 @@ def test_split_station_gives_the_sorting_station_byte_for_byte():
         read = project.Reader()
         entry = project.entry_of(path, read)
         assert to_xml(read(entry), installed(entry), path=entry, read=read) == station
+
+
+def test_ppr_example_is_clean_and_keeps_its_takt():
+    from amlbridge.amlt import diagram
+
+    path = EXAMPLES / "ppr" / "gearbox-assembly.amlt"
+    assert _findings(path) == []
+    m = diagram.model(path.read_text(encoding="utf-8"), installed(path), path=path)
+    assert len(m["links"]) == 9
+    assert all(c["supports"] for c in m["classes"])  # every class plays a standard role
+    slow = path.read_text(encoding="utf-8").replace("Inspect    { Duration = 6 }", "Inspect    { Duration = 50 }")
+    libs = installed(path)
+    found = [(f.severity, f.code) for f in check(parse_text(slow, libs, path=path), libs)]
+    assert found == [("error", "requirement")]

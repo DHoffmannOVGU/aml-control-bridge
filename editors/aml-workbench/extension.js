@@ -6,6 +6,7 @@ const caex = require('./caex');
 const amltExt = require('./amlt-ext');
 const canvasExt = require('./canvas-ext');
 const diagramExt = require('./diagram-ext');
+const examplesExt = require('./examples-ext');
 
 let diagnostics;
 let status;
@@ -161,6 +162,7 @@ function activate(context) {
   amltFeatures = amltExt.register(context, { run, cfg, diagnostics, output, notFound, runValidators });
   canvasExt.register(context);
   diagramExt.register(context, { run, notFound });
+  examplesExt.register(context);
 
   context.subscriptions.push(
     diagnostics, output, status,

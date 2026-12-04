@@ -1,15 +1,18 @@
 // Copies the bundled extensions into plugins/<name>, the unpacked layout Theia loads with
 // --plugins=local-dir:plugins. Cross-platform (no unzip). Bundled: the AML Workbench core
 // (../aml-workbench) and the domain packs that ship with the app (../aml-control).
+// The starter examples each extension lists in its package.json are copied into it as well
+// (plugins/<name>/examples), see ../aml-workbench/tools/bundle-examples.cjs.
 // To use packaged builds instead, pass .vsix paths: node scripts/copy-plugins.cjs a.vsix b.vsix
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { bundleExamples } = require('../../aml-workbench/tools/bundle-examples.cjs');
 
 const root = path.join(__dirname, '..');
 const BUNDLED = ['aml-workbench', 'aml-control'];
-const skip = new Set(['test', 'node_modules', '.vscode', '.vscodeignore']);
+const skip = new Set(['test', 'node_modules', '.vscode', '.vscodeignore', '.gitignore', 'examples']);
 
 function copyFolder(name) {
   const src = path.join(root, '..', name);
@@ -20,6 +23,8 @@ function copyFolder(name) {
     if (skip.has(entry) || entry.endsWith('.vsix')) continue;
     fs.cpSync(path.join(src, entry), path.join(dest, entry), { recursive: true });
   }
+  const examples = bundleExamples(src, dest);
+  if (examples.length) console.log(`  with examples: ${examples.join(', ')}`);
   return dest;
 }
 

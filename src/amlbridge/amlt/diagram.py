@@ -75,7 +75,7 @@ def _attr(a: Node, inherited: bool) -> dict:
 
     f = formula_of(a)
     if f is not None:
-        out["formula"] = f
+        out["formula"] = f.children[0].text
     return out
 
 

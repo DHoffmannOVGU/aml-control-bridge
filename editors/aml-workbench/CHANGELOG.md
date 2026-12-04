@@ -1,3 +1,6 @@
+# 0.0.10
+Starter examples: "AML: Open an example..." (also on the welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` (setting `amlbridge.examplesFolder`) and opens it. An existing copy is opened as it is, never overwritten. Shipped: a packaging cell (opens in the AML Diagram), a gearbox assembly (product, process, resource), calculations and typed AML. Domain packs list their own examples in their package.json (`amlWorkbench.examples`). AML Diagram no longer fails on files with formulas.
+
 # 0.0.9
 AML Diagram: a general visual modeling view for `.amlt` files ("Open in AML Diagram"), built with React Flow, next to the domain views (AML Canvas for control, the PPR Behaviour view). Two tabs: **Classes** (create a system unit class by dragging a role from a library, add interfaces by dragging an interface class onto it, add attributes, derive from another class) and **Instances** (drag a class into the canvas or into an element, connect two ports to link them, set attribute values, rename, delete). Role classes, interface classes and attribute types are only picked from libraries, never created. Every change is a small edit of the AMLT text (needed imports are added), so undo, save and diffs work as usual. `.aml` files open read only. Needs amlbridge with the `diagram` command.
 
