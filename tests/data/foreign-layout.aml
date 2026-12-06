@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CAEXFile FileName="cell.aml" SchemaVersion="3.0" xsi:schemaLocation="http://www.dke.de/CAEX CAEX_ClassModel_V.3.0.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.dke.de/CAEX">
+  <SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+  <SourceDocumentInformation OriginName="AutomationML Editor" OriginID="916578CA-FE0D-474E-A4FC-9E1719892369" OriginVersion="6.1.4.0" LastWritingDateTime="2026-11-30T10:12:44.1234567+01:00" OriginProjectTitle="Zelle M&#xFC;ller" OriginRelease="6.1.4.0" OriginVendor="AutomationML e.V." OriginVendorURL="www.AutomationML.org" />
+  <!-- edited by hand after export -->
+  <InstanceHierarchy Name='Cell'>
+    <Version>1.0.0</Version>
+    <InternalElement Name="Robot1" ID="0d7a0f6b-7a4e-4c1d-9e4b-1d2a7f3b1c01" RefBaseSystemUnitPath="CellComponents/Robot">
+      <Attribute Name="Payload" AttributeDataType="xs:double" Unit="kg">
+        <Value>12.5</Value>
+      </Attribute>
+      <Attribute Name="Comment" AttributeDataType="xs:string">
+        <Value></Value>
+      </Attribute>
+      <ExternalInterface Name="Power" ID="8d0b2a8e-1d1f-4a3c-9b4e-6f7a8b9c0d01" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector"/>
+      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource" />
+    </InternalElement>
+    <InternalElement Name="Conveyor1" ID="0d7a0f6b-7a4e-4c1d-9e4b-1d2a7f3b1c02">
+      <Attribute Name="Speed" AttributeDataType="xs:double" Unit="m/s">
+        <Value>0.5</Value>
+      </Attribute>
+      <InternalElement Name="Motor" ID="0d7a0f6b-7a4e-4c1d-9e4b-1d2a7f3b1c03">
+        <ExternalInterface Name="Power" ID="8d0b2a8e-1d1f-4a3c-9b4e-6f7a8b9c0d02" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/ExternalDataConnector" />
+      </InternalElement>
+    </InternalElement>
+    <InternalLink Name="Supply" RefPartnerSideA="0d7a0f6b-7a4e-4c1d-9e4b-1d2a7f3b1c01:Power" RefPartnerSideB="0d7a0f6b-7a4e-4c1d-9e4b-1d2a7f3b1c03:Power" />
+  </InstanceHierarchy>
+  <SystemUnitClassLib Name="CellComponents">
+    <Version>1.0.0</Version>
+    <SystemUnitClass Name="Robot">
+      <Attribute Name="Payload" AttributeDataType="xs:double" Unit="kg" />
+      <SupportedRoleClass RefRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource" />
+    </SystemUnitClass>
+  </SystemUnitClassLib>
+</CAEXFile>

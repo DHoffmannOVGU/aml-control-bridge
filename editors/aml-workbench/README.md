@@ -13,7 +13,7 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 
 **AMLT text (`.amlt`)**
 - Highlighting (Structured Text inside text blocks), outline with typed elements, go to definition and hover on link ends, snippets, errors on the right line.
-- "Open as text (AMLT)", "Write CAEX XML (.aml) from text", and an optional lossless XML twin written on save.
+- "Open as text (AMLT)" on an `.aml` file: edit it as text (or in the AML Diagram) and save, and the `.aml` file is written, unchanged parts byte for byte. No second file. "Convert to an .amlt file" to work in `.amlt` files instead; then "Write CAEX XML (.aml) from text" and an optional lossless XML twin written on save.
 - **Element IDs that survive edits**: rename (F2) keeps an element's ID and the IDs below it and updates link ends; on save, IDs of elements renamed or moved by hand follow them and new elements get their IDs pinned; names typed over are flagged while typing; unclear cases show as errors with quick fixes.
 - **Models in several files**: `from "x.amlt"` and `part of "..."` are links, errors show in the file they are in, and the light bulb on an element line moves its body to a file of its own or back.
 - **Calculations**: the result after each formula while you type, class results on each instance line, requirements marked as holding or not, formula errors in Problems.
@@ -30,7 +30,7 @@ Every feature calls the `amlbridge` command line, so the editor and the command 
 - **Starter examples**: "AML: Open an example..." (also on the AML Workbench welcome page and in the empty Explorer) copies an example that ships with the editor to `~/AML Examples` and opens it: a packaging cell (in the AML Diagram), a gearbox assembly (product, process, resource), calculations, typed AML. Packs add theirs (AML Control: the sorting station). An existing copy is reopened as it is, never overwritten.
 - **Pack API** for domain packs: `registerValidator`, `run` and helpers, see `docs/packs.md` in the repository.
 
-Settings: `amlbridge.path`, `amlbridge.examplesFolder`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.showInfo`.
+Settings: `amlbridge.path`, `amlbridge.examplesFolder`, `amlbridge.openAmlAs`, `amlbridge.validateOnSave`, `amlbridge.amlt.syncXmlOnSave`, `amlbridge.amlt.keepIdsOnSave`, `amlbridge.amlt.showResults`, `amlbridge.showInfo`.
 
 ## Setup
 

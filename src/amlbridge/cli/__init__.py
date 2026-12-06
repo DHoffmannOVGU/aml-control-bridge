@@ -13,12 +13,15 @@ Core:
     amlbridge join FILE.amlt PATH                    write a part file back into the file that includes it
     amlbridge files FILE.amlt                        the files of a multi-file project
     amlbridge locate FILE.amlt PATH                  where an element is written (for editors)
+    amlbridge amlx FILE.amlx [--extract DIR]         the parts of an AutomationML container
     amlbridge packs                                  installed domain packs
 
 Packs add their own commands; the control pack (amlbridge-control) adds
 ``validate``, ``plan`` and ``generate``. See ``amlbridge.packs``.
 
-Every command that reads an .aml file also reads .amlt. A model can be split into
+Every command that reads an .aml file also reads .amlt, and .amlx containers (their root
+document; the other CAEX documents in the container count as libraries). Writing into an
+existing .aml or .amlx keeps its layout and its other parts; only what changed is written. A model can be split into
 several .amlt files (``element X from "x.amlt"``); every command accepts any file of
 such a project and works on the whole project.
 Exit codes: 0 ok, 1 errors in the input, 2 usage error.
@@ -33,7 +36,7 @@ import argparse
 
 from .. import __version__
 from .. import packs as packsmod
-from . import calc, convert, diagram, files, ids
+from . import calc, container, convert, diagram, files, ids
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     ids.add_parsers(sub)
     files.add_parsers(sub)         # split, join, files, locate
     diagram.add_parsers(sub)
+    container.add_parsers(sub)     # amlx
     pk = sub.add_parser("packs", help="list the installed domain packs")
     pk.set_defaults(func=packs_cmd)
 
@@ -63,7 +67,7 @@ def packs_cmd(a) -> int:
     packs = packsmod.installed()
     if not packs:
         print("no packs installed (the core alone: text, xml, roundtrip, check, calc, libs, ids, split, join, files, "
-              "locate, diagram)")
+              "locate, diagram, amlx)")
     for p in packs:
         print(f"{p.name} {p.version}  {p.title}")
     return 0

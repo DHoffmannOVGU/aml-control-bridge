@@ -14,6 +14,12 @@ def add_parsers(sub) -> None:
     t.add_argument("-o", "--output", type=Path, help="output file (default: stdout). If it is the entry of a "
                    "multi-file project, the project is written back into the same files")
     t.add_argument("--flat", action="store_true", help="write one file even if the output is a multi-file project")
+    t.add_argument("--verify", action="store_true", help="also check that writing the text back gives the same "
+                   "content; if not, the differences go to stderr and the exit code is 3 (the text is still written). "
+                   "Editors use this before they let an .aml file be edited as text")
+    t.add_argument("--positions", action="store_true", help="diagram positions are stored in the CAEX file as "
+                   "DiagramPosition attributes and become the layout block of the text (for the text of an .aml file, where "
+                   "the .aml file is the only file)")
     t.set_defaults(func=text_cmd)
 
     x = sub.add_parser("xml", help="convert AMLT text notation (.amlt) to CAEX XML")
@@ -22,8 +28,17 @@ def add_parsers(sub) -> None:
     x.add_argument("--check", action="store_true", help="only check the syntax, references and formulas")
     x.add_argument("--no-calc", action="store_true", help="with --check: leave formulas out of the check "
                    "(editors show them with 'calc')")
+    x.add_argument("--fresh-layout", action="store_true",
+                   help="write the output in amlbridge's own layout even if it exists. By default an existing "
+                        "output file keeps its layout: only the parts that changed are written anew, the rest "
+                        "stays byte for byte as it was (encoding, BOM, line endings, indentation)")
     x.add_argument("--no-pin", action="store_true",
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
+    x.add_argument("--stdin", action="store_true", help="read the text of INPUT from stdin (INPUT still names the "
+                   "file, for relative paths); nothing is written back into INPUT")
+    x.add_argument("--positions", action="store_true", help="diagram positions are stored in the CAEX file as "
+                   "DiagramPosition attributes written from the layout block of the text (for the text of an .aml file, where "
+                   "the .aml file is the only file)")
     x.set_defaults(func=xml_cmd)
 
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless (for an .amlt project: "
@@ -53,7 +68,9 @@ def add_libs_parser(sub) -> None:
 def text_cmd(a, libs, read, entry) -> int:
     from ..amlt import AmltError, installed, project, to_text
 
-    xml = a.input.read_bytes()
+    from ..container import read_model
+
+    xml = read_model(a.input)
     if a.output and a.output.suffix.lower() == ".amlt" and a.output.exists() and not a.flat:
         out_entry = project.entry_of(a.output)
         try:
@@ -70,12 +87,26 @@ def text_cmd(a, libs, read, entry) -> int:
             for f in sorted(stale):
                 print(f"{f}: no longer part of the project (its element is gone); not deleted", file=sys.stderr)
             return 0
-    out = to_text(xml, libs)
+    if a.positions:
+        from ..amlt import positions
+
+        out = positions.to_text(xml, libs)
+    else:
+        out = to_text(xml, libs)
+    if a.verify:
+        from ..amlt import differences, parse_xml, to_xml
+
+        back = to_xml(positions.strip_header(out) if a.positions else out, libs)
+        if a.positions:
+            back = positions.to_xml_onto(back, out, xml)
+        diffs = differences(parse_xml(xml), parse_xml(back))
+        for d in diffs:
+            print(f"{a.input}: not kept in the text: {d}", file=sys.stderr)
     if a.output:
         a.output.write_text(out, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(out)
-    return 0
+    return 3 if a.verify and diffs else 0
 
 
 @model_command
@@ -84,15 +115,22 @@ def xml_cmd(a, libs, read, entry) -> int:
 
     read = read or project.Reader()
     src = read(entry)
-    data = to_xml(src, libs, path=entry, read=read, calc=not (a.check and a.no_calc))
+    from ..amlt import positions
+
+    # the editor's comment above the layout block is about the block, not an XML comment
+    data = to_xml(positions.strip_header(src), libs, path=entry, read=read, calc=not (a.check and a.no_calc))
     if a.check:
         print(f"{a.input}: ok")
         return 0
     if a.output:
-        a.output.write_bytes(data)
+        from ..container import read_model, write_model
+
+        if a.positions:
+            data = positions.to_xml_onto(data, src, read_model(a.output) if a.output.exists() else None)
+        write_model(a.output, data, keep_layout=not a.fresh_layout)
     else:
         sys.stdout.buffer.write(data)
-    if not a.no_pin and a.input.suffix.lower() == ".amlt":
+    if not a.no_pin and not a.stdin and a.input.suffix.lower() == ".amlt":
         # IDs derived from a path must not change when the element is renamed later:
         # once they have left the file as XML, they are pinned in its ids table.
         from ..amlt.ids import sync
@@ -131,13 +169,19 @@ def roundtrip_cmd(a, libs, read, entry) -> int:
         else:
             print(f"{shown(None, entry, a.input)}: lossless round trip, {n} file(s) byte-identical")
         return 0
-    xml = a.input.read_bytes()
+    from ..amlt import serialize
+    from ..container import read_model
+
+    xml = read_model(a.input)
+    orig = parse_xml(xml)
     back = to_xml(to_text(xml, libs), libs)
-    diffs = differences(parse_xml(xml), parse_xml(back))
+    diffs = differences(orig, parse_xml(back))
     for d in diffs:
         print(f"difference: {d}")
     if not diffs:
-        kind = "byte-identical" if back == xml else "same content (layout differs)"
+        # what saving into the existing file writes: its own layout, only changes written anew
+        kept = serialize(parse_xml(back), like=orig)
+        kind = "byte-identical" if kept == xml else "same content (layout differs)"
         print(f"{a.input}: lossless round trip, {kind}")
     return 1 if diffs else 0
 
@@ -149,7 +193,9 @@ def check_cmd(a, libs, read, entry) -> int:
     if read is not None:
         doc = parse_text(read(entry), libs, path=entry, read=read)
     else:
-        doc = parse_xml(a.input.read_bytes())
+        from ..container import read_model
+
+        doc = parse_xml(read_model(a.input))
     findings = check(doc, libs)
     for f in findings:
         print(f"{shown(f.file, entry, a.input)}:{f.line}: {f.severity}: {f.code}: {f.message}")

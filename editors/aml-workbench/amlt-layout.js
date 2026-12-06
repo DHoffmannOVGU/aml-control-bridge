@@ -27,7 +27,9 @@ function find(text) {
   if (text[end] === '\n') end++;
   let start = last.index;
   const before = text.slice(0, start);
-  const head = before.endsWith(HEADER + '\n') ? start - HEADER.length - 1 : start;
+  // the comment line above the block: ours, or the one written for the text of an .aml file
+  const prev = before.slice(before.lastIndexOf('\n', before.length - 2) + 1);
+  const head = /^\/\/ Diagram positions \(AML Diagram\)[^\n]*\n$/.test(prev) ? start - prev.length : start;
   start = head;
   while (start > 0 && text[start - 1] === '\n' && text[start - 2] === '\n') start--;
   const entries = {};
@@ -49,7 +51,8 @@ function quote(s) {
 
 // `text` with its layout block replaced by `entries` ({ path or "class:"+path: {x, y} }), or
 // removed when there are none. The block goes at the end of the file.
-function write(text, entries) {
+// `header`: the comment line above the block (default: HEADER).
+function write(text, entries, header = HEADER) {
   const b = find(text);
   let rest = b ? text.slice(0, b.start) + text.slice(b.end) : text;
   const keys = Object.keys(entries || {}).sort((a, c) => (a.startsWith('class:') - c.startsWith('class:')) || (a < c ? -1 : a > c ? 1 : 0));
@@ -60,7 +63,10 @@ function write(text, entries) {
     const cls = k.startsWith('class:');
     return `  ${cls ? 'class ' : ''}${quote(cls ? k.slice(6) : k)} = ${Math.round(p.x)}, ${Math.round(p.y)}`;
   });
-  return `${rest}\n${HEADER}\nlayout {\n${lines.join('\n')}\n}\n`;
+  return `${rest}\n${header}\nlayout {\n${lines.join('\n')}\n}\n`;
 }
 
-module.exports = { find, read, write, HEADER };
+// The text of an .aml file (aml-view-ext.js): amlbridge stores the block in the .aml file.
+const VIEW_HEADER = '// Diagram positions (AML Diagram), keyed by path. Saved in the .aml file as DiagramPosition attributes.';
+
+module.exports = { find, read, write, HEADER, VIEW_HEADER };

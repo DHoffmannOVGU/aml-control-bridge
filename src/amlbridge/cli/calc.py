@@ -39,7 +39,9 @@ def calc_cmd(a, libs, read, entry) -> int:
                 srcs[key] = read(entry if f is None else f)
             return srcs[key]
     else:
-        doc = parse_xml(a.input.read_bytes())
+        from ..container import read_model
+
+        doc = parse_xml(read_model(a.input))
         res = calcmod.evaluate(doc.root, write=False)
         src_of = None
     parent = {}

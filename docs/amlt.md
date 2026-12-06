@@ -12,6 +12,10 @@ amlbridge roundtrip station.aml                # proves XML -> text -> XML loses
 amlbridge check station.amlt                   # strict type check; every command reads .aml and .amlt
 ```
 
+You do not need an `.amlt` file to use AMLT. In the editor, an `.aml` file opens as AMLT text
+(and in the AML Diagram) directly, and saving writes the `.aml` file, with everything you did
+not change left byte for byte as it was. See [editing an .aml file as text](#editing-an-aml-file-as-text).
+
 The sorting station example is in both forms:
 [station.aml](../examples/sorting-station/station.aml) (1,504 lines) and
 [station.amlt](../examples/sorting-station/station.amlt) (663 lines). Converting
@@ -22,6 +26,7 @@ still change.
 
 Contents: [the notation in one screen](#the-notation-in-one-screen) ·
 [typed AML](#typed-aml) · [element IDs](#element-ids-when-the-text-changes) ·
+[editing an .aml file as text](#editing-an-aml-file-as-text) ·
 [models in several files](#models-in-several-files) ·
 [instances of a class](#instances-of-a-class) · [calculations](#calculations) ·
 [commands](#commands) · [editor support](#editor-support) ·
@@ -146,6 +151,78 @@ version of the file:
   then the warning while typing is the only guard. Classes and libraries cannot be renamed with F2 yet, because
 other elements refer to them by path; a hand rename of a class is re-attached by
 `ids sync` like any other.
+
+## Editing an .aml file as text
+
+AMLT is a way to look at a CAEX file, not a second format you have to adopt. There are two ways
+to work with it, and they can be mixed in one team:
+
+| | The `.aml` file is the truth | `.amlt` files are the truth |
+|---|---|---|
+| Files | only `station.aml` | `station.amlt` (and part files); `station.aml` is written from it on save |
+| How | open the `.aml` file (it opens as text) or "Open in AML Diagram", edit, save | "Convert to an .amlt file", then work in the `.amlt` files |
+| What gets saved | `station.aml`, changed only where the model changed | `station.amlt`; the `.aml` twin follows |
+| Best for | files exchanged with other tools (AutomationML Editor, EPLAN, TIA Portal), reviews of other people's files | models written by hand, split into files, kept in Git as text |
+
+### What saving the text does to the .aml file
+
+Saving the text of `station.aml` runs `amlbridge xml ... -o station.aml`: the text is turned
+into CAEX and written into the existing file in that file's layout (see
+[real-world-files.md](real-world-files.md)).
+
+* An element whose content did not change is copied byte for byte: its indentation, line ends,
+  attribute order, quotes and character references (`M&#xFC;ller`) stay as the other tool
+  wrote them. Saving an unchanged text gives the same file, byte for byte.
+* A changed value changes the line of that value. A renamed element changes its start tag
+  (its ID stays). A new element is written in the indentation, indent step and line ends of
+  its neighbours. A deleted element leaves no gap.
+* The result is read back and compared with the text. If the layout of the file could not be
+  kept (an unusual encoding, for example), the file is written in the amlbridge layout; the
+  content is right either way.
+
+Some guards, because the `.aml` file is the only copy:
+
+* Before the text opens, `amlbridge text --verify` checks that the text holds everything in
+  the file. If it does not, the text opens read only and names what it cannot hold.
+* A text with errors is not saved; the save fails with the first error and the `.aml` file
+  stays as it was.
+* If the `.aml` file changed on disk since the text was opened (another program, a
+  `git checkout`), the save is refused instead of overwriting that change. An open text
+  without unsaved changes simply reloads.
+* An `.aml` file is one file, so its text cannot be split into part files (`from "x.amlt"`).
+  Convert it to an `.amlt` file for that.
+
+An `.amlx` container works the same way: its text is the text of its root document, and saving
+writes only that part back into the container; libraries and attachments in it stay as they are.
+
+Imports work as in any AMLT text: `from AutomationMLCSRoleClassLib import Sensor` makes the
+class a keyword. The `.aml` file then refers to the class by its path, as CAEX does; whether
+the library itself is written into the file is the business of the libraries, not of the view.
+
+Positions dragged in the AML Diagram are saved in the `.aml` file too: as an attribute
+`DiagramPosition` with the sub-attributes `X` and `Y` on each placed element or system unit
+class, typed by `AMLWorkbenchAttributeTypeLib/DiagramPosition` from a small attribute type
+library that is added to the file with the first position (CAEX 2.15 has no attribute type
+libraries, so there the attribute is untyped). In the text they show as the usual layout block,
+not as attributes. This is an interim solution (David, 2026-12-06): an AutomationML library for
+diagram layout is expected, and only the names in `src/amlbridge/amlt/positions.py` need to
+change for it. "Arrange" (no positions) takes the attributes and the library out again.
+(`amlbridge text --positions`, `amlbridge xml --positions`.)
+
+An `.aml` file opens as its text right away, with "Show the CAEX XML" one click away (David's
+call, 2026-12-04). The setting `amlbridge.openAmlAs: "xml"` opens the XML instead, with the text
+one click away.
+
+On the command line the same is:
+
+```
+amlbridge text station.aml --verify > station.txt   # exit code 3: the text cannot hold all of it
+# ... edit ...
+amlbridge xml station.aml.amlt --stdin -o station.aml < station.txt
+```
+
+(`station.aml.amlt` only names the text for messages and relative paths; with `--stdin` no
+such file is read or written.)
 
 ## Models in several files
 
@@ -456,9 +533,10 @@ details.
 
 | Command | What it does |
 |---|---|
-| `text FILE.aml [-o FILE.amlt] [--flat]` | CAEX XML to AMLT. Writing into the entry of a multi-file project keeps its split |
-| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table |
-| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing |
+| `text FILE.aml [-o FILE.amlt] [--flat] [--verify]` | CAEX XML (or an `.amlx` container's root document) to AMLT. Writing into the entry of a multi-file project keeps its split. `--verify`: exit code 3 if the text cannot hold everything in the file |
+| `xml FILE.amlt [-o FILE.aml] [--check] [--no-pin] [--fresh-layout] [--stdin]` | AMLT to CAEX XML; pins the IDs of new elements in the ids table. Into an existing `.aml` it keeps that file's layout (only changed lines change); into an `.amlx` it replaces the root document and keeps the other parts |
+| `roundtrip FILE` | proves XML -> text -> XML (or text -> XML -> text for a project) loses nothing, and says whether saving it back gives the same bytes |
+| `amlx FILE.amlx [--json] [--extract DIR]` | the parts of an AutomationML container; see [real-world-files.md](real-world-files.md) |
 | `check FILE` | strict type check, formulas, requirements and CAEX constraints |
 | `calc FILE [--json]` | every formula with its result, every requirement with its outcome |
 | `libs [NAME]` | the installed libraries, or the classes of one |
@@ -481,6 +559,7 @@ agree.
 | 0.0.6 | element IDs: rename with F2, `ids sync` on save (`amlbridge.amlt.keepIdsOnSave`), quick fixes on ID errors, names typed over flagged while typing, "AMLT: Sync element IDs" |
 | 0.0.7 | models in several files: links on `from "..."` and `part of "..."`, errors shown in the file they are in, outline of typed elements, refactorings on the light bulb ("Move the body to a file of its own", "Write the body back into this file") |
 | 0.0.8 | calculations: the result after each formula while you type, class results on each instance line, requirements marked, formula errors in Problems (`amlbridge.amlt.showResults`) |
+| next | `.aml` files open as AMLT text and in the AML Diagram without a second file; saving writes the `.aml` file and keeps the bytes of everything not changed (`amlbridge.openAmlAs`, "Show the CAEX XML", "Convert to an .amlt file") |
 
 ## Design decisions
 
