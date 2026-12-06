@@ -93,6 +93,28 @@ function changedLines(a, b) {
   await p.writeFile(uri, Buffer.from(edited.replace('= 15', '= 16')));
   assert.ok(lines(fs.readFileSync(aml)).includes('        <Value>16</Value>'));
 
+  // diagram positions: the layout block of the text is saved as DiagramPosition attributes
+  const L = require('../amlt-layout');
+  const cur = (await p.readFile(uri)).toString('utf8');
+  const placed = L.write(cur, { 'Cell/Robot1': { x: 40, y: 60 }, 'class:CellComponents/Robot': { x: 10, y: 20 } }, L.VIEW_HEADER);
+  await p.writeFile(uri, Buffer.from(placed));
+  const withPos = fs.readFileSync(aml, 'utf8');
+  assert.match(withPos, /<Attribute Name="DiagramPosition" RefAttributeType="AMLWorkbenchAttributeTypeLib\/DiagramPosition">/);
+  assert.match(withPos, /<AttributeTypeLib Name="AMLWorkbenchAttributeTypeLib">/);
+  assert.ok(!/Diagram positions \(AML Diagram\)/.test(withPos), 'the header comment must not go into the XML');
+  // a fresh read (another session) shows the positions as the layout block, not as attributes
+  const p2 = new view.AmlTextProvider({ run });
+  const again = (await p2.readFile(uri)).toString('utf8');
+  assert.deepStrictEqual(L.read(again), { 'Cell/Robot1': { x: 40, y: 60 }, 'class:CellComponents/Robot': { x: 10, y: 20 } });
+  assert.ok(!/DiagramPosition/.test(again.replace(L.VIEW_HEADER, '')));
+  // moving one element changes one value in the .aml file
+  await p2.writeFile(uri, Buffer.from(L.write(again, { 'Cell/Robot1': { x: 41, y: 60 }, 'class:CellComponents/Robot': { x: 10, y: 20 } }, L.VIEW_HEADER)));
+  assert.deepStrictEqual(changedLines(Buffer.from(withPos), fs.readFileSync(aml)), ['          <Value>41</Value>']);
+  // "Arrange" (no positions) takes the attributes and the library out again
+  const before = (await p2.readFile(uri)).toString('utf8');
+  await p2.writeFile(uri, Buffer.from(L.write(before, {})));
+  assert.ok(!/DiagramPosition|AMLWorkbenchAttributeTypeLib/.test(fs.readFileSync(aml, 'utf8')));
+
   // an .amlx container: the text is its root document; saving writes that part only
   const amlx = path.join(dir, 'plant.amlx');
   fs.copyFileSync(path.join(__dirname, 'plant.amlx'), amlx);

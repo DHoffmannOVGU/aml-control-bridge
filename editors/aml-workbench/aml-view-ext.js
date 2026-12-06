@@ -8,6 +8,9 @@
 // .aml file; saving it runs `amlbridge xml -o station.aml`, which writes into the existing file in
 // its own layout: what the user did not change stays byte for byte, only changed parts are new.
 //
+// Diagram positions: the text shows them as its layout block, the .aml file keeps them as
+// DiagramPosition attributes (`--positions`, see src/amlbridge/amlt/positions.py).
+//
 // Safety rules:
 // * if the text cannot hold everything in the .aml file (`--verify` reports a difference), the
 //   view opens read only and says why: saving it would lose content;
@@ -92,7 +95,7 @@ class AmlTextProvider {
     const h = hash(bytes);
     const st = this.state.get(this.key(uri));
     if (st && st.amlHash === h) return Buffer.from(st.text, 'utf8');
-    const res = await this.api.run(['text', aml.fsPath, '--verify'], path.dirname(aml.fsPath));
+    const res = await this.api.run(['text', aml.fsPath, '--verify', '--positions'], path.dirname(aml.fsPath));
     if (res.err && res.err.code === 'ENOENT') throw vscode.FileSystemError.Unavailable('amlbridge was not found, so the .aml file cannot be shown as text.');
     if (res.code !== 0 && res.code !== 3) throw vscode.FileSystemError.Unavailable(`${path.basename(aml.fsPath)} cannot be shown as text: ${firstError(res.stderr, aml.fsPath)}`);
     const lossy = res.code === 3 ? res.stderr.split(/\r?\n/).filter((l) => /not kept in the text/.test(l)).map((l) => l.replace(/^.*not kept in the text: /, '')) : [];
@@ -120,7 +123,7 @@ class AmlTextProvider {
     if (st && fs.existsSync(aml.fsPath) && hash(fs.readFileSync(aml.fsPath)) !== st.amlHash) {
       throw vscode.FileSystemError.Unavailable(`${path.basename(aml.fsPath)} changed on disk since it was opened as text. Close the text without saving and open it again.`);
     }
-    const res = await this.api.run(['xml', uri.fsPath, '--stdin', '--no-pin', '-o', aml.fsPath], path.dirname(aml.fsPath), text);
+    const res = await this.api.run(['xml', uri.fsPath, '--stdin', '--no-pin', '--positions', '-o', aml.fsPath], path.dirname(aml.fsPath), text);
     if (res.err && res.err.code === 'ENOENT') throw vscode.FileSystemError.Unavailable('amlbridge was not found; the .aml file was not changed.');
     if (res.code !== 0) {
       throw vscode.FileSystemError.Unavailable(`The text has errors, so ${path.basename(aml.fsPath)} was not changed. ${firstError(res.stderr, uri.fsPath)}`);

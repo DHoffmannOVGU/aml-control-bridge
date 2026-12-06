@@ -21,4 +21,10 @@ assert.strictEqual(L.write(t2, {}), withIds);
 assert.strictEqual(L.write(model, {}), model);
 assert.deepStrictEqual(L.read(model), {});
 
+// the text of an .aml file: its own header line, recognised and removed like ours
+const v1 = L.write(withIds, { 'P/A': { x: 1, y: 2 } }, L.VIEW_HEADER);
+assert.ok(v1.includes(L.VIEW_HEADER + '\nlayout {'));
+assert.strictEqual(L.write(v1, {}), withIds);
+assert.strictEqual((L.write(v1, { 'P/A': { x: 3, y: 4 } }, L.VIEW_HEADER).match(/Diagram positions/g) || []).length, 1);
+
 console.log('layout: ok');

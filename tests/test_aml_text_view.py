@@ -106,3 +106,48 @@ def test_cli_onto_and_verify(tmp_path):
     gone, new = changed(FOREIGN.read_bytes(), aml.read_bytes())
     assert new == ["        <Value>20</Value>"]
     assert not Path(view).exists()  # --stdin never writes the ids table back into INPUT
+
+
+# ---- diagram positions in the .aml file (DiagramPosition attributes, interim library)
+
+from amlbridge.amlt import positions  # noqa: E402
+
+POS = {"Cell/Robot1": (40, 60), "Cell/Conveyor1/Motor": (300, 80), "class:CellComponents/Robot": (10, 20)}
+
+
+def test_positions_round_trip_and_one_line_per_move():
+    base = FOREIGN.read_bytes()
+    text = positions.write_block(positions.to_text(base), POS)
+    placed = in_layout_of(positions.to_xml_onto(to_xml(positions.strip_header(text)), text, base), base)
+    gone, new = changed(base, placed)
+    assert gone == [] and b'RefAttributeType="AMLWorkbenchAttributeTypeLib/DiagramPosition"' in placed
+    assert b"Diagram positions (AML Diagram)" not in placed  # the header comment is not an XML comment
+    # read back: the same text, positions as the layout block
+    again = positions.to_text(placed)
+    assert again == text and positions.read_block(again) == POS
+    # one element moved: one value changes
+    moved = again.replace('"Cell/Robot1" = 40, 60', '"Cell/Robot1" = 41, 60')
+    out = in_layout_of(positions.to_xml_onto(to_xml(positions.strip_header(moved)), moved, placed), placed)
+    assert changed(placed, out) == (["          <Value>40</Value>"], ["          <Value>41</Value>"])
+    # no positions left: back to the original file
+    bare = moved[:moved.index("\n" + positions.HEADER)] + "\n"
+    assert in_layout_of(positions.to_xml_onto(to_xml(bare), bare, out), out) == base
+
+
+def test_positions_in_caex_215_have_no_library():
+    text = 'caex 2.15 file "x.aml"\n\ninstances P {\n  element A\n}\n'
+    data = positions.to_xml_onto(to_xml(text), positions.write_block(text, {"P/A": (5, 6)}), None)
+    doc = parse_xml(data)
+    assert not any(c.tag == "AttributeTypeLib" for c in doc.root.elements)
+    a = doc.root.elements[0].elements[0].elements[0]
+    assert a.get("Name") == "DiagramPosition" and a.get("RefAttributeType") is None
+
+
+def test_layout_header_is_not_an_xml_comment(tmp_path):
+    f = tmp_path / "y.amlt"
+    f.write_text('caex 3.0 file "y.aml"\n\ninstances P {\n  element A\n}\n\n'
+                 '// Diagram positions (AML Diagram), keyed by path. Not part of the CAEX XML.\n'
+                 'layout {\n  "P/A" = 5, 6\n}\n', encoding="utf-8")
+    r = subprocess.run([sys.executable, "-m", "amlbridge", "xml", str(f), "--no-pin"], capture_output=True)
+    assert r.returncode == 0 and b"Diagram positions" not in r.stdout
+

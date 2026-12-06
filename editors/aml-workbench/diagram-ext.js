@@ -59,10 +59,11 @@ class AmlDiagramProvider {
     panel.onDidDispose(() => sub.dispose());
 
     // Dragged positions are saved in the text, in the layout block at the end of the file
-    // (amlt-layout.js), so they travel with the model. .aml files stay read only.
-    // The text of an .aml file (aml-view-ext.js) keeps no positions: the .aml file has no place
-    // for them, and a drag must not make the .aml file look changed.
-    const editable = path.extname(file).toLowerCase() === '.amlt' && !(this.api.views && this.api.views.isView(document.uri));
+    // (amlt-layout.js), so they travel with the model.
+    // In the text of an .aml file (aml-view-ext.js) the block is saved into the .aml file as
+    // DiagramPosition attributes (amlbridge --positions).
+    const isView = !!(this.api.views && this.api.views.isView(document.uri));
+    const editable = path.extname(file).toLowerCase() === '.amlt';
     const sendLayout = () => panel.webview.postMessage({ type: 'layout', positions: editable ? layout.read(document.getText()) : null });
 
     panel.webview.onDidReceiveMessage(async (msg) => {
@@ -72,7 +73,7 @@ class AmlDiagramProvider {
       } else if (msg.type === 'layout') {
         if (!editable) return;
         const before = document.getText();
-        const after = layout.write(before, msg.positions || {});
+        const after = layout.write(before, msg.positions || {}, isView ? layout.VIEW_HEADER : layout.HEADER);
         if (after === before) return;
         const [s, e, text] = minimalEdit(before, after);
         const we = new vscode.WorkspaceEdit();

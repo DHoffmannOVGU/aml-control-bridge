@@ -17,6 +17,9 @@ def add_parsers(sub) -> None:
     t.add_argument("--verify", action="store_true", help="also check that writing the text back gives the same "
                    "content; if not, the differences go to stderr and the exit code is 3 (the text is still written). "
                    "Editors use this before they let an .aml file be edited as text")
+    t.add_argument("--positions", action="store_true", help="diagram positions are stored in the CAEX file as "
+                   "DiagramPosition attributes and become the layout block of the text (for the text of an .aml file, where "
+                   "the .aml file is the only file)")
     t.set_defaults(func=text_cmd)
 
     x = sub.add_parser("xml", help="convert AMLT text notation (.amlt) to CAEX XML")
@@ -33,6 +36,9 @@ def add_parsers(sub) -> None:
                    help="do not write the IDs of new elements into the ids table of the input (see 'ids sync')")
     x.add_argument("--stdin", action="store_true", help="read the text of INPUT from stdin (INPUT still names the "
                    "file, for relative paths); nothing is written back into INPUT")
+    x.add_argument("--positions", action="store_true", help="diagram positions are stored in the CAEX file as "
+                   "DiagramPosition attributes written from the layout block of the text (for the text of an .aml file, where "
+                   "the .aml file is the only file)")
     x.set_defaults(func=xml_cmd)
 
     r = sub.add_parser("roundtrip", help="check that .aml -> .amlt -> .aml is lossless (for an .amlt project: "
@@ -81,11 +87,19 @@ def text_cmd(a, libs, read, entry) -> int:
             for f in sorted(stale):
                 print(f"{f}: no longer part of the project (its element is gone); not deleted", file=sys.stderr)
             return 0
-    out = to_text(xml, libs)
+    if a.positions:
+        from ..amlt import positions
+
+        out = positions.to_text(xml, libs)
+    else:
+        out = to_text(xml, libs)
     if a.verify:
         from ..amlt import differences, parse_xml, to_xml
 
-        diffs = differences(parse_xml(xml), parse_xml(to_xml(out, libs)))
+        back = to_xml(positions.strip_header(out) if a.positions else out, libs)
+        if a.positions:
+            back = positions.to_xml_onto(back, out, xml)
+        diffs = differences(parse_xml(xml), parse_xml(back))
         for d in diffs:
             print(f"{a.input}: not kept in the text: {d}", file=sys.stderr)
     if a.output:
@@ -101,13 +115,18 @@ def xml_cmd(a, libs, read, entry) -> int:
 
     read = read or project.Reader()
     src = read(entry)
-    data = to_xml(src, libs, path=entry, read=read, calc=not (a.check and a.no_calc))
+    from ..amlt import positions
+
+    # the editor's comment above the layout block is about the block, not an XML comment
+    data = to_xml(positions.strip_header(src), libs, path=entry, read=read, calc=not (a.check and a.no_calc))
     if a.check:
         print(f"{a.input}: ok")
         return 0
     if a.output:
-        from ..container import write_model
+        from ..container import read_model, write_model
 
+        if a.positions:
+            data = positions.to_xml_onto(data, src, read_model(a.output) if a.output.exists() else None)
         write_model(a.output, data, keep_layout=not a.fresh_layout)
     else:
         sys.stdout.buffer.write(data)

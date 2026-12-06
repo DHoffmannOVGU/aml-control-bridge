@@ -199,6 +199,16 @@ Imports work as in any AMLT text: `from AutomationMLCSRoleClassLib import Sensor
 class a keyword. The `.aml` file then refers to the class by its path, as CAEX does; whether
 the library itself is written into the file is the business of the libraries, not of the view.
 
+Positions dragged in the AML Diagram are saved in the `.aml` file too: as an attribute
+`DiagramPosition` with the sub-attributes `X` and `Y` on each placed element or system unit
+class, typed by `AMLWorkbenchAttributeTypeLib/DiagramPosition` from a small attribute type
+library that is added to the file with the first position (CAEX 2.15 has no attribute type
+libraries, so there the attribute is untyped). In the text they show as the usual layout block,
+not as attributes. This is an interim solution (David, 2026-12-06): an AutomationML library for
+diagram layout is expected, and only the names in `src/amlbridge/amlt/positions.py` need to
+change for it. "Arrange" (no positions) takes the attributes and the library out again.
+(`amlbridge text --positions`, `amlbridge xml --positions`.)
+
 An `.aml` file opens as its text right away, with "Show the CAEX XML" one click away (David's
 call, 2026-12-04). The setting `amlbridge.openAmlAs: "xml"` opens the XML instead, with the text
 one click away.
